@@ -23,12 +23,12 @@ function guard(c: Ctx): void {
 }
 const queueUpsert = (c: Ctx, table: string, row: object, ignoreDuplicates = false) => c.db.outbox.add({ kind: 'upsert', table, payload: row, ignoreDuplicates, attempts: 0, failed: 0, created_at: nowMs(c) });
 
-export async function addClient(c: Ctx, input: { name: string; phone?: string; note?: string }): Promise<Client> {
+export async function addClient(c: Ctx, input: { name: string; phone?: string; note?: string; address?: string }): Promise<Client> {
   guard(c);
   const name = input.name.trim();
   if (name.length < 2 || name.length > 60) throw new RepoError('invalid_name');
   if ((await c.db.clients.toArray()).some((x) => x.name.trim().toLowerCase() === name.toLowerCase())) throw new RepoError('duplicate_name');
-  const row: Client = { id: uuid(), workspace_id: c.workspaceId, name, phone: input.phone?.trim() || null, note: input.note?.trim() || null, status: 'active', created_at: new Date(nowMs(c)).toISOString() };
+  const row: Client = { id: uuid(), workspace_id: c.workspaceId, name, phone: input.phone?.trim() || null, note: input.note?.trim() || null, address: input.address?.trim() || null, status: 'active', created_at: new Date(nowMs(c)).toISOString() };
   await c.db.transaction('rw', c.db.clients, c.db.outbox, async () => { await c.db.clients.put(row); await queueUpsert(c, 'clients', row); });
   c.kick();
   return row;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RulesView from '../lib/ui/RulesView.svelte';
   import Icon from '../lib/ui/Icon.svelte';
   import { auth } from '../lib/state/auth.svelte';
   import { live } from '../lib/data/live.svelte';
@@ -74,7 +75,7 @@
     <div class="lbl" style="margin:8px 0 0">{s.kind === 'fixed' ? t('tk_fixed_d') : t('tk_inc_d')} · {s.deposits_target} {t('deposits').toLowerCase()} · {t('fee_short')}: {feeText(s, s.currency, 'tk')}{#if fees}&nbsp;·&nbsp;{t('fee_earned')}: {formatMoney(fees, s.currency, locale())}{/if}{#if s.end_date}&nbsp;·&nbsp;{t('tk_end').split(' (')[0]}: {formatDate(s.end_date)}{/if}</div>
   </section>
   {#if s.end_date && today > s.end_date}<div class="banner warn" style="margin-top:12px">{t('tk_ended')}</div>{/if}
-  {#if s.rules}<div class="card" style="padding:14px;margin-top:12px"><b>{t('tk_rules').split(' (')[0]}</b><p class="muted" style="white-space:pre-wrap;margin:6px 0 0">{s.rules}</p></div>{/if}
+  {#if s.rules}<div class="card" style="padding:14px;margin-top:12px"><b>{t('tk_rules').split(' (')[0]}</b><RulesView text={s.rules} /></div>{/if}
 
   <div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px"><h2 style="margin:0">{t('tk_members')} ({rows.length})</h2><button class="btn primary sm" onclick={() => { err = ''; addOpen = true; }}>+ {t('tk_add_member')}</button></div>
   {#if rows.length}

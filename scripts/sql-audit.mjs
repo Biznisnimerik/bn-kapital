@@ -22,7 +22,7 @@ async function as(uid, fn, headers = '{"x-forwarded-for":"1.2.3.4"}') {
 await db.exec(`
   create role anon nologin; create role authenticated nologin;
   create schema auth;
-  create table auth.users (id uuid primary key);
+  create table auth.users (id uuid primary key, email text);
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema auth, public to anon, authenticated;
   grant execute on function auth.uid() to anon, authenticated;
@@ -192,6 +192,37 @@ ok((await err(() => as(U1, () => q(`select submit_payment('basic',1,'moncash','5
 const otherWs = (await q(`select id from workspaces where owner_id = $1`, [U2]))[0].id;
 ok((await err(() => as(U1, () => q(`select submit_payment('basic',1,'moncash','50937000000','STEAL001', $1)`, [otherWs + '/proof-0001.jpg']))))?.includes('proof_required'), 'a business cannot attach a photo from another business folder');
 ok((await err(() => as(U1, () => q(`select submit_payment('basic',1,'moncash','50937000000','TRAV0001', $1)`, [otherWs + '/../x.jpg']))))?.includes('proof_required'), 'path tricks in the proof name are refused');
+
+
+console.log('\n== 13. business profile (receipt header) and participant address');
+ok(!(await err(() => as(U1, () => q(`update workspaces set phone = '+509 3700 1111', address = 'Delmas 33, Pòtoprens' where owner_id = auth.uid()`)))), 'owner sets the business phone and location');
+ok((await err(() => as(U1, () => q(`update workspaces set plan = 'plus', plan_expires_at = '2099-01-01' where owner_id = auth.uid()`)))) != null, 'owner still cannot give themselves a plan');
+ok((await err(() => as(U1, () => q(`update workspaces set receipt_seq = 0 where owner_id = auth.uid()`)))) != null, 'owner cannot reset the receipt counter');
+await as(U2, () => q(`update workspaces set phone = 'HACK' where id = $1`, [w1.id]));
+ok((await q(`select phone from workspaces where id = $1`, [w1.id]))[0].phone === '+509 3700 1111', 'another business cannot change this profile');
+ok(!(await err(() => as(U1, () => q(`update clients set address = 'Jacmel' where id = $1`, [C1])))), 'participant address can be recorded');
+const U4 = '44444444-4444-4444-4444-444444444444'; await q(`insert into auth.users values ($1)`, [U4]);
+const w4 = (await as(U4, () => q(`select * from create_workspace('Boutik Lakay', '509 4444 4444', 'Okap')`)))[0];
+ok(w4.phone === '509 4444 4444' && w4.address === 'Okap', 'sign-up stores the business phone and location');
+const vr = (await as(null, () => q(`select verify_receipt($1,$2) j`, [d2.receipt_no.toLowerCase(), d2.verify_code])))[0].j;
+ok(vr.valid === true && vr.business_phone === '+509 3700 1111', 'receipt check (QR) shows the issuing business and its phone, even with a lower-case number');
+
+
+console.log('\n== 14. platform admin: full control');
+ok((await err(() => as(U1, () => q("select admin_overview()"))))?.includes('forbidden'), 'a business owner cannot open the admin dashboard');
+const ov = (await as(ADM, () => q("select admin_overview() j")))[0].j;
+ok(ov.businesses >= 3 && ov.revenue_total_htg >= 1500, 'admin dashboard: ' + ov.businesses + ' businesses, ' + ov.revenue_total_htg + ' HTG collected');
+await as(ADM, () => q("select admin_update_workspace($1, 'basic', now() + interval '10 days', null, true)", [w1.id]));
+ok((await err(() => as(U1, () => q("select * from record_transaction(p_type => 'deposit', p_client_id => $1, p_session_id => $2)", [C1, S1]))))?.includes('workspace_readonly'), 'a suspended business is read-only');
+await as(ADM, () => q("select admin_update_workspace($1, 'plus', now() + interval '30 days', null, false)", [w1.id]));
+const wsx = (await q("select plan, suspended from workspaces where id = $1", [w1.id]))[0];
+ok(wsx.plan === 'plus' && wsx.suspended === false, 'admin can set any plan and reactivate');
+ok((await err(() => as(U1, () => q("select admin_update_workspace($1, 'plus', now() + interval '999 days', null, false)", [w1.id]))))?.includes('forbidden'), 'a business cannot use the admin plan editor on itself');
+ok((await err(() => as(U1, () => q("update workspaces set suspended = false where owner_id = auth.uid()")))) != null, 'a business cannot lift its own suspension');
+ok((await err(() => as(ADM, () => q("select admin_remove_admin($1)", [ADM]))))?.includes('last_admin'), 'the last admin cannot be removed (no lock-out)');
+ok((await err(() => as(U1, () => q("select admin_add_admin('x@y.z')"))))?.includes('forbidden'), 'a business owner cannot make themselves admin');
+const wsl = await as(ADM, () => q("select * from admin_workspaces('')"));
+ok(wsl.length >= 3 && 'owner_email' in wsl[0] && 'suspended' in wsl[0], 'admin sees every business with owner contact');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

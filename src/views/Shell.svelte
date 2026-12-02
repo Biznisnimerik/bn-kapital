@@ -34,8 +34,10 @@
       <div class="brand"><img src="/logo.png" alt="" width="34" height="34" />{ws?.business_name}</div>
       <div class="tools"><button class="btn sm" type="button" onclick={cycleTheme} aria-label={t('theme')}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button><LangSwitch /></div>
     </header>
-    {#if !writable}<div class="banner warn" role="status">{t('readonly_banner')} <a href="#/billing">{t('bl_choose')}</a></div>
+    {#if ws?.suspended}<div class="banner warn" role="status">{t('ws_suspended')}</div>
+    {:else if !writable}<div class="banner warn" role="status">{t('readonly_banner')} <a href="#/billing">{t('bl_choose')}</a></div>
     {:else if ws && ws.plan === 'free'}<div class="banner">{t('trial_left', { n: trialDaysLeft(ws) })}</div>{/if}
+    {#if writable && ws && !ws.phone}<div class="banner" role="status">{t('biz_phone_nudge')} <a href="#/settings">{t('biz_phone_add')}</a></div>{/if}
     {#if !ui.online}<div class="banner warn" role="status">{blocked ? t('offline_blocked') : t('offline_banner')}</div>{/if}
     {#key router.path}<div class="view">{@render children()}</div>{/key}
   </main>

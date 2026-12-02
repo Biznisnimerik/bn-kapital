@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RulesInput from '../lib/ui/RulesInput.svelte';
   import { auth } from '../lib/state/auth.svelte';
   import { live } from '../lib/data/live.svelte';
   import { t, ui, errText, locale } from '../lib/state/ui.svelte';
@@ -67,7 +68,7 @@
     <div class="row2"><label class="field"><span>{t('tk_wd')}</span><select bind:value={f.wdp}><option value="any">{t('wd_any')}</option><option value="completed">{t('wd_done')}</option><option value="date">{t('wd_date')}</option></select></label>
       {#if f.wdp === 'date'}<label class="field"><span>{t('wd_date_label')}</span><input type="date" bind:value={f.wdd} /></label>{/if}</div>
     <FeeFields bind:fee={f.fee} ctx="tk" />
-    <label class="field"><span>{t('tk_rules')}</span><textarea bind:value={f.rules} maxlength="2000"></textarea></label>
+    <RulesInput bind:value={f.rules} label={t('tk_rules')} />
     <div class="err" role="alert">{err}</div>
     <div class="bar"><button class="btn" type="button" onclick={() => (open = false)}>{t('cancel')}</button><button class="btn primary" disabled={busy}>{t('save')}</button></div>
   </form>

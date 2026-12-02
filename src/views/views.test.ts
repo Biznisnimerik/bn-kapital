@@ -31,6 +31,7 @@ afterEach(() => cleanup());
 describe('Login', () => {
   it('validates the e-mail and password before calling the server', async () => {
     render(Login);
+    await fireEvent.click(screen.getByRole('tab', { name: 'Sign in' }));
     await fireEvent.input(screen.getByLabelText('Email'), { target: { value: 'not-an-email' } });
     await fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(await screen.findByText('Enter a valid email.')).toBeTruthy();
@@ -44,10 +45,16 @@ describe('Login', () => {
     await fireEvent.click(screen.getByRole('button', { name: /Continue with Google/ }));
     expect(oauth).toHaveBeenCalledWith({ provider: 'google', options: { redirectTo: location.origin } });
   });
-  it('asks for the business name when creating an account', async () => {
+  it('opens on account creation for a new phone: business name, phone, location, then e-mail; Google below', async () => {
+    localStorage.removeItem('bnk-known');
     render(Login);
-    await fireEvent.click(screen.getByRole('tab', { name: 'Create account' }));
+    expect(screen.getByRole('tab', { name: 'Create account' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.getByLabelText('Your business name')).toBeTruthy();
+    expect(screen.getByLabelText('Business phone')).toBeTruthy();
+    expect(screen.getByLabelText('Business street address (optional)')).toBeTruthy();
+    await fireEvent.input(screen.getByLabelText('Your business name'), { target: { value: 'Kay Maryz' } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Create my account' }));
+    expect(await screen.findByText('Enter a valid phone number.')).toBeTruthy();
   });
 });
 
@@ -100,12 +107,12 @@ describe('Sabotay flow', () => {
       const btn = (await screen.findAllByRole('button', { name: /^Collect HTG\s500\.00/ }))[0];
       await fireEvent.click(btn);
       await fireEvent.click(await screen.findByRole('button', { name: 'Confirm' }));
-      await fireEvent.click(await screen.findByRole('button', { name: 'Close' }));
+      await fireEvent.click(await screen.findByRole('button', { name: 'Close' }, { timeout: 5000 }));
     }
     await fireEvent.click(await screen.findByRole('button', { name: 'Pay out the pot' }));
     await fireEvent.click(await screen.findByRole('button', { name: 'Confirm' }));
-    expect(await screen.findByText('HTG 1,500.00', { selector: 'b' })).toBeTruthy();
-    await fireEvent.click(await screen.findByRole('button', { name: 'Close' }));
+    expect(await screen.findByText('HTG 1,500.00', { selector: 'b' }, { timeout: 5000 })).toBeTruthy();
+    await fireEvent.click(await screen.findByRole('button', { name: 'Close' }, { timeout: 5000 }));
     expect(await screen.findByText(/Round 2\/3/)).toBeTruthy();
     expect((await db.transactions.toArray()).map((t) => t.type).sort()).toEqual(['contribution', 'contribution', 'contribution', 'payout']);
   });

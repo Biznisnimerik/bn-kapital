@@ -4,6 +4,7 @@ import { haitiParts } from './domain/dates';
 import { t } from './state/ui.svelte';
 import type { Key } from './i18n';
 import { deliver } from './export/download';
+import { drawQr, verifyUrl } from './qr';
 
 const z2 = (n: number) => String(n).padStart(2, '0');
 export type Row = [string, string];
@@ -28,16 +29,24 @@ export function receiptRows(tx: Transaction, o: { person: string; account: strin
   return rows;
 }
 
-export function drawReceipt(business: string, rows: Row[], provisional: boolean, highlight: string): HTMLCanvasElement {
-  const W = 720, RH = 62, H = 250 + rows.length * RH + (provisional ? 90 : 40) + 76;
+/** Who issued the receipt: printed in the header (name, phone, location). */
+export interface ReceiptHead { business: string; phone?: string | null; address?: string | null }
+export const headLine = (h: ReceiptHead): string => [h.phone, h.address].filter(Boolean).join(' · ');
+
+/** Bank-style receipt image. `qr` = verification link (absent while the receipt is provisional/offline). */
+export function drawReceipt(head: ReceiptHead, rows: Row[], provisional: boolean, highlight: string, qr: string | null = null): HTMLCanvasElement {
+  const contact = headLine(head), HEAD = contact ? 200 : 170, QR = qr ? 250 : 0;
+  const W = 720, RH = 62, H = HEAD + 80 + rows.length * RH + (provisional ? 90 : 40) + QR + 76;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d') as CanvasRenderingContext2D, F = 'system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
   const fit = (x: string, w: number) => { while (x.length > 3 && g.measureText(x).width > w) x = x.slice(0, -2); return x; };
-  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#1b3c31'; g.fillRect(0, 0, W, 170);
-  g.fillStyle = '#fff'; g.font = `700 36px ${F}`; g.fillText(fit(business || '—', W - 80), 40, 76);
-  g.fillStyle = '#d5e9d0'; g.font = `600 20px ${F}`; g.fillText(t('receipt').toUpperCase(), 40, 118);
-  g.font = `500 20px ${F}`; g.fillText(rows[0]?.[1] ?? '', 40, 146);
-  g.setLineDash([8, 8]); g.strokeStyle = '#c9d3cb'; g.lineWidth = 2; let y = 200;
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#1b3c31'; g.fillRect(0, 0, W, HEAD);
+  g.fillStyle = '#fff'; g.font = `700 36px ${F}`; g.fillText(fit(head.business || '—', W - 80), 40, 76);
+  if (contact) { g.fillStyle = '#f2e3a8'; g.font = `600 19px ${F}`; g.fillText(fit(contact, W - 80), 40, 108); }
+  const y0 = contact ? 30 : 0;
+  g.fillStyle = '#d5e9d0'; g.font = `600 20px ${F}`; g.fillText(t('receipt').toUpperCase(), 40, 118 + y0);
+  g.font = `500 20px ${F}`; g.fillText(rows[0]?.[1] ?? '', 40, 146 + y0);
+  g.setLineDash([8, 8]); g.strokeStyle = '#c9d3cb'; g.lineWidth = 2; let y = HEAD + 30;
   rows.slice(1).forEach(([label, value]) => {
     const big = label === highlight;
     g.fillStyle = '#5d6f65'; g.font = `500 20px ${F}`; g.textAlign = 'left'; g.fillText(fit(label, 240), 40, y);
@@ -45,7 +54,13 @@ export function drawReceipt(business: string, rows: Row[], provisional: boolean,
     g.beginPath(); g.moveTo(40, y + 22); g.lineTo(W - 40, y + 22); g.stroke(); y += RH;
   });
   g.textAlign = 'left'; g.setLineDash([]);
-  if (provisional) { g.fillStyle = '#9a6200'; g.font = `600 18px ${F}`; g.fillText(fit(t('provisional'), W - 80), 40, y + 20); }
+  if (provisional) { g.fillStyle = '#9a6200'; g.font = `600 18px ${F}`; g.fillText(fit(t('provisional'), W - 80), 40, y + 20); y += 50; }
+  if (qr) {
+    // scan-to-verify: any phone camera opens the check page with this receipt filled in
+    const size = 190, qx = (W - size) / 2, qy = y + 10;
+    drawQr(g, qr, qx, qy, size);
+    g.textAlign = 'center'; g.fillStyle = '#5d6f65'; g.font = `600 16px ${F}`; g.fillText(t('r_scan'), W / 2, qy + size + 26); g.textAlign = 'left';
+  }
   // signature of the platform: thank-you line + website, centred under a thin gold rule
   g.fillStyle = '#e9d9a0'; g.fillRect(W / 2 - 40, H - 104, 80, 3);
   g.textAlign = 'center';
@@ -68,8 +83,9 @@ export function drawReceipt(business: string, rows: Row[], provisional: boolean,
 }
 
 /** Share the receipt as a PNG (WhatsApp via the system share sheet); download it when sharing files isn't supported. */
-export async function shareReceiptImage(business: string, tx: Transaction, rows: Row[]): Promise<'shared' | 'downloaded'> {
-  const canvas = drawReceipt(business, rows, tx.sync !== 'synced', t(`tx_${tx.type}` as Key));
+export async function shareReceiptImage(head: ReceiptHead, tx: Transaction, rows: Row[]): Promise<'shared' | 'downloaded'> {
+  const qr = tx.verify_code && tx.sync === 'synced' ? verifyUrl(tx.receipt_no, tx.verify_code) : null;
+  const canvas = drawReceipt(head, rows, tx.sync !== 'synced', t(`tx_${tx.type}` as Key), qr);
   const blob: Blob | null = await new Promise((res) => canvas.toBlob(res, 'image/png'));
   if (!blob) throw new Error('image_failed');
   // receipts are meant for WhatsApp: prefer the share sheet, fall back to a real download

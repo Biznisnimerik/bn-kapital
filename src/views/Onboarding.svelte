@@ -2,12 +2,14 @@
   import { auth } from '../lib/state/auth.svelte';
   import { t, errText } from '../lib/state/ui.svelte';
   import LangSwitch from '../lib/ui/LangSwitch.svelte';
-  let name = $state(''), busy = $state(false), err = $state('');
+  // first Google sign-in: business name now, phone and location optional (they can be added later in Settings)
+  let name = $state(''), phone = $state(''), address = $state(''), busy = $state(false), err = $state('');
   async function submit(e: SubmitEvent) {
     e.preventDefault(); err = '';
     if (name.trim().length < 2) { err = t('e_invalid_name'); return; }
+    if (phone.trim() && !/^[\d\s+()-]{8,20}$/.test(phone.trim())) { err = t('bl_e_phone'); return; }
     busy = true;
-    try { await auth.createWorkspace(name); } catch (x) { err = errText(x); } finally { busy = false; }
+    try { await auth.createWorkspace(name, phone, address); } catch (x) { err = errText(x); } finally { busy = false; }
   }
 </script>
 
@@ -17,6 +19,8 @@
     <h1 style="margin:16px 0 6px">{t('onb_title')}</h1>
     <p class="muted">{t('onb_help')}</p>
     <label class="field"><span>{t('business_name')}</span><input bind:value={name} maxlength="60" autocomplete="organization" /></label>
+    <label class="field"><span>{t('biz_phone_opt')}</span><input type="tel" inputmode="tel" bind:value={phone} maxlength="20" autocomplete="tel" placeholder="+509 …" /></label>
+    <label class="field"><span>{t('biz_address')}</span><input bind:value={address} maxlength="160" autocomplete="address-level2" /></label>
     <div class="err" role="alert">{err}</div>
     <button class="btn primary block" disabled={busy}>{busy ? t('loading') : t('save')}</button>
     <button class="btn block" type="button" style="margin-top:10px" onclick={() => auth.signOut()}>{t('signout')}</button>

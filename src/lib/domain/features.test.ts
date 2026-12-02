@@ -115,3 +115,37 @@ describe('one person, both services (transparency)', () => {
     expect(jean.sabotay[0].hands[0]).toMatchObject({ position: 2, receivesNow: true, received: false });
   });
 });
+
+import { parseVerifyText, verifyUrl, qrSvgPath } from '../qr';
+import { continueList, ruleItems } from '../ui/rules';
+import { lastMonths, monthlyRevenue } from './stats';
+describe('receipt QR, rules list, revenue stats', () => {
+  it('QR encodes a link that opens the check page with the receipt filled in', () => {
+    const url = verifyUrl('BNK-20261202-000032', 'A13385B4', 'https://kapital.biznimerik.com');
+    expect(url).toBe('https://kapital.biznimerik.com/#/verify?no=BNK-20261202-000032&code=A13385B4');
+    expect(parseVerifyText(url)).toEqual({ no: 'BNK-20261202-000032', code: 'A13385B4' });
+    expect(parseVerifyText('https://evil.example/#/verify?no=x&code=y')).toBeNull();
+    expect(parseVerifyText('not a url')).toBeNull();
+    const q = qrSvgPath(url); expect(q.size).toBeGreaterThan(25); expect(q.d.length).toBeGreaterThan(100);
+  });
+  it('rules number themselves', () => {
+    expect(continueList('1. Depo chak jou', 16)).toEqual({ text: '1. Depo chak jou\n2. ', caret: 20 });
+    expect(continueList('1. A\n2. ', 8)).toEqual({ text: '1. A\n', caret: 5 });          // Enter on an empty item stops the list
+    expect(continueList('Lib', 3)).toBeNull();
+    expect(ruleItems('1. Depo chak jou\n2. Pa gen reta')).toEqual({ list: true, items: ['Depo chak jou', 'Pa gen reta'] });
+    expect(ruleItems('Tèks lib')).toEqual({ list: false, items: ['Tèks lib'] });
+  });
+  it('revenue by month = fees not reversed, split Ti Kanè / Sabotay', () => {
+    const months = lastMonths('2026-12-15', 6);
+    expect(months).toEqual(['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12']);
+    const txs = [
+      tx({ id: 'a', occurred_at: '2026-12-03T15:00:00Z', amount_cents: 10000, effect_cents: 0, fee_cents: 10000 }),
+      tx({ id: 'b', occurred_at: '2026-11-03T15:00:00Z', type: 'payout', session_id: null, group_id: 'g', amount_cents: 50000, effect_cents: -50000, fee_cents: 2500 }),
+      tx({ id: 'c', occurred_at: '2026-12-04T15:00:00Z', amount_cents: 10000, effect_cents: 0, fee_cents: 10000 }),
+      tx({ id: 'r', occurred_at: '2026-12-04T16:00:00Z', type: 'reversal', reverses_id: 'c', amount_cents: 10000, effect_cents: 0 })
+    ];
+    const p = monthlyRevenue(txs, 'HTG', months);
+    expect(p[5]).toMatchObject({ tk: 10000, sb: 0, collected: 10000 });
+    expect(p[4]).toMatchObject({ tk: 0, sb: 2500 });
+  });
+});

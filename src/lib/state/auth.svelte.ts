@@ -38,8 +38,8 @@ class Auth {
       const { data, error } = await supabase.from('workspaces').select('*').eq('owner_id', s.user.id).maybeSingle();
       if (error) throw error;
       if (!data) {
-        const biz = (s.user.user_metadata?.business_name as string | undefined)?.trim();
-        if (biz) { await this.createWorkspace(biz); return; }
+        const md = s.user.user_metadata ?? {}, biz = (md.business_name as string | undefined)?.trim();
+        if (biz) { await this.createWorkspace(biz, md.phone as string | undefined, md.address as string | undefined); return; }
         this.needsWorkspace = true; return;
       }
       this.workspace = data as Workspace;
@@ -55,8 +55,8 @@ class Auth {
     }
     if (this.workspace) sync.start(db);
   }
-  async createWorkspace(name: string) {
-    const { error } = await supabase.rpc('create_workspace', { p_business_name: name.trim() });
+  async createWorkspace(name: string, phone?: string, address?: string) {
+    const { error } = await supabase.rpc('create_workspace', { p_business_name: name.trim(), p_phone: phone?.trim() || null, p_address: address?.trim() || null });
     if (error) throw error;
     if (this.session) await this.loadWorkspace(this.session);
   }
@@ -65,8 +65,8 @@ class Auth {
     if (error) throw error;
   }
   /** returns true when the account is created AND signed in; false when e-mail confirmation is required */
-  async signUp(email: string, password: string, business: string): Promise<boolean> {
-    const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { business_name: business.trim() } } });
+  async signUp(email: string, password: string, business: string, phone = '', address = ''): Promise<boolean> {
+    const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { business_name: business.trim(), phone: phone.trim(), address: address.trim() } } });
     if (error) throw error;
     return !!data.session;
   }
@@ -84,6 +84,15 @@ class Auth {
     const { error } = await supabase.auth.updateUser({ password });
     if (error) throw error;
     this.recovery = false;
+  }
+  /** Business card on receipts: name, phone, location. Online only (the server checks the owner). */
+  async updateProfile(p: { business_name: string; phone: string; address: string }) {
+    const ws = this.workspace; if (!ws) return;
+    const row = { business_name: p.business_name.trim(), phone: p.phone.trim() || null, address: p.address.trim() || null };
+    const { error } = await supabase.from('workspaces').update(row).eq('id', ws.id);
+    if (error) throw error;
+    this.workspace = { ...ws, ...row };
+    if (this.db) await this.db.meta.put({ key: 'workspace', value: this.workspace });
   }
   async signOut() { this.recovery = false; await supabase.auth.signOut(); }
 }

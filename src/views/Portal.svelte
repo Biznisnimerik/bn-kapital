@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RulesView from '../lib/ui/RulesView.svelte';
   import Icon from '../lib/ui/Icon.svelte';
   import { supabase } from '../lib/supabase';
   import { t, locale, errText } from '../lib/state/ui.svelte';
@@ -99,7 +100,7 @@
           <div class="muted">{t('tk_progress', { done: s.done, total: s.target })} · {t('fee_short')}: {feeText(s, s.currency, 'tk')}{#if s.fees_cents} ({m(s.fees_cents, s.currency)}){/if}</div>
           <div class="pbar"><i style="width:{Math.round((s.done / s.target) * 100)}%"></i></div>
         {/if}
-        {#if s.rules}<details><summary>{t('tk_rules').split(' (')[0]}</summary><p class="muted" style="white-space:pre-wrap">{s.rules}</p></details>{/if}
+        {#if s.rules}<details><summary>{t('tk_rules').split(' (')[0]}</summary><RulesView text={s.rules} /></details>{/if}
         <h3 class="pub-h3">{t('pt_history')}</h3>
         {#each s.transactions as x (x.receipt_no)}
           <div class="rrow" class:rev={x.reversed}><span>{t(`tx_${x.type}` as Key)}{#if x.done} #{x.done}{/if} · {when(x.at)}<br /><small>{x.receipt_no}</small></span>
@@ -127,7 +128,7 @@
         {/if}
         <h3 class="pub-h3">{t('pt_your_hands')}</h3>
         <div class="chips-row">{#each g.hands as h (h.position)}<span class="pill-pos" class:done={h.received}>#{h.position} · {h.received ? t('sb_received') : g.round === h.position ? t('sb_receives') : t('pt_waiting')}{#if data.premium && !h.received} · {formatDate(handDate(g, h.position))}{/if}</span>{/each}</div>
-        {#if g.rules}<details><summary>{t('tk_rules').split(' (')[0]}</summary><p class="muted" style="white-space:pre-wrap">{g.rules}</p></details>{/if}
+        {#if g.rules}<details><summary>{t('tk_rules').split(' (')[0]}</summary><RulesView text={g.rules} /></details>{/if}
         <h3 class="pub-h3">{t('pt_history')}</h3>
         {#each g.transactions as x (x.receipt_no)}
           <div class="rrow" class:rev={x.reversed}><span>{t(`tx_${x.type}` as Key)} · {t('sb_round')} {x.cycle} · {when(x.at)}<br /><small>{x.receipt_no}</small></span>

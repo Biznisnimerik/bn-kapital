@@ -12,10 +12,10 @@
   const members = live(() => auth.db!.members.toArray(), [] as TikaneMember[]);
   const hands = live(() => auth.db!.hands.toArray(), [] as SabotayHand[]);
   let q = $state(''), open = $state(false), busy = $state(false), err = $state('');
-  let f = $state({ name: '', phone: '', note: '' });
+  let f = $state({ name: '', phone: '', address: '', note: '' });
   let linkFor = $state<Client | null>(null);
   const list = $derived(clients.value.filter((c) => { const s = q.trim().toLowerCase(); return !s || c.name.toLowerCase().includes(s) || (c.phone ?? '').includes(s); }));
-  function show() { f = { name: '', phone: '', note: '' }; err = ''; open = true; }
+  function show() { f = { name: '', phone: '', address: '', note: '' }; err = ''; open = true; }
   async function add(e: SubmitEvent) {
     e.preventDefault(); busy = true; err = '';
     try { await addClient(ctx(), f); open = false; } catch (x) { err = errText(x); } finally { busy = false; }
@@ -42,6 +42,7 @@
   <form onsubmit={add} novalidate>
     <label class="field"><span>{t('person_name')}</span><input bind:value={f.name} maxlength="60" /></label>
     <label class="field"><span>{t('phone')}</span><input type="tel" inputmode="tel" bind:value={f.phone} maxlength="20" /></label>
+    <label class="field"><span>{t('address_opt')}</span><input bind:value={f.address} maxlength="160" autocomplete="street-address" /></label>
     <label class="field"><span>{t('note')}</span><textarea bind:value={f.note} maxlength="300"></textarea></label>
     <div class="err" role="alert">{err}</div>
     <div class="bar"><button class="btn" type="button" onclick={() => (open = false)}>{t('cancel')}</button><button class="btn primary" disabled={busy}>{t('save')}</button></div>

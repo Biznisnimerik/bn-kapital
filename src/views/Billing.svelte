@@ -61,7 +61,7 @@
       ui.say(t('bl_sent')); f.ref = ''; proof = null; if (preview) URL.revokeObjectURL(preview); preview = ''; await load();
     } catch (x) { err = errText(x); } finally { busy = false; }
   }
-  const features = (p: PlanRow) => [t('pf_tk', { n: p.max_tikane_month }), t('pf_sb', { n: p.max_sabotay_month }), p.offline_enabled ? t('pf_offline') : t('pf_online'), ...(p.participant_links ? [p.code === 'plus' ? t('pf_links_premium') : t('pf_links')] : [])];
+  const features = (p: PlanRow) => [t('pf_tk', { n: p.max_tikane_month }), t('pf_sb', { n: p.max_sabotay_month }), p.offline_enabled ? t('pf_offline') : t('pf_online'), ...(p.participant_links ? [p.code === 'plus' ? t('pf_links_premium') : t('pf_links')] : []), ...(p.code !== 'free' ? [t('pf_stats')] : [])];
 </script>
 
 <div style="max-width:760px">

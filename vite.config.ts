@@ -9,7 +9,7 @@ export default defineConfig({
     process.env.VITEST ? svelteTesting() : undefined,
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icons/*.png', 'logo.png', 'wallet.jpg'],
+      includeAssets: ['icons/*.png', 'logo.png'],
       manifest: {
         name: 'Biznis Nimerik Kapital', short_name: 'BN Kapital', description: 'Jesyon Ti Kanè ak Sabotay',
         lang: 'ht', start_url: '/', scope: '/', display: 'standalone', background_color: '#06301d', theme_color: '#0a4a2c',
@@ -23,10 +23,10 @@ export default defineConfig({
         navigateFallback: '/index.html',
         globPatterns: ['**/*.{js,css,html,png,jpg,svg,woff2}'],
         // PDF tooling (~780 KB) is loaded only when someone exports a PDF: never pre-download it on mobile data
-        globIgnores: ['**/assets/pdfkit-*.js'],
+        globIgnores: ['**/assets/pdfkit-*.js', '**/assets/jsQR-*.js'],
         runtimeCaching: [
           { urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i, handler: 'StaleWhileRevalidate', options: { cacheName: 'fonts' } },
-          { urlPattern: /\/assets\/pdfkit-.*\.js$/, handler: 'CacheFirst', options: { cacheName: 'pdf-tools', expiration: { maxEntries: 10 } } }
+          { urlPattern: /\/assets\/(pdfkit-|jsQR-).*\.js$/, handler: 'CacheFirst', options: { cacheName: 'on-demand-tools', expiration: { maxEntries: 12 } } }
         ]
       }
     })

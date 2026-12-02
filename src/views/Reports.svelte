@@ -11,6 +11,9 @@
   import type { Client, Currency, SabotayGroup, SabotayHand, TikaneMember, TikaneSession, Transaction } from '../lib/domain/types';
   import type { Key } from '../lib/i18n';
   import { router } from '../lib/router.svelte';
+  import Stats from '../lib/ui/Stats.svelte';
+  // statistics are part of Basic and Plus
+  const statsAllowed = $derived(auth.plan?.code === 'basic' || auth.plan?.code === 'plus' || auth.workspace?.plan === 'basic' || auth.workspace?.plan === 'plus');
 
   const txs = live(() => auth.db!.transactions.toArray(), [] as Transaction[]);
   const clients = live(() => auth.db!.clients.orderBy('name').toArray(), [] as Client[]);
@@ -73,6 +76,8 @@
 </script>
 
 <div style="max-width:980px">
+  {#if statsAllowed}<Stats txs={txs.value} sessions={sessions.value} groups={groups.value} />
+  {:else}<div class="card st-lock"><b>{t('st_title')}</b><span class="muted">{t('st_locked')}</span><a class="btn primary" href="#/billing" style="justify-self:start">{t('bl_choose')}</a></div>{/if}
   <div class="card" style="padding:14px">
     <div class="seg" role="group" aria-label={t('rp_period')}>
       {#each [['month', 'rp_this_month'], ['last', 'rp_last_month'], ['all', 'rp_all'], ['custom', 'rp_custom']] as [v, k] (v)}

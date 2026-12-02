@@ -7,9 +7,9 @@ import { fileURLToPath } from 'url';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = process.argv[2];
-if (!arg) { console.error('Usage: npm run apk -- https://your-app.vercel.app'); process.exit(1); }
-const host = arg.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(host)) { console.error(`Not a valid host: ${arg}`); process.exit(1); }
+const arg2 = arg ?? 'https://kapital.biznimerik.com';
+const host = arg2.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(host)) { console.error(`Not a valid host: ${arg2}`); process.exit(1); }
 
 const android = path.join(root, 'android');
 if (!fs.existsSync(path.join(android, 'keystore.properties'))) { console.error('android/keystore.properties is missing (signing key). See README > Android.'); process.exit(1); }

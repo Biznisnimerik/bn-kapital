@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RulesInput from '../lib/ui/RulesInput.svelte';
   import { auth } from '../lib/state/auth.svelte';
   import { live } from '../lib/data/live.svelte';
   import { t, errText, locale } from '../lib/state/ui.svelte';
@@ -65,7 +66,7 @@
       {#if f.freq === 'custom'}<label class="field"><span>{t('tk_custom_days')}</span><input inputmode="numeric" bind:value={f.days} maxlength="3" /></label>{/if}</div>
     <div class="row2"><label class="field"><span>{t('tk_start')}</span><input type="date" bind:value={f.start} /></label><label class="field"><span>{t('tk_end')}</span><input type="date" bind:value={f.end} /></label></div>
     <FeeFields bind:fee={f.fee} ctx="sb" />
-    <label class="field"><span>{t('tk_rules')}</span><textarea bind:value={f.rules} maxlength="2000"></textarea></label>
+    <RulesInput bind:value={f.rules} label={t('tk_rules')} />
     <div class="err" role="alert">{err}</div>
     <div class="bar"><button class="btn" type="button" onclick={() => (open = false)}>{t('cancel')}</button><button class="btn primary" disabled={busy}>{t('save')}</button></div>
   </form>

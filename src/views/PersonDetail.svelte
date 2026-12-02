@@ -36,7 +36,7 @@
   <section class="hero-card" style="margin-top:6px">
     <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">
       <div style="min-width:0"><div class="big" style="font-size:clamp(22px,6vw,30px)">{c.name}</div>
-        <div class="lbl" style="margin:4px 0 0">{c.phone ?? ''}{#if c.status === 'suspended'} · {t('status_suspended')}{/if}</div></div>
+        <div class="lbl" style="margin:4px 0 0">{[c.phone, c.address].filter(Boolean).join(' · ')}{#if c.status === 'suspended'} · {t('status_suspended')}{/if}</div></div>
       <span class="badge">{p.tikane.length} Ti Kanè · {p.sabotay.length} Sabotay</span>
     </div>
     {#each curs as cur (cur)}

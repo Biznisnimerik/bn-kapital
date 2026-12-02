@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RulesInput from './RulesInput.svelte';
   import Dialog from './Dialog.svelte';
   import { t, ui, errText } from '../state/ui.svelte';
   import { ctx } from '../state/ctx';
@@ -42,7 +43,7 @@
       <label class="field"><span>{t('tk_end')}</span><input type="date" bind:value={f.end} min={item.start_date} /></label>
       {#if wdDate}<label class="field"><span>{t('wd_date_label')}</span><input type="date" bind:value={f.wdd} /></label>{/if}
     </div>
-    <label class="field"><span>{t('tk_rules')}</span><textarea bind:value={f.rules} maxlength="2000"></textarea></label>
+    <RulesInput bind:value={f.rules} label={t('tk_rules')} />
     <div class="err" role="alert">{err}</div>
     <div class="bar"><button class="btn" type="button" onclick={onclose}>{t('cancel')}</button><button class="btn primary" disabled={busy}>{t('save')}</button></div>
     {#if history.length}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RulesView from '../lib/ui/RulesView.svelte';
   import Icon from '../lib/ui/Icon.svelte';
   import { auth } from '../lib/state/auth.svelte';
   import { live } from '../lib/data/live.svelte';
@@ -85,7 +86,7 @@
     <div class="lbl" style="margin:8px 0 0">{t('sb_organizer')}: {auth.workspace?.business_name} · {money(g.amount_cents)} / {t('sb_hand').toLowerCase()} · {n} {t('sb_hands').toLowerCase()} · {t('fee_short')}: {feeText(g, g.currency, 'sb')}{#if fees}&nbsp;·&nbsp;{t('fee_earned')}: {money(fees)}{/if}{#if g.end_date}&nbsp;·&nbsp;{t('tk_end').split(' (')[0]}: {formatDate(g.end_date)}{/if}</div>
   </section>
   {#if g.end_date && today > g.end_date}<div class="banner warn" style="margin-top:12px">{t('tk_ended')}</div>{/if}
-  {#if g.rules}<div class="card" style="padding:14px;margin-top:12px"><b>{t('tk_rules').split(' (')[0]}</b><p class="muted" style="white-space:pre-wrap;margin:6px 0 0">{g.rules}</p></div>{/if}
+  {#if g.rules}<div class="card" style="padding:14px;margin-top:12px"><b>{t('tk_rules').split(' (')[0]}</b><RulesView text={g.rules} /></div>{/if}
 
   {#if n && cycle && receiver}
     {@const due = dueDate(g, cycle)}

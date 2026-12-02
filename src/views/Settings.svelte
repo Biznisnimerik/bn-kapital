@@ -5,7 +5,7 @@
   import { sync } from '../lib/state/sync.svelte';
   import { lock, validPin, bioSupported } from '../lib/state/lock.svelte';
   import { supabase } from '../lib/supabase';
-  import { t, ui } from '../lib/state/ui.svelte';
+  import { t, ui, errText } from '../lib/state/ui.svelte';
   import { trialDaysLeft } from '../lib/domain/plans';
   import LangSwitch from '../lib/ui/LangSwitch.svelte';
   import Dialog from '../lib/ui/Dialog.svelte';
@@ -13,6 +13,17 @@
   import type { Key } from '../lib/i18n';
   const themes: { v: Theme; k: Key }[] = [{ v: 'auto', k: 'theme_auto' }, { v: 'light', k: 'theme_light' }, { v: 'dark', k: 'theme_dark' }];
   const ws = $derived(auth.workspace);
+
+  // business card printed on every receipt (name, phone, location)
+  let prof = $state({ business_name: auth.workspace?.business_name ?? '', phone: auth.workspace?.phone ?? '', address: auth.workspace?.address ?? '' });
+  let profErr = $state(''), profBusy = $state(false);
+  async function saveProfile(e: SubmitEvent) {
+    e.preventDefault(); profErr = '';
+    if (prof.business_name.trim().length < 2) { profErr = t('e_invalid_name'); return; }
+    if (prof.phone.trim() && !/^[\d\s+()-]{8,20}$/.test(prof.phone.trim())) { profErr = t('bl_e_phone'); return; }
+    profBusy = true;
+    try { await auth.updateProfile(prof); ui.say(t('saved')); } catch (x) { profErr = errText(x); } finally { profBusy = false; }
+  }
 
   let canBio = $state(false), isAdmin = $state(false);
   onMount(async () => {
@@ -40,7 +51,17 @@
 </script>
 
 <div style="max-width:680px">
-  <label class="field"><span>{t('business')}</span><input value={ws?.business_name ?? ''} readonly /></label>
+  <form class="card" style="padding:14px" onsubmit={saveProfile} novalidate>
+    <b>{t('biz_card')}</b>
+    <p class="muted" style="margin:4px 0 0">{t('biz_card_help')}</p>
+    <label class="field"><span>{t('business_name')}</span><input bind:value={prof.business_name} maxlength="60" autocomplete="organization" /></label>
+    <div class="row2">
+      <label class="field"><span>{t('biz_phone')}</span><input type="tel" inputmode="tel" bind:value={prof.phone} maxlength="20" autocomplete="tel" placeholder="+509 …" /></label>
+      <label class="field"><span>{t('biz_address')}</span><input bind:value={prof.address} maxlength="160" /></label>
+    </div>
+    <div class="err" role="alert">{profErr}</div>
+    <div class="bar"><button class="btn primary" disabled={profBusy || !ui.online}>{ui.online ? t('save') : t('needs_online')}</button></div>
+  </form>
   <div class="field"><span>{t('plan')}</span>
     <a class="card setlink" href="#/billing"><b>{(ws?.plan ?? '').toUpperCase()}</b><span class="muted">{ws && ws.plan === 'free' ? t('trial_left', { n: trialDaysLeft(ws) }) : t('bl_manage')}</span><Icon name="chevron" /></a></div>
   <div class="field"><span>{t('nav_reports')}</span><a class="card setlink" href="#/reports"><b>PDF · Excel</b><span class="muted">{t('rp_hint')}</span><Icon name="chevron" /></a></div>

@@ -3,7 +3,8 @@
   import { live } from '../data/live.svelte';
   import { auth } from '../state/auth.svelte';
   import { t, ui, locale } from '../state/ui.svelte';
-  import { receiptRows, shareReceiptImage } from '../receipt';
+  import { receiptRows, shareReceiptImage, headLine } from '../receipt';
+  import { qrSvgPath, verifyUrl } from '../qr';
   import type { Client, SabotayGroup, TikaneSession, Transaction } from '../domain/types';
   import type { Key } from '../i18n';
 
@@ -14,7 +15,9 @@
   const clients = live(() => auth.db?.clients.toArray() ?? [], [] as Client[]);
   const sessions = live(() => auth.db?.sessions.toArray() ?? [], [] as TikaneSession[]);
   const groups = live(() => auth.db?.groups.toArray() ?? [], [] as SabotayGroup[]);
-  const business = $derived(auth.workspace?.business_name ?? '');
+  const head = $derived({ business: auth.workspace?.business_name ?? '', phone: auth.workspace?.phone, address: auth.workspace?.address });
+  // QR only once the server has confirmed the receipt (it then has its verification code)
+  const qr = $derived(tx.value?.verify_code && tx.value.sync === 'synced' ? qrSvgPath(verifyUrl(tx.value.receipt_no, tx.value.verify_code)) : null);
   const rows = $derived(tx.value ? receiptRows(tx.value, {
     person: clients.value.find((c) => c.id === tx.value?.client_id)?.name ?? '',
     account: tx.value.session_id ? sessions.value.find((s) => s.id === tx.value?.session_id)?.name ?? null
@@ -22,14 +25,15 @@
   const close = () => (ui.receiptRef = null);
   async function share() {
     if (!tx.value) return;
-    try { if ((await shareReceiptImage(business, tx.value, rows)) === 'downloaded') ui.say(t('image_saved')); } catch (x) { ui.say((x as Error).message === 'open_in_browser' ? t('dl_open_browser') : t('e_generic')); }
+    try { if ((await shareReceiptImage(head, tx.value, rows)) === 'downloaded') ui.say(t('image_saved')); } catch (x) { ui.say((x as Error).message === 'open_in_browser' ? t('dl_open_browser') : t('e_generic')); }
   }
 </script>
 
 <Dialog open={!!ui.receiptRef && !!tx.value} onclose={close}>
-  <div class="rh"><b>{business}</b><span>{t('receipt')}</span></div>
+  <div class="rh"><b>{head.business}</b>{#if headLine(head)}<small>{headLine(head)}</small>{/if}<span>{t('receipt')}</span></div>
   {#each rows as [label, value]}<div class="rrow" class:hl={tx.value && label === t(`tx_${tx.value.type}` as Key)} class:code={label === t('r_code')}><span>{label}</span><b>{value}</b></div>{/each}
   {#if tx.value && tx.value.sync !== 'synced'}<div class="banner warn" style="margin-top:12px">{tx.value.sync === 'failed' ? t('failed') : t('provisional')}</div>{/if}
+  {#if qr}<figure class="rqr"><svg viewBox="0 0 {qr.size} {qr.size}" role="img" aria-label={t('r_scan')}><rect width={qr.size} height={qr.size} fill="#fff" /><path d={qr.d} fill="#12261d" /></svg><figcaption>{t('r_scan')}</figcaption></figure>{/if}
   <div class="rthanks"><b>{t('r_thanks')}</b><a href="https://www.biznimerik.com" target="_blank" rel="noopener">www.biznimerik.com</a></div>
   <div class="bar"><button class="btn primary" onclick={share}>{t('share_image')}</button></div>
   <button class="btn block" style="margin-top:10px" onclick={close}>{t('close')}</button>
