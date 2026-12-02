@@ -1,0 +1,8 @@
+node_modules
+dist
+.env.local
+.vercel
+release/
+.impeccable/
+android/keystore.properties
+android/*.jks

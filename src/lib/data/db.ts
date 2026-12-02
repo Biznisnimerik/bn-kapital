@@ -1,0 +1,39 @@
+import Dexie, { type Table } from 'dexie';
+import type { Client, SabotayGroup, SabotayHand, TikaneMember, TikaneSession, Transaction } from '../domain/types';
+
+export interface OutboxItem {
+  seq?: number; kind: 'upsert' | 'rpc'; table?: string; /** INSERT ... ON CONFLICT DO NOTHING (append-only tables the user can't UPDATE) */ ignoreDuplicates?: boolean; fn?: string; payload: unknown;
+  /** local provisional transaction waiting for this call */ txId?: string;
+  attempts: number; failed: 0 | 1; error?: string; created_at: number;
+}
+
+/** One local database per signed-in user, so two organizers on one phone never mix data. */
+export class BnkDB extends Dexie {
+  clients!: Table<Client, string>;
+  sessions!: Table<TikaneSession, string>;
+  members!: Table<TikaneMember, string>;
+  groups!: Table<SabotayGroup, string>;
+  hands!: Table<SabotayHand, string>;
+  transactions!: Table<Transaction, string>;
+  outbox!: Table<OutboxItem, number>;
+  meta!: Table<{ key: string; value: unknown }, string>;
+  constructor(name: string) {
+    super(name);
+    this.version(1).stores({
+      clients: 'id, workspace_id, name',
+      sessions: 'id, workspace_id',
+      members: 'id, session_id, client_id',
+      transactions: 'id, client_id, session_id, occurred_at, client_ref, sync',
+      outbox: '++seq, failed',
+      meta: 'key'
+    });
+    this.version(2).stores({
+      groups: 'id, workspace_id',
+      hands: 'id, group_id, client_id',
+      transactions: 'id, client_id, session_id, group_id, occurred_at, client_ref, sync'
+    });
+  }
+}
+let current: BnkDB | null = null;
+export const openDb = (userId: string): BnkDB => (current = new BnkDB(`bnk-${userId}`));
+export const getDb = (): BnkDB => { if (!current) throw new Error('db_not_open'); return current; };

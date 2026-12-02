@@ -1,0 +1,70 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { auth } from './lib/state/auth.svelte';
+  import { lock } from './lib/state/lock.svelte';
+  import { ui, t } from './lib/state/ui.svelte';
+  import { router } from './lib/router.svelte';
+  import Login from './views/Login.svelte';
+  import Onboarding from './views/Onboarding.svelte';
+  import NewPassword from './views/NewPassword.svelte';
+  import Shell from './views/Shell.svelte';
+  import Home from './views/Home.svelte';
+  import People from './views/People.svelte';
+  import PersonDetail from './views/PersonDetail.svelte';
+  import TiKaneList from './views/TiKaneList.svelte';
+  import TiKaneDetail from './views/TiKaneDetail.svelte';
+  import Settings from './views/Settings.svelte';
+  import SabotayList from './views/SabotayList.svelte';
+  import SabotayDetail from './views/SabotayDetail.svelte';
+  import Calendar from './views/Calendar.svelte';
+  import Reports from './views/Reports.svelte';
+  import Billing from './views/Billing.svelte';
+  import Admin from './views/Admin.svelte';
+  import Portal from './views/Portal.svelte';
+  import Verify from './views/Verify.svelte';
+  import Splash from './lib/ui/Splash.svelte';
+  import LockScreen from './lib/ui/LockScreen.svelte';
+  import PinPrompt from './lib/ui/PinPrompt.svelte';
+  let splashDone = $state(false);
+  const [seg0, seg1] = $derived([router.segs[0], router.segs[1]]);
+  /** public pages: no account needed (participant link, receipt check) */
+  const isPublic = $derived((seg0 === 'p' && !!seg1) || seg0 === 'verify');
+  onMount(() => {
+    ui.applyTheme(); document.documentElement.lang = ui.lang;
+    lock.onLockout = () => { ui.say(t('pin_lockout')); void auth.signOut(); };
+    void auth.init(); setTimeout(() => (splashDone = true), isPublic ? 0 : 2000);
+  });
+</script>
+
+{#if isPublic}
+  {#if seg0 === 'p'}<Portal token={seg1} />{:else}<Verify />{/if}
+{:else if !auth.ready || !splashDone}
+  <Splash />
+{:else if !auth.session}
+  <Login />
+{:else if lock.locked}
+  <!-- the PIN comes BEFORE everything else, password reset included (a reset link must not bypass the lock) -->
+  <LockScreen />
+{:else if auth.recovery}
+  <NewPassword />
+{:else if auth.needsWorkspace}
+  <Onboarding />
+{:else if auth.workspace}
+  <Shell>
+    {#if seg0 === 'people' && seg1}<PersonDetail id={seg1} />
+    {:else if seg0 === 'people'}<People />
+    {:else if seg0 === 'tikane' && seg1}<TiKaneDetail id={seg1} />
+    {:else if seg0 === 'tikane'}<TiKaneList />
+    {:else if seg0 === 'sabotay' && seg1}<SabotayDetail id={seg1} />
+    {:else if seg0 === 'sabotay'}<SabotayList />
+    {:else if seg0 === 'calendar'}<Calendar />
+    {:else if seg0 === 'reports'}<Reports />
+    {:else if seg0 === 'billing'}<Billing />
+    {:else if seg0 === 'admin'}<Admin />
+    {:else if seg0 === 'settings'}<Settings />
+    {:else}<Home />{/if}
+  </Shell>
+  <PinPrompt />
+{:else}
+  <div class="empty" style="min-height:100vh;display:grid;place-items:center">{t('loading')}</div>
+{/if}

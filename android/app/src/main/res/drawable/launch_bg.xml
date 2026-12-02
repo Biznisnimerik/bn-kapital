@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launch window: the same radial green as the web splash, and no logo (the app's own splash shows it) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient android:type="radial" android:gradientRadius="120%p" android:centerX="0.5" android:centerY="0.18"
+        android:startColor="#14804A" android:centerColor="#0A4A2C" android:endColor="#031F13" />
+</shape>

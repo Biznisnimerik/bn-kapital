@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ always draws a system splash. It is made invisible in practice: plain brand green and a
+         transparent icon, so the only splash people actually see is the app's own animated one, right after. -->
+    <style name="Theme.BN.Launch" parent="Theme.BN">
+        <item name="android:windowBackground">@drawable/launch_bg</item>
+        <item name="android:windowSplashScreenBackground">@color/brand_dark</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/transparent</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
+    </style>
+</resources>

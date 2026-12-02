@@ -1,0 +1,10 @@
+# Never upload the Android signing key, build outputs or local tooling to Vercel
+android/
+release/
+dist/
+node_modules/
+.impeccable/
+.claude/
+*.jks
+*.keystore
+keystore.properties

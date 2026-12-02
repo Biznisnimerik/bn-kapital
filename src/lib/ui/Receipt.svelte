@@ -1,0 +1,36 @@
+<script lang="ts">
+  import Dialog from './Dialog.svelte';
+  import { live } from '../data/live.svelte';
+  import { auth } from '../state/auth.svelte';
+  import { t, ui, locale } from '../state/ui.svelte';
+  import { receiptRows, shareReceiptImage } from '../receipt';
+  import type { Client, SabotayGroup, TikaneSession, Transaction } from '../domain/types';
+  import type { Key } from '../i18n';
+
+  const tx = live<Transaction | undefined>(async () => {
+    const ref = ui.receiptRef; if (!ref || !auth.db) return undefined;
+    return (await auth.db.transactions.get(ref)) ?? (await auth.db.transactions.where('client_ref').equals(ref).first());
+  }, undefined, () => ui.receiptRef);
+  const clients = live(() => auth.db?.clients.toArray() ?? [], [] as Client[]);
+  const sessions = live(() => auth.db?.sessions.toArray() ?? [], [] as TikaneSession[]);
+  const groups = live(() => auth.db?.groups.toArray() ?? [], [] as SabotayGroup[]);
+  const business = $derived(auth.workspace?.business_name ?? '');
+  const rows = $derived(tx.value ? receiptRows(tx.value, {
+    person: clients.value.find((c) => c.id === tx.value?.client_id)?.name ?? '',
+    account: tx.value.session_id ? sessions.value.find((s) => s.id === tx.value?.session_id)?.name ?? null
+      : tx.value.group_id ? `${groups.value.find((g) => g.id === tx.value?.group_id)?.name ?? ''} · ${t('sb_round')} ${tx.value.cycle ?? ''}` : null, locale: locale() }) : []);
+  const close = () => (ui.receiptRef = null);
+  async function share() {
+    if (!tx.value) return;
+    try { if ((await shareReceiptImage(business, tx.value, rows)) === 'downloaded') ui.say(t('image_saved')); } catch (x) { ui.say((x as Error).message === 'open_in_browser' ? t('dl_open_browser') : t('e_generic')); }
+  }
+</script>
+
+<Dialog open={!!ui.receiptRef && !!tx.value} onclose={close}>
+  <div class="rh"><b>{business}</b><span>{t('receipt')}</span></div>
+  {#each rows as [label, value]}<div class="rrow" class:hl={tx.value && label === t(`tx_${tx.value.type}` as Key)} class:code={label === t('r_code')}><span>{label}</span><b>{value}</b></div>{/each}
+  {#if tx.value && tx.value.sync !== 'synced'}<div class="banner warn" style="margin-top:12px">{tx.value.sync === 'failed' ? t('failed') : t('provisional')}</div>{/if}
+  <div class="rthanks"><b>{t('r_thanks')}</b><a href="https://www.biznimerik.com" target="_blank" rel="noopener">www.biznimerik.com</a></div>
+  <div class="bar"><button class="btn primary" onclick={share}>{t('share_image')}</button></div>
+  <button class="btn block" style="margin-top:10px" onclick={close}>{t('close')}</button>
+</Dialog>

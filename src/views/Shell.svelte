@@ -1,0 +1,51 @@
+<script lang="ts">
+  import type { Snippet } from 'svelte';
+  import { auth } from '../lib/state/auth.svelte';
+  import { router } from '../lib/router.svelte';
+  import { t, ui } from '../lib/state/ui.svelte';
+  import { isWritable, trialDaysLeft } from '../lib/domain/plans';
+  import LangSwitch from '../lib/ui/LangSwitch.svelte';
+  import Toast from '../lib/ui/Toast.svelte';
+  import Receipt from '../lib/ui/Receipt.svelte';
+  import type { Key } from '../lib/i18n';
+  let { children }: { children: Snippet } = $props();
+  const items: { href: string; key: Key; icon: string }[] = [
+    { href: '/', key: 'nav_home', icon: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z' },
+    { href: '/people', key: 'nav_people', icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-7 8-7s8 3 8 7' },
+    { href: '/tikane', key: 'nav_tikane', icon: 'M9 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM15 9.5a6 6 0 1 1-5.5 5.5' },
+    { href: '/sabotay', key: 'nav_sabotay', icon: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2.5 20c0-3 2.5-5 5.5-5s5.5 2 5.5 5M13 20c0-3 2.5-5 5.5-5s3 2 3 5' },
+    { href: '/calendar', key: 'nav_calendar', icon: 'M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18M8 3v4M16 3v4' },
+    { href: '/settings', key: 'nav_settings', icon: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z' }
+  ];
+  const extra: Record<string, { key: Key; under: string }> = { reports: { key: 'nav_reports', under: '/' }, billing: { key: 'nav_billing', under: '/settings' }, admin: { key: 'nav_admin', under: '/settings' } };
+  const sub = $derived(extra[router.segs[0] ?? '']);
+  const idx = $derived(Math.max(0, items.findIndex((i) => (sub ? i.href === sub.under : i.href === '/' ? router.path === '/' : router.path.startsWith(i.href)))));
+  const title = $derived(sub ? t(sub.key) : t(items[idx].key));
+  const ws = $derived(auth.workspace);
+  const writable = $derived(ws ? isWritable(ws) : false);
+  const blocked = $derived(!ui.online && !(auth.plan?.offline_enabled ?? false));
+  function cycleTheme() { const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; ui.setTheme(dark ? 'light' : 'dark'); }
+</script>
+
+<div class="shell">
+  <main class="main">
+    <header class="top">
+      <h1>{title}</h1>
+      <div class="brand"><img src="/logo.png" alt="" width="34" height="34" />{ws?.business_name}</div>
+      <div class="tools"><button class="btn sm" type="button" onclick={cycleTheme} aria-label={t('theme')}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button><LangSwitch /></div>
+    </header>
+    {#if !writable}<div class="banner warn" role="status">{t('readonly_banner')} <a href="#/billing">{t('bl_choose')}</a></div>
+    {:else if ws && ws.plan === 'free'}<div class="banner">{t('trial_left', { n: trialDaysLeft(ws) })}</div>{/if}
+    {#if !ui.online}<div class="banner warn" role="status">{blocked ? t('offline_blocked') : t('offline_banner')}</div>{/if}
+    {#key router.path}<div class="view">{@render children()}</div>{/key}
+  </main>
+  <nav class="nav" style:--i={idx} aria-label="Navigation">
+    <div class="sb-brand"><img src="/logo.png" alt="" /><div><b>{ws?.business_name}</b><small>Biznis Nimerik Kapital</small></div></div>
+    <i class="pill"></i>
+    {#each items as it, n (it.href)}
+      <a href={`#${it.href}`} aria-current={n === idx ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={it.icon} /></svg><span>{t(it.key)}</span></a>
+    {/each}
+  </nav>
+  <Toast />
+  <Receipt />
+</div>

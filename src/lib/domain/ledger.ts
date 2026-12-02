@@ -1,0 +1,29 @@
+import type { Transaction } from './types';
+export const reversedIds = (txs: Transaction[]): Set<string> => new Set(txs.filter((t) => t.reverses_id).map((t) => t.reverses_id as string));
+export function activeDeposits(txs: Transaction[], sessionId: string, clientId: string): Transaction[] {
+  const rev = reversedIds(txs);
+  return txs.filter((t) => t.session_id === sessionId && t.client_id === clientId && t.type === 'deposit' && !rev.has(t.id));
+}
+export const balance = (txs: Transaction[], sessionId: string, clientId: string): number =>
+  txs.filter((t) => t.session_id === sessionId && t.client_id === clientId).reduce((a, t) => a + t.effect_cents, 0);
+export const totalHeld = (txs: Transaction[], currency: string): number =>
+  txs.filter((t) => t.currency === currency).reduce((a, t) => a + t.effect_cents, 0);
+
+import type { RuleError } from './types';
+/** Organizer fees earned (deposits and payouts that were not reversed). */
+export function feesEarned(txs: Transaction[], currency?: string): number {
+  const rev = reversedIds(txs);
+  return txs.filter((t) => (!currency || t.currency === currency) && (t.type === 'deposit' || t.type === 'payout') && !rev.has(t.id)).reduce((a, t) => a + (t.fee_cents ?? 0), 0);
+}
+/** Fees already taken from one member in one Ti Kane session. */
+export const memberFees = (txs: Transaction[], sessionId: string, clientId: string): number => activeDeposits(txs, sessionId, clientId).reduce((a, t) => a + (t.fee_cents ?? 0), 0);
+/** Same rules as the SQL function: a reversal can't be reversed, can't be repeated, and a deposit can't be reversed below zero balance. */
+export function checkReversal(orig: Transaction | undefined, all: Transaction[]): { ok: true } | { ok: false; error: RuleError } {
+  if (!orig) return { ok: false, error: 'original_not_found' };
+  if (orig.type === 'reversal') return { ok: false, error: 'cannot_reverse_a_reversal' };
+  const rev = reversedIds(all);
+  if (rev.has(orig.id)) return { ok: false, error: 'already_reversed' };
+  if (orig.type === 'contribution' && all.some((t) => t.group_id === orig.group_id && t.type === 'payout' && t.cycle === orig.cycle && !rev.has(t.id))) return { ok: false, error: 'reverse_payout_first' };
+  if (orig.type === 'deposit' && orig.session_id && balance(all, orig.session_id, orig.client_id) - orig.effect_cents < 0) return { ok: false, error: 'balance_too_low' };
+  return { ok: true };
+}
