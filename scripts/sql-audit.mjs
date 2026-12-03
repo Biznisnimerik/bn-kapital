@@ -538,5 +538,39 @@ ok((await as(U2, () => q(`select count(*)::int n from sav_accounts`)))[0].n === 
 ok((await err(() => as(U2, () => q(`select sav_move($1,'sav_in',100)`, [SA2]))))?.includes('not_found'), 'another business cannot deposit into them');
 ok((await err(() => E(`insert into sav_accounts (workspace_id, client_id, account_no, currency, created_by) values ($1,$2,'EP-999999','HTG',auth.uid())`, [w1.id, C3]))) != null, 'an account cannot be written directly');
 
+console.log('\n== 22. Ledger reconciliation (fund-admin gl-recon + roll-forward) over EVERY transaction written above');
+// gl-recon: every money line belongs to exactly one sub-ledger (no "GL only" line)
+const orphan = (await q(`select count(*)::int n from transactions t where num_nonnulls(t.session_id, t.group_id, t.fund_id, t.loan_id, t.sav_account_id) <> 1`))[0].n;
+ok(orphan === 0, `every transaction (reversals included) sits in exactly one sub-ledger (${orphan} break)`);
+// a reversal mirrors its original exactly: same sub-ledger, same currency, opposite effect, same client
+const badRev = (await q(`select count(*)::int n from transactions r join transactions o on o.id = r.reverses_id
+  where r.type = 'reversal' and (r.effect_cents <> -o.effect_cents or r.currency <> o.currency or r.client_id <> o.client_id
+    or r.session_id is distinct from o.session_id or r.group_id is distinct from o.group_id or r.fund_id is distinct from o.fund_id
+    or r.loan_id is distinct from o.loan_id or r.sav_account_id is distinct from o.sav_account_id)`))[0].n;
+ok(badRev === 0, `reversals mirror their original line (${badRev} break)`);
+ok((await q(`select count(*)::int n from (select reverses_id from transactions where reverses_id is not null group by 1 having count(*) > 1) x`))[0].n === 0, 'no line is reversed twice');
+// balance after each line = running sum of its sub-ledger, in posting order (Kès, Epay, Ti Kane per member, Sabotay per group)
+const runBreaks = (await q(`with t as (select *, coalesce(fund_id::text, sav_account_id::text, session_id::text || client_id::text, group_id::text) k from transactions
+    where loan_id is null and balance_after_cents is not null and receipt_no not like 'TEST-%' and type <> 'sav_int')
+  select count(*)::int n from (select balance_after_cents b, sum(effect_cents) over (partition by k order by receipt_seq) s from t) x where b <> s`))[0].n;
+ok(runBreaks === 0, `printed "balance after" equals the running ledger on every receipt (${runBreaks} break)`);
+// roll-forward per Kès: contributions - help paid ± corrections = balance; each paid request has exactly one payout of the approved amount
+const solRf = (await q(`select count(*)::int n from sol_funds f where
+  (select coalesce(sum(amount_cents) filter (where type = 'sol_in'), 0) - coalesce(sum(amount_cents) filter (where type = 'sol_aid'), 0) + coalesce(sum(effect_cents) filter (where type = 'reversal'), 0) from transactions where fund_id = f.id)
+  <> (select coalesce(sum(effect_cents), 0) from transactions where fund_id = f.id)`))[0].n;
+ok(solRf === 0, 'Kès roll-forward foots: contributions - help paid ± reversals = balance');
+ok((await q(`select count(*)::int n from sol_requests r where r.status = 'paid' and (select count(*) from transactions t where t.sol_request_id = r.id and t.type = 'sol_aid' and t.amount_cents = r.amount_approved_cents) <> 1`))[0].n === 0, 'each paid help request ties to exactly one payout of the approved amount');
+// roll-forward per Epay account: deposits + interest - withdrawals ± reversals = balance >= 0; interest register = interest lines
+const savRf = (await q(`select count(*)::int n from sav_accounts a where sav_balance(a.id) < 0 or
+  (select coalesce(sum(amount_cents) filter (where type in ('sav_in','sav_int')), 0) - coalesce(sum(amount_cents) filter (where type = 'sav_out'), 0) + coalesce(sum(effect_cents) filter (where type = 'reversal'), 0) from transactions where sav_account_id = a.id) <> sav_balance(a.id)`))[0].n;
+ok(savRf === 0, 'Epay roll-forward foots for every account and no balance is negative');
+ok((await q(`select count(*)::int n from sav_interest i where i.amount_cents > 0 and not exists (select 1 from transactions t where t.id = i.tx_id and t.type = 'sav_int' and t.amount_cents = i.amount_cents)`))[0].n === 0, 'interest register ties to the interest lines');
+// roll-forward per loan: principal lent = principal repaid + principal outstanding; a paid loan owes nothing; repayment splits add up
+const lnSplit = (await q(`select count(*)::int n from transactions where type = 'loan_in' and loan_principal_cents + loan_interest_cents + loan_penalty_cents <> amount_cents`))[0].n;
+ok(lnSplit === 0, 'every repayment = its principal + interest + penalty parts');
+ok((await q(`select count(*)::int n from loans l where (select sum(principal_cents) from loan_installments where loan_id = l.id) <> l.principal_cents`))[0].n === 0, 'every schedule repays exactly the principal lent');
+ok((await q(`select count(*)::int n from loans l where l.status = 'paid' and loan_remaining(l.id) <> 0`))[0].n === 0, 'paid loans owe nothing');
+ok((await q(`select count(*)::int n from loans l where (select principal from loan_paid(l.id)) > l.principal_cents`))[0].n === 0, 'no loan was repaid above its principal');
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

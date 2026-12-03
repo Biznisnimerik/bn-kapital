@@ -87,9 +87,9 @@
 <p class="muted intro">{t('kr_intro')} {t('kr_par_help')}</p>
 
 <div class="bar2">
-  <div class="seg" role="tablist">
+  <div class="seg" role="group" aria-label={t('kr_filter_all')}>
     {#each [['active', 'kr_st_active'], ['late', 'kr_filter_late'], ['closed', 'kr_filter_closed'], ['all', 'kr_filter_all']] as [k, key] (k)}
-      <button role="tab" aria-selected={filter === k} onclick={() => (filter = k as typeof filter)}>{t(key as Key)}</button>
+      <button type="button" aria-pressed={filter === k} onclick={() => (filter = k as typeof filter)}>{t(key as Key)}</button>
     {/each}
   </div>
   <button class="btn primary" onclick={show}>+ {t('kr_new')}</button>
@@ -170,7 +170,7 @@
   .bar2{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
   .seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--line);overflow-x:auto}
   .seg button{border:0;background:transparent;color:inherit;font:inherit;font-weight:700;font-size:14px;padding:9px 12px;border-radius:10px;cursor:pointer;min-height:42px;white-space:nowrap}
-  .seg button[aria-selected=true]{background:var(--card);box-shadow:var(--shadow-1)}
+  .seg button[aria-pressed=true]{background:var(--card);box-shadow:var(--shadow-1)}
   .lrow{width:100%;text-align:left;font:inherit;color:inherit;background:transparent;border-left:0;border-right:0;border-top:0;cursor:pointer;align-items:flex-start}
   .lrow .mid b{white-space:normal}
   .lrow .mid span{display:block}

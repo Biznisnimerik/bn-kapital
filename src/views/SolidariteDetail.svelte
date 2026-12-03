@@ -180,9 +180,9 @@
     {#if f.rules}<RulesView text={f.rules} />{/if}
   </div>
 
-  <div class="tabs" role="tablist">
+  <div class="tabs" role="group" aria-label={f.name}>
     {#each [['members', 'sol_members', active.length], ['requests', 'sol_requests', openReqs.length], ['tx', 'transactions', 0], ['report', 'sol_report', 0]] as [k, key, n] (k)}
-      <button role="tab" aria-selected={tab === k} onclick={() => (tab = k as typeof tab)}>{t(key as Key)}{#if n}<i>{n}</i>{/if}</button>
+      <button type="button" aria-pressed={tab === k} onclick={() => (tab = k as typeof tab)}>{t(key as Key)}{#if n}<i>{n}</i>{/if}</button>
     {/each}
   </div>
 
@@ -336,7 +336,7 @@
   .facts{padding:12px 14px;margin-top:12px;display:flex;flex-direction:column;gap:6px;font-size:14.5px;line-height:1.5}
   .tabs{display:flex;gap:4px;margin:16px 0 10px;padding:4px;border-radius:16px;background:var(--line);overflow-x:auto}
   .tabs button{flex:1 0 auto;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;font-size:14.5px;padding:10px 12px;border-radius:12px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-  .tabs button[aria-selected=true]{background:var(--card);box-shadow:var(--shadow-1)}
+  .tabs button[aria-pressed=true]{background:var(--card);box-shadow:var(--shadow-1)}
   .tabs i{font-style:normal;font-size:12px;font-weight:800;background:var(--forest);color:#fff;border-radius:999px;padding:1px 7px}
   .head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px 12px;margin-bottom:10px;flex-wrap:wrap}
   .head p{flex:1 1 220px;margin:0}
