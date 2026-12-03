@@ -86,6 +86,9 @@ describe('subscription price and payment accounts (same formula as SQL billing_a
     expect(checkAccount('email', 'kont@meru.com', 'Remy')).toBeNull();
     expect(checkAccount('email', 'kont-meru', 'Remy')).toBe('invalid_email');
     expect(groupDigits('pay_id', '123456789')).toBe('123 456 789');
+    expect(checkAccount('pay_id', '', 'Biznis Nimerik', 'https://s.binance.com/abc123')).toBeNull();   // link only
+    expect(checkAccount('pay_id', '', 'Biznis Nimerik', '')).toBe('invalid_pay_id');
+    expect(checkAccount('email', '', 'Remy', 'https://pay.getmeru.com/x1')).toBeNull();
   });
   it('dollar price at the BRH rate (same as SQL usd_cents)', () => {
     expect(usdCents(250, 130.8406)).toBe(191);         // $1.91

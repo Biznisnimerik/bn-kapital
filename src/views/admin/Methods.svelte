@@ -20,7 +20,7 @@
   void load();
   async function save(m: Method) {
     if (m.active) {
-      const bad = checkAccount(m.account_kind, m.account_number, m.account_name);
+      const bad = checkAccount(m.account_kind, m.account_number, m.account_name, m.pay_link ?? '');
       if (bad) { ui.say(a(NEED[bad] as never)); return; }
       if (m.currency === 'USD' && !appSettings.usdRate) { ui.say(a('m_need_rate')); return; }
     }

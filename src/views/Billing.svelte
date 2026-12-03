@@ -141,13 +141,13 @@
             {@const p = method.code === 'binance' ? 'bn' : 'mr'}
             <li>{t(`${p}_s1` as Key)}</li>
             <li>{t(`${p}_s2` as Key)}
-              <div class="payto">
+              {#if method.account_number}<div class="payto">
                 <small>{t(accountLabel(method))} · {method.label}</small>
                 <b class="code" class:mail={kind(method) === 'email'}>{groupDigits(kind(method), method.account_number)}</b>
                 <button type="button" class="btn sm" onclick={() => copy(method!.account_number)}><Icon name="copy" size={14} /> {t('bl_copy')}</button>
                 {#if method.account_name}<span class="acct"><small>{t('bl_account_name')}</small>{method.account_name}</span>{/if}
-              </div>
-              {#if method.pay_link}<a class="btn sm" style="margin-top:6px" href={method.pay_link} target="_blank" rel="noopener noreferrer"><Icon name="link" size={14} /> {t('bl_open_link')}</a>{/if}</li>
+              </div>{:else if method.account_name}<div class="payto"><span class="acct" style="margin-top:0"><small>{t('bl_account_name')}</small>{method.account_name}</span></div>{/if}
+              {#if method.pay_link}<a class="btn {method.account_number ? 'sm' : 'primary'}" style="margin-top:8px" href={method.pay_link} target="_blank" rel="noopener noreferrer"><Icon name="link" size={14} /> {t('bl_open_link')}</a>{/if}</li>
             <li>{t(`${p}_s3` as Key, { amount: due(total) })}</li>
             <li>{t(`${p}_s4` as Key, { name: method.account_name })}</li>
             <li>{t(`${p}_s5` as Key)}</li>

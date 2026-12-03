@@ -317,6 +317,10 @@ ok(htgPay.currency === 'HTG' && htgPay.amount_usd_cents === null, 'MonCash stays
 ok((await err(() => as(ADM, () => q(`select admin_set_payment_method('meru','pa-yon-imel','Remy',true,'','email')`))))?.includes('invalid_email'), 'Meru needs a valid e-mail');
 ok((await err(() => as(ADM, () => q(`select admin_set_payment_method('meru','x@y.com','Remy',true,'','email','http://evil.com')`))))?.includes('invalid_link'), 'only https links are accepted');
 ok((await err(() => as(ADM, () => q(`select admin_set_payment_method('binance','123456789','Remy',true,'','phone')`))))?.includes('invalid_input'), 'each method keeps its own account type');
+ok(!(await err(() => as(ADM, () => q(`select admin_set_payment_method('binance','','Biznis Nimerik',true,'','pay_id','https://s.binance.com/abcd1234')`)))), 'Binance can be published with its payment link only');
+ok((await err(() => as(ADM, () => q(`select admin_set_payment_method('binance','','Biznis Nimerik',true,'','pay_id','')`))))?.includes('invalid_pay_id'), 'Binance needs a Pay ID or a link');
+ok(!(await err(() => as(ADM, () => q(`select admin_set_payment_method('meru','','Biznis Nimerik',true,'','email','https://pay.getmeru.com/x1')`)))), 'Meru can be published with its payment link only');
+await as(ADM, () => q(`select admin_set_payment_method('binance','123 456 789','Biznis Nimerik',true,'','pay_id','https://s.binance.com/abc')`));
 const ap = await as(ADM, () => q(`select * from admin_payments('pending', 50)`));
 ok(ap.some((x) => x.currency === 'USD' && x.amount_usd_cents === expUsd), 'admin sees the dollar amount to check');
 await as(ADM, () => q(`select admin_review_payment($1, false, 'Tès')`, [usd.id])); await as(ADM, () => q(`select admin_review_payment($1, false, 'Tès')`, [htgPay.id]));

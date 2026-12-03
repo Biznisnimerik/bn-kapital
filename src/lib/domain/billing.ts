@@ -20,10 +20,11 @@ export type MethodCode = 'moncash' | 'natcash' | 'binance' | 'meru';
 export const METHOD_KINDS: Record<MethodCode, AccountKind[]> = { moncash: ['phone', 'agent'], natcash: ['phone', 'agent'], binance: ['pay_id'], meru: ['email'] };
 /** HTG -> US cents at the BRH reference rate, rounded half up. Same formula as SQL usd_cents(). */
 export const usdCents = (htg: number, rate: number): number => Math.round((htg * 100) / rate);
-export function checkAccount(kind: AccountKind, number: string, name: string): 'invalid_agent' | 'invalid_phone' | 'invalid_pay_id' | 'invalid_email' | null {
-  const d = number.replace(/\D/g, '');
-  if (kind === 'pay_id') return /^\d{6,12}$/.test(d) && name.trim().length >= 2 ? null : 'invalid_pay_id';
-  if (kind === 'email') return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(number.trim()) && name.trim().length >= 2 ? null : 'invalid_email';
+/** Binance / Meru: a Pay ID / account e-mail and/or a payment link (https), plus the account name. Same rules as SQL admin_set_payment_method. */
+export function checkAccount(kind: AccountKind, number: string, name: string, link = ''): 'invalid_agent' | 'invalid_phone' | 'invalid_pay_id' | 'invalid_email' | null {
+  const d = number.replace(/\D/g, ''), num = number.trim(), hasLink = /^https:\/\/\S{4,}$/.test(link.trim()), named = name.trim().length >= 2;
+  if (kind === 'pay_id') return named && (num || hasLink) && (!num || /^\d{6,12}$/.test(d)) ? null : 'invalid_pay_id';
+  if (kind === 'email') return named && (num || hasLink) && (!num || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(num)) ? null : 'invalid_email';
   if (kind === 'agent') return /^\d{6}$/.test(d) && name.trim().length >= 2 ? null : 'invalid_agent';
   return d.length >= 8 && d.length <= 11 ? null : 'invalid_phone';
 }
