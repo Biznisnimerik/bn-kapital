@@ -58,7 +58,7 @@
     if (p.error || m.error) { loadErr = errText(p.error ?? m.error); console.error('billing load', p.error ?? m.error); }
     plans = (p.data ?? []) as PlanRow[]; methods = (m.data ?? []) as Method[]; reqs = (r.data ?? []) as Req[];
     if (!usable.some((x) => x.code === f.method)) f.method = usable[0]?.code ?? '';
-    if (!loaded && (ws?.plan === 'basic' || ws?.plan === 'plus')) f.plan = ws.plan;   // renewing is the common case
+    if (!loaded && ws && ws.plan !== 'free') f.plan = ws.plan;   // renewing is the common case
     loaded = true;
   }
   $effect(() => { if (ui.online) void load(); });
@@ -86,7 +86,7 @@
     try { await navigator.clipboard.writeText(k === 'email' ? text.trim() : text.replace(/\s/g, '')); ui.say(t(k === 'agent' ? 'bl_copy_code' : 'bl_copied')); } catch { /* clipboard blocked: the account stays visible */ }
   }
   const accountLabel = (m: Method): Key => ({ phone: 'bl_number', agent: 'bl_agent_code', pay_id: 'bl_pay_id', email: 'bl_meru_email' } as const)[kind(m)];
-  const features = (p: PlanRow) => [p.max_modules === 1 ? t('pf_modules_one') : t('pf_modules_all'), t('pf_tk', { n: p.max_tikane_month }), t('pf_sb', { n: p.max_sabotay_month }), p.offline_enabled ? t('pf_offline') : t('pf_online'), ...(p.participant_links ? [p.code === 'plus' ? t('pf_links_premium') : t('pf_links')] : []), ...(p.code !== 'free' ? [t('pf_stats')] : [])];
+  const features = (p: PlanRow) => [p.max_modules === 1 ? t('pf_modules_one') : (p.max_modules ?? 6) < 5 ? t('pf_modules_n', { n: p.max_modules ?? 0 }) : t('pf_modules_all'), t('pf_tk', { n: p.max_tikane_month }), t('pf_sb', { n: p.max_sabotay_month }), p.offline_enabled ? t('pf_offline') : t('pf_online'), ...(p.participant_links ? [p.code === 'plus' ? t('pf_links_premium') : t('pf_links')] : []), ...(p.code !== 'free' ? [t('pf_stats')] : [])];
   const mname = (c: string) => methods.find((m) => m.code === c)?.label ?? ({ moncash: 'MonCash', natcash: 'NatCash', binance: 'Binance Pay', meru: 'Meru' } as Record<string, string>)[c] ?? c;
 </script>
 

@@ -572,5 +572,18 @@ ok((await q(`select count(*)::int n from loans l where (select sum(principal_cen
 ok((await q(`select count(*)::int n from loans l where l.status = 'paid' and loan_remaining(l.id) <> 0`))[0].n === 0, 'paid loans owe nothing');
 ok((await q(`select count(*)::int n from loans l where (select principal from loan_paid(l.id)) > l.principal_cents`))[0].n === 0, 'no loan was repaid above its principal');
 
+console.log('\n== 23. Plan Pro: 3 modules for 450 HTG');
+const pro = (await q(`select price_htg, max_modules from plans where code = 'pro'`))[0];
+ok(pro && pro.price_htg === 450 && pro.max_modules === 3, 'Pro plan exists: 450 HTG, 3 modules');
+const U8 = '88888888-8888-8888-8888-888888888888'; await q(`insert into auth.users values ($1)`, [U8]);
+const w8 = (await as(U8, () => q(`select * from create_workspace('Biznis Pro')`)))[0];
+await q(`update workspaces set plan = 'pro', plan_expires_at = now() + interval '30 days' where id = $1`, [w8.id]);
+ok(!(await err(() => as(U8, () => q(`select set_modules(array['tikane','kredi','epay'])`)))), 'Pro chooses 3 modules');
+ok((await err(() => as(U8, () => q(`select set_modules(array['tikane','kredi','epay','sabotay'])`))))?.includes('modules_limit'), 'Pro cannot take a 4th module (Plus has them all)');
+ok(!(await err(() => as(ADM, () => q(`select admin_update_workspace($1,'pro',now() + interval '30 days',null,false)`, [w8.id])))), 'the admin can put a business on Pro');
+const pp8 = (await as(U8, () => q(`select id::text || '/proof-pro1.jpg' p from workspaces where owner_id = auth.uid()`)))[0].p;
+const prp = (await as(U8, () => q(`select * from submit_payment('pro',1,'moncash','37008888','PRO001',$1)`, [pp8])))[0];
+ok(prp.plan === 'pro' && prp.amount_htg === 450, 'a business can pay the Pro plan (450 HTG)');
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

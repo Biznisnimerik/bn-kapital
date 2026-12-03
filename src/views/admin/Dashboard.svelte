@@ -10,7 +10,7 @@
   const months = $derived((s?.months ?? []).map((m) => ({ label: monthLabel(m.month), ...m })));
   const days = $derived(s?.days ?? []);
   const plans: { code: PlanCode; name: string; color: string }[] = [
-    { code: 'free', name: 'Free', color: 'var(--a-s1)' }, { code: 'basic', name: 'Basic', color: 'var(--a-s2)' }, { code: 'plus', name: 'Plus', color: 'var(--a-s3)' }];
+    { code: 'free', name: 'Free', color: 'var(--a-s1)' }, { code: 'basic', name: 'Basic', color: 'var(--a-s2)' }, { code: 'pro', name: 'Pro', color: 'var(--a-s4)' }, { code: 'plus', name: 'Plus', color: 'var(--a-s3)' }];
   const trend = (now: number, before: number) => { const d = delta(now, before); return { d, cls: d > 0 ? 'up' : d < 0 ? 'down' : '' }; };
   const money = (o: Record<string, number> | undefined) => Object.entries(o ?? {}).filter(([, v]) => Number(v) !== 0).map(([c, v]) => cents(v, c));
   const hour = Number(new Date().toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: 'America/Port-au-Prince' }));

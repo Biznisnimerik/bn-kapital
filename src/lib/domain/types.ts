@@ -1,5 +1,5 @@
 export type Currency = 'HTG' | 'USD';
-export type PlanCode = 'free' | 'basic' | 'plus';
+export type PlanCode = 'free' | 'basic' | 'pro' | 'plus';
 export type Frequency = 'daily' | 'weekly' | 'monthly' | 'custom';
 export type FeeKind = 'none' | 'fixed' | 'percent' | 'deposits';
 export interface Fee { fee_kind?: FeeKind; fee_value?: number }

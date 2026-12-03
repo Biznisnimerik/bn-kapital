@@ -89,7 +89,7 @@
     <section class="apanel c6">
       <h2><AIcon name="badge" size={17} />{a('d_sub')}</h2>
       <div class="grid2">
-        <label class="fld"><span>{a('d_plan')}</span><select bind:value={sub.plan}><option value="free">Free</option><option value="basic">Basic</option><option value="plus">Plus</option></select></label>
+        <label class="fld"><span>{a('d_plan')}</span><select bind:value={sub.plan}><option value="free">Free</option><option value="basic">Basic</option><option value="pro">Pro</option><option value="plus">Plus</option></select></label>
         {#if sub.plan !== 'free'}<label class="fld"><span>{a('d_expires')}</span><input type="date" bind:value={sub.expires} /></label>
         {:else}<label class="fld"><span>{a('d_trial_end')}</span><input type="date" bind:value={sub.trial} /></label>{/if}
       </div>

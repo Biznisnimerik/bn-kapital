@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { amountDueNow, apr, checkLoan, loanState, monthlyEquivalent, overBurden, portfolio, schedule, splitPayment, type Loan, type LoanPenalty } from './loans';
+import { amountDueNow, apr, checkLoan, creditProfile, loanState, monthlyEquivalent, overBurden, portfolio, schedule, splitPayment, type Loan, type LoanPenalty } from './loans';
 import type { Transaction } from './types';
 
 const loan = (o: Partial<Loan> = {}): Loan => ({ id: 'L', workspace_id: 'w', client_id: 'c', guarantor_client_id: null, group_name: null, currency: 'HTG', principal_cents: 1000000, fee_cents: 20000,
@@ -81,5 +81,17 @@ describe('repayments, lateness, portfolio (same order as SQL loan_pay)', () => {
     expect(p.outstanding).toBe(2000000);
     expect(p.par30).toBe(1000000);                       // loan A: 42 days late
     expect(p.par30Ratio).toBe(0.5);
+  });
+});
+
+describe('credit history of a client (360° view)', () => {
+  it('counts installments paid by their due date + grace days', () => {
+    const l = loan(), rows = schedule(l);
+    const p = (n: number, at: string) => pay({ loan_principal_cents: rows[n].principal_cents, loan_interest_cents: rows[n].interest_cents, occurred_at: `${at}T15:00:00Z` });
+    const txs = [p(0, '2026-02-01'), p(1, '2026-03-10')];               // #1 on time, #2 9 days late (grace 3)
+    const c = creditProfile('c', [l], rows, [], txs, '2026-03-15');
+    expect(c).toMatchObject({ loans: 1, active: 1, installmentsDue: 2, onTime: 1, currentDaysLate: 0, level: 'watch' });
+    expect(creditProfile('c', [l], rows, [], [p(0, '2026-02-02')], '2026-05-01').level).toBe('risk');   // 2 installments late, > 30 days
+    expect(creditProfile('nobody', [l], rows, [], [], '2026-03-15').level).toBe('none');
   });
 });

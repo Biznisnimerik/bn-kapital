@@ -605,6 +605,7 @@ export const ht = {
   tx_sav_int: "Enterè epay",
   e_balance_not_zero: "Kont lan gen lajan toujou: retire tout anvan w fèmen l.",
   e_month_not_finished: "Mwa sa a poko fini.",
-  e_interest_cannot_be_reversed: "Yon enterè ki kredite pa ka anile."
+  e_interest_cannot_be_reversed: "Yon enterè ki kredite pa ka anile.",
+  pf_modules_n: "{n} sèvis (modil) ou chwazi"
 } as const;
 export type Key = keyof typeof ht;

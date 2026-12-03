@@ -3,7 +3,7 @@ import { ui, locale, errText } from '../../lib/state/ui.svelte';
 import { deliver } from '../../lib/export/download';
 import { a } from './i18n';
 
-export type PlanCode = 'free' | 'basic' | 'plus';
+export type PlanCode = 'free' | 'basic' | 'pro' | 'plus';
 export interface Stats {
   generated_at: string; businesses: number; by_plan: Partial<Record<PlanCode, number>>; active_paid: number; grace: number; expired_paid: number;
   expiring_7d: number; trial_running: number; trial_ending_3d: number; trial_over: number; suspended: number; new_this_month: number; new_last_month: number;

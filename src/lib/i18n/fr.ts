@@ -606,5 +606,6 @@ export const fr: Record<Key, string> = {
   tx_sav_int: "Intérêts épargne",
   e_balance_not_zero: "Le compte a encore un solde : retirez tout avant de clôturer.",
   e_month_not_finished: "Ce mois n’est pas terminé.",
-  e_interest_cannot_be_reversed: "Des intérêts crédités ne peuvent pas être annulés."
+  e_interest_cannot_be_reversed: "Des intérêts crédités ne peuvent pas être annulés.",
+  pf_modules_n: "{n} services (modules) au choix"
 };

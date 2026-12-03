@@ -606,5 +606,6 @@ export const en: Record<Key, string> = {
   tx_sav_int: "Savings interest",
   e_balance_not_zero: "The account still has money: withdraw everything before closing.",
   e_month_not_finished: "This month is not finished.",
-  e_interest_cannot_be_reversed: "Credited interest cannot be reversed."
+  e_interest_cannot_be_reversed: "Credited interest cannot be reversed.",
+  pf_modules_n: "{n} services (modules) of your choice"
 };

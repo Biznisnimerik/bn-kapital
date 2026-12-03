@@ -136,3 +136,33 @@ export function portfolio(loans: Loan[], rows: Installment[], penalties: LoanPen
   }
   return { currency, active, outstanding, par30, par30Ratio: outstanding ? par30 / outstanding : 0, disbursed, interestEarned, penaltiesEarned, writtenOff };
 }
+
+// ---------------------------------------------------------------- client credit history (360° view)
+/** How a person repaid: each installment is "on time" when the repayments covered it by its due date + grace days.
+ *  An indicator to help the decision, never an automatic refusal. */
+export interface CreditProfile { loans: number; active: number; paidOff: number; writtenOff: number; installmentsDue: number; onTime: number; currentDaysLate: number; level: 'none' | 'good' | 'watch' | 'risk' }
+export function creditProfile(clientId: string, loans: Loan[], rows: Installment[], penalties: LoanPenalty[], txs: Transaction[], today: string): CreditProfile {
+  const mine = loans.filter((l) => l.client_id === clientId && l.status !== 'cancelled');
+  let installmentsDue = 0, onTime = 0, currentDaysLate = 0;
+  for (const l of mine) {
+    const ins = rows.filter((x) => x.loan_id === l.id).sort((a, b) => a.n - b.n);
+    const pays = repayments(txs, l.id).sort((a, b) => a.occurred_at.localeCompare(b.occurred_at));
+    let paidSoFar = 0, need = 0, k = 0;
+    const coveredOn: string[] = [];
+    for (const p of pays) {
+      paidSoFar += (p.loan_principal_cents ?? 0) + (p.loan_interest_cents ?? 0);
+      while (k < ins.length && paidSoFar >= need + ins[k].principal_cents + ins[k].interest_cents) { need += ins[k].principal_cents + ins[k].interest_cents; coveredOn.push(p.occurred_at.slice(0, 10)); k++; }
+    }
+    for (const [i, x] of ins.entries()) {
+      if (x.due_date > today) continue;                                   // not due yet: not judged
+      installmentsDue++;
+      const limit = addPeriod(x.due_date, l.grace_days, 'daily');
+      if (coveredOn[i] && coveredOn[i] <= limit) onTime++;
+    }
+    if (l.status === 'active') currentDaysLate = Math.max(currentDaysLate, loanState(l, rows, penalties, txs, today).daysLate);
+  }
+  const writtenOff = mine.filter((l) => l.status === 'written_off').length;
+  const ratio = installmentsDue ? onTime / installmentsDue : 1;
+  const level = !mine.length ? 'none' : writtenOff > 0 || currentDaysLate > 30 ? 'risk' : ratio < 0.9 || currentDaysLate > 0 ? 'watch' : 'good';
+  return { loans: mine.length, active: mine.filter((l) => l.status === 'active').length, paidOff: mine.filter((l) => l.status === 'paid').length, writtenOff, installmentsDue, onTime, currentDaysLate, level };
+}
