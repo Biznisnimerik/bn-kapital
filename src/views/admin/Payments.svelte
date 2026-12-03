@@ -91,7 +91,7 @@
           <div class="hrow2"><span>{a('p_ref')}</span><b style="font-size:15px;letter-spacing:.03em">{cur.transaction_ref}</b></div>
           <div class="hrow2"><span>{a('p_phone')}</span><b>{cur.sender_phone}</b></div>
           <div class="hrow2"><span>{a('p_date')}</span><b>{dateTime(cur.created_at)}</b></div>
-          {#if cur.reviewed_at}<p style="color:var(--a-mute);font-size:12.5px">{a('p_reviewed_by', { who: cur.reviewer_email ?? '—', when: dateTime(cur.reviewed_at) })}{#if cur.admin_note} — {cur.admin_note}{/if}</p>{/if}
+          {#if cur.reviewed_at}<p style="color:var(--a-mute);font-size:12.5px">{a('p_reviewed_by', { who: cur.reviewer_email ?? '·', when: dateTime(cur.reviewed_at) })}{#if cur.admin_note} · {cur.admin_note}{/if}</p>{/if}
           <p style="font-size:12.5px;color:var(--a-ink-2)"><a href="#/admin/businesses/{cur.workspace_id}" onclick={close}>{a('nav_biz')} → {cur.business_name}</a></p>
           {#if cur.status === 'pending'}
             <div class="al info" style="margin-top:10px">{a('p_check')}</div>

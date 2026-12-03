@@ -20,11 +20,12 @@ export type MethodCode = 'moncash' | 'natcash' | 'binance' | 'meru';
 export const METHOD_KINDS: Record<MethodCode, AccountKind[]> = { moncash: ['phone', 'agent'], natcash: ['phone', 'agent'], binance: ['pay_id'], meru: ['email'] };
 /** HTG -> US cents at the BRH reference rate, rounded half up. Same formula as SQL usd_cents(). */
 export const usdCents = (htg: number, rate: number): number => Math.round((htg * 100) / rate);
-/** Binance / Meru: a Pay ID / account e-mail and/or a payment link (https), plus the account name. Same rules as SQL admin_set_payment_method. */
-export function checkAccount(kind: AccountKind, number: string, name: string, link = ''): 'invalid_agent' | 'invalid_phone' | 'invalid_pay_id' | 'invalid_email' | null {
-  const d = number.replace(/\D/g, ''), num = number.trim(), hasLink = /^https:\/\/\S{4,}$/.test(link.trim()), named = name.trim().length >= 2;
-  if (kind === 'pay_id') return named && (num || hasLink) && (!num || /^\d{6,12}$/.test(d)) ? null : 'invalid_pay_id';
-  if (kind === 'email') return named && (num || hasLink) && (!num || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(num)) ? null : 'invalid_email';
+/** Same rules as SQL admin_set_payment_method (20261204090000). */
+export function checkAccount(kind: AccountKind, number: string, name: string, link = '', hasQr = false): 'invalid_agent' | 'invalid_phone' | 'invalid_pay_id' | 'invalid_email' | null {
+  const d = number.replace(/\D/g, ''), num = number.trim(), hasLink = /^https:\/\/\S{4,}$/.test(link.trim());
+  // Binance / Meru: a Pay ID / e-mail, a link or a QR code; the holder's name is optional (never shown to payers)
+  if (kind === 'pay_id') return (num || hasLink || hasQr) && (!num || /^\d{6,12}$/.test(d)) ? null : 'invalid_pay_id';
+  if (kind === 'email') return (num || hasLink || hasQr) && (!num || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(num)) ? null : 'invalid_email';
   if (kind === 'agent') return /^\d{6}$/.test(d) && name.trim().length >= 2 ? null : 'invalid_agent';
   return d.length >= 8 && d.length <= 11 ? null : 'invalid_phone';
 }

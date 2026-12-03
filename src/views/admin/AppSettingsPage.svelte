@@ -22,7 +22,7 @@
   }
   async function save(e: SubmitEvent) {
     e.preventDefault(); err = '';
-    if (!(f.trial_days >= 1 && f.trial_days <= 90)) { err = a('st_trial') + ': 1–90'; return; }
+    if (!(f.trial_days >= 1 && f.trial_days <= 90)) { err = a('st_trial') + ': 1 → 90'; return; }
     if (f.support_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.support_email.trim())) { err = a('st_email') + ' ?'; return; }
     busy = true;
     try {

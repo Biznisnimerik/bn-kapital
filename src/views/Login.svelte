@@ -74,7 +74,7 @@
         </button>
         {#if mode === 'up'}<p class="muted" style="margin:8px 0 0;text-align:center">{t('google_later')}</p>{/if}
       {/if}
-      <p style="text-align:center;margin:18px 0 0"><a class="link" href="#/verify">{t('vf_title')}</a></p>
+      <p class="muted" style="text-align:center;margin:14px 0 0;font-size:12.5px;line-height:1.5">{t('login_legal')} <a href="#/legal/terms">{t('ab_terms')}</a> · <a href="#/legal/privacy">{t('ab_privacy')}</a></p>
     </form>
   </main>
 </div>

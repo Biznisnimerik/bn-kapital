@@ -30,13 +30,16 @@
   import EpayList from './views/EpayList.svelte';
   import EpayDetail from './views/EpayDetail.svelte';
   import Verify from './views/Verify.svelte';
+  import Legal from './views/Legal.svelte';
+  import EkonomiList from './views/EkonomiList.svelte';
   import Splash from './lib/ui/Splash.svelte';
   import LockScreen from './lib/ui/LockScreen.svelte';
   import PinPrompt from './lib/ui/PinPrompt.svelte';
+  import Celebrate from './lib/ui/Celebrate.svelte';
   let splashDone = $state(false);
   const [seg0, seg1] = $derived([router.segs[0], router.segs[1]]);
-  /** public pages: no account needed (participant link, receipt check) */
-  const isPublic = $derived((seg0 === 'p' && !!seg1) || seg0 === 'verify');
+  /** public pages: no account needed (participant link, legal pages). Checking a receipt needs an account (decided 2026-12-04). */
+  const isPublic = $derived((seg0 === 'p' && !!seg1) || seg0 === 'legal');
   onMount(() => {
     ui.applyTheme(); document.documentElement.lang = ui.lang;
     lock.onLockout = () => { ui.say(t('pin_lockout')); void auth.signOut(); };
@@ -47,7 +50,7 @@
 </script>
 
 {#if isPublic}
-  {#if seg0 === 'p'}<Portal token={seg1} />{:else}<Verify />{/if}
+  {#if seg0 === 'p'}<Portal token={seg1} />{:else if seg0 === 'legal'}<Legal doc={seg1 === 'terms' ? 'terms' : 'privacy'} />{/if}
 {:else if !auth.ready || !splashDone}
   <Splash />
 {:else if !auth.session}
@@ -57,6 +60,9 @@
   <LockScreen />
 {:else if auth.recovery}
   <NewPassword />
+{:else if seg0 === 'verify'}
+  <!-- receipt check: signed-in users only; the link (receipt number + code) is kept through the sign-in -->
+  <Verify />
 {:else if auth.isAdmin && !(auth.businessMode && auth.workspace)}
   <!-- platform admin: a separate control panel, never the business app -->
   <AdminConsole />
@@ -74,6 +80,8 @@
     {:else if seg0 === 'kredi'}<KrediList />
     {:else if seg0 === 'epay' && seg1}<EpayDetail id={seg1} />
     {:else if seg0 === 'epay'}<EpayList />
+    {:else if seg0 === 'ekonomi' && seg1}<EpayDetail id={seg1} />
+    {:else if seg0 === 'ekonomi'}<EkonomiList />
     {:else if seg0 === 'kes'}<SolidariteList />
     {:else if seg0 === 'modules'}<ModulePicker embedded ondone={() => router.go('/')} />
     {:else if seg0 === 'people'}<People />
@@ -88,6 +96,7 @@
     {:else}<Home />{/if}
   </Shell>
   <PinPrompt />
+  <Celebrate />
 {:else}
   <div class="empty" style="min-height:100vh;display:grid;place-items:center">{t('loading')}</div>
 {/if}

@@ -105,9 +105,9 @@
 
     <section class="apanel c6">
       <h2><AIcon name="chat" size={17} />{a('d_contact')}</h2>
-      <div class="hrow2"><span>{a('b_owner')}</span><b>{d.owner_email ?? '—'}</b></div>
-      <div class="hrow2"><span>{a('st_phone')}</span><b>{w.phone ?? '—'}</b></div>
-      <div class="hrow2"><span>{a('d_address')}</span><b>{w.address ?? '—'}</b></div>
+      <div class="hrow2"><span>{a('b_owner')}</span><b>{d.owner_email ?? '·'}</b></div>
+      <div class="hrow2"><span>{a('st_phone')}</span><b>{w.phone ?? '·'}</b></div>
+      <div class="hrow2"><span>{a('d_address')}</span><b>{w.address ?? '·'}</b></div>
       <div class="hrow2"><span>ID</span><b style="font-size:11.5px;font-weight:600">{w.id}</b></div>
       <label class="fld"><span>{a('d_message')}</span><textarea bind:value={message} maxlength="300" placeholder={a('d_message_ph')}></textarea><small>{a('d_message_help')}</small></label>
       <div class="actions">

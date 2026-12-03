@@ -18,6 +18,8 @@ const DAY = 864e5;
 export async function startDemo(): Promise<void> {
   const lang = new URLSearchParams(location.search).get('lang');
   if (lang === 'fr' || lang === 'en' || lang === 'ht') ui.setLang(lang);
+  // each start builds a fresh demo database: drop the ones left by earlier reloads (they slowed the browser down)
+  try { for (const d of await indexedDB.databases()) if (d.name?.startsWith('bnk-demo-')) indexedDB.deleteDatabase(d.name); } catch { /* not supported */ }
   const db = new BnkDB(`bnk-demo-${Date.now()}`);
   const real = Date.now();
   let clock = real - 34 * DAY;                         // the demo "lives" the last 34 days
@@ -130,6 +132,17 @@ export async function startDemo(): Promise<void> {
   };
   await mkSav('demo-s1', 'EP-000001', 0, 400, [[68, 500000], [50, 300000], [35, 300000], [20, -200000], [5, 250000]]);
   await mkSav('demo-s2', 'EP-000002', 5, 0, [[40, 150000], [10, 100000]]);
+  // Kès Ekonomi: three goals (one locked and on track, one reached, one behind)
+  const mkGoal = async (id: string, no: string, who: number, goal: string, target: number, inDays: number, freq: 'weekly' | 'monthly', plan: number, locked: boolean, moves: [number, number][]) => {
+    await db.savAccounts.put({ id, workspace_id: 'demo', client_id: people[who].id, account_no: no, currency: 'HTG', rate_bp: 0, min_interest_cents: 0, status: 'active', note: '', opened_at: new Date(real - 60 * DAY).toISOString(), closed_at: null, created_at: new Date(real - 60 * DAY).toISOString(),
+      kind: 'goal', goal_name: goal, target_cents: target, target_date: new Date(real + inDays * DAY).toISOString().slice(0, 10), plan_freq: freq, plan_cents: plan, locked, unlocked_at: null, unlock_note: null });
+    let b = 0;
+    for (const [k, [daysAgo, amt]] of moves.entries()) { b += amt; const at4 = new Date(real - daysAgo * DAY).toISOString();
+      await db.transactions.put({ id: `${id}-${k}`, workspace_id: 'demo', client_id: people[who].id, type: 'sav_in', currency: 'HTG', amount_cents: amt, effect_cents: amt, fee_cents: 0, session_id: null, group_id: null, hand_id: null, cycle: null, reverses_id: null, sav_account_id: id, note: null, occurred_at: at4, created_at: at4, client_ref: null, receipt_no: 'x', verify_code: null, balance_after_cents: b, progress_done: null, progress_total: null, sync: 'synced' }); }
+  };
+  await mkGoal('demo-g1', 'EK-000001', 1, 'Frè lekòl septanm', 2500000, 120, 'weekly', 150000, true, [[56, 150000], [49, 150000], [42, 150000], [35, 150000], [28, 150000], [21, 150000], [14, 150000], [7, 150000]]);
+  await mkGoal('demo-g2', 'EK-000002', 2, 'Machandiz pou Nwèl', 800000, 20, 'monthly', 300000, false, [[55, 300000], [25, 300000], [3, 250000]]);
+  await mkGoal('demo-g3', 'EK-000003', 6, 'Do kay la', 15000000, 300, 'monthly', 500000, true, [[50, 500000], [20, 300000]]);
   await mkLoan('demo-l3', 4, 500000, 250, 3, 100, 3, { status: 'paid', closed_at: new Date(real - 40 * DAY).toISOString() });  // paid off
 
   clock = real;
@@ -146,7 +159,7 @@ export async function startDemo(): Promise<void> {
     auth.db = db;
     auth.session = { user: { id: 'demo' } } as never;
     auth.workspace = { id: 'demo', owner_id: 'demo', business_name: 'Kay Maryz Sèvis', phone: '+509 3700 1234', address: 'Delmas 33, Pòtoprens', plan: 'plus',
-      modules: new URLSearchParams(location.search).has('new') ? null : ['tikane', 'sabotay', 'solidarite', 'kredi', 'epay'],   // &new = module menu of a new business
+      modules: new URLSearchParams(location.search).has('new') ? null : ['tikane', 'sabotay', 'solidarite', 'kredi', 'epay', 'ekonomi'],   // &new = module menu of a new business
       trial_ends_at: new Date().toISOString(), plan_expires_at: new Date(Date.now() + 40 * DAY).toISOString(), receipt_seq: 0, created_at: '' };
     auth.plan = { code: 'plus', name: 'Plus', price_htg: 600, max_modules: 6, max_tikane_month: 5, max_sabotay_month: 5, offline_enabled: true, participant_links: true };
     lock.attach('demo');

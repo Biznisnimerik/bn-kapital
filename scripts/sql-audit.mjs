@@ -59,7 +59,7 @@ const sess = (id, extra = '') => as(U1, () => q(`insert into tikane_sessions (id
   values ($1, $2, 'Kanè', 'fixed', 10000, 'HTG', 3, 'daily', 'deposits', 1${extra ? ", '2020-01-01'" : ''}) on conflict (id) do nothing`, [id, w1.id]));
 ok(!(await err(() => sess(S1))), 'first Ti Kane accepted (fee = first deposit)');
 ok(!(await err(() => sess(S1))), 'offline replay of the same row does not fail (quota trigger idempotent)');
-ok((await err(() => sess('a1111111-0000-0000-0000-000000000002', 'backdated')))?.includes('quota_exceeded'), 'second Ti Kane refused on Free, even with a backdated created_at');
+ok((await err(() => sess('a1111111-0000-0000-0000-000000000002', 'backdated')))?.match(/quota_exceeded|trial_one_each/), 'second Ti Kane refused on Free, even with a backdated created_at');
 await q(`update workspaces set plan = 'plus', plan_expires_at = now() + interval '30 days' where id = $1`, [w1.id]);
 const feeErr = await err(() => as(U1, () => q(`insert into tikane_sessions (workspace_id, name, kind, base_cents, currency, deposits_target, frequency, fee_kind, fee_value) values ($1,'Bad','fixed',100,'HTG',3,'daily','deposits',3)`, [w1.id])));
 ok(feeErr?.includes('tikane_fee_ok'), 'fee that eats every deposit is refused by the database (' + feeErr + ')');
@@ -138,12 +138,12 @@ ok(p?.error === 'links_not_in_plan', 'Free plan: client page disabled');
 ok((await err(() => as(U1, () => q(`select create_participant_link($1, 30)`, [C1]))))?.match(/links_not_in_plan|workspace_readonly/), 'Free plan cannot create client links');
 
 console.log('\n== 9. receipt check + rate limit');
-let v = (await as(null, () => q(`select verify_receipt($1,$2) j`, [d2.receipt_no, d2.verify_code.toLowerCase()])))[0].j;
+let v = (await as(U2, () => q(`select verify_receipt($1,$2) j`, [d2.receipt_no, d2.verify_code.toLowerCase()])))[0].j;
 ok(v.valid === true && v.client === 'Rose', 'genuine receipt verified (first name only, no balance leaked)');
-v = (await as(null, () => q(`select verify_receipt($1,$2) j`, [d2.receipt_no, 'AAAAAAAA'])))[0].j;
+v = (await as(U2, () => q(`select verify_receipt($1,$2) j`, [d2.receipt_no, 'AAAAAAAA'])))[0].j;
 ok(v.valid === false, 'wrong code: invalid');
 let limited = false;
-for (let i = 0; i < 25 && !limited; i++) limited = !!(await err(() => as(null, () => q(`select verify_receipt('BNK-x', 'y')`), '{"x-forwarded-for":"9.9.9.9"}')))?.includes('rate_limited');
+for (let i = 0; i < 25 && !limited; i++) limited = !!(await err(() => as(U2, () => q(`select verify_receipt('BNK-x', 'y')`), '{"x-forwarded-for":"9.9.9.9"}')))?.includes('rate_limited');
 ok(limited, 'brute force on receipt codes is rate limited per IP');
 
 console.log('\n== 10. subscription payments (MonCash / NatCash)');
@@ -166,7 +166,7 @@ ok((await err(() => as(null, () => q(`select submit_payment('basic',1,'moncash',
 
 console.log('\n== 11. fixes from the security review');
 let spoofBlocked = false;
-for (let i = 0; i < 130 && !spoofBlocked; i++) spoofBlocked = !!(await err(() => as(null, () => q(`select verify_receipt($1, 'y')`, ['BNK-' + i]), `{"x-forwarded-for":"10.0.${i % 250}.${i}, 7.7.7.7"}`)))?.includes('rate_limited');
+for (let i = 0; i < 130 && !spoofBlocked; i++) spoofBlocked = !!(await err(() => as(U2, () => q(`select verify_receipt($1, 'y')`, ['BNK-' + i]), `{"x-forwarded-for":"10.0.${i % 250}.${i}, 7.7.7.7"}`)))?.includes('rate_limited');
 ok(spoofBlocked, 'rotating a fake left-most X-Forwarded-For does not escape the per-IP limit');
 let cgnatOk = true;
 for (let i = 0; i < 40; i++) { const e = await err(() => as(null, () => q(`select participant_portal($1)`, [i.toString(16).padEnd(64, 'a')]), '{"x-forwarded-for":"8.8.8.8"}')); if (e) { cgnatOk = false; console.log('   ', i, e); break; } }
@@ -204,7 +204,7 @@ ok(!(await err(() => as(U1, () => q(`update clients set address = 'Jacmel' where
 const U4 = '44444444-4444-4444-4444-444444444444'; await q(`insert into auth.users values ($1)`, [U4]);
 const w4 = (await as(U4, () => q(`select * from create_workspace('Boutik Lakay', '509 4444 4444', 'Okap')`)))[0];
 ok(w4.phone === '509 4444 4444' && w4.address === 'Okap', 'sign-up stores the business phone and location');
-const vr = (await as(null, () => q(`select verify_receipt($1,$2) j`, [d2.receipt_no.toLowerCase(), d2.verify_code])))[0].j;
+const vr = (await as(U2, () => q(`select verify_receipt($1,$2) j`, [d2.receipt_no.toLowerCase(), d2.verify_code])))[0].j;
 ok(vr.valid === true && vr.business_phone === '+509 3700 1111', 'receipt check (QR) shows the issuing business and its phone, even with a lower-case number');
 
 
@@ -327,7 +327,7 @@ await as(ADM, () => q(`select admin_review_payment($1, false, 'Tès')`, [usd.id]
 
 console.log('\n== 17. modules chosen by the business');
 ok(!(await err(() => as(U1, () => q(`select set_modules(array['tikane','sabotay','solidarite'])`)))), 'Plus business turns on Kes Solidarite next to Ti Kane and Sabotay');
-ok((await err(() => as(U1, () => q(`select set_modules(array['ekonomi'])`))))?.includes('invalid_input'), 'a module that does not exist yet cannot be chosen');
+ok((await err(() => as(U1, () => q(`select set_modules(array['bank'])`))))?.includes('invalid_input'), 'a module that does not exist cannot be chosen');
 ok((await err(() => as(U1, () => q(`update workspaces set modules = array['tikane'] where owner_id = auth.uid()`)))) != null, 'modules cannot be changed by a direct update');
 const w2 = (await q(`select id from workspaces where business_name = 'Lakay Jean'`))[0];
 await q(`update workspaces set plan = 'basic', plan_expires_at = now() + interval '30 days', suspended = false where id = $1`, [w2.id]);
@@ -336,7 +336,8 @@ ok((await err(() => as(U2, () => q(`select set_modules(array['solidarite','tikan
 const U7 = '77777777-7777-7777-7777-777777777777'; await q(`insert into auth.users values ($1)`, [U7]);
 const w7 = (await as(U7, () => q(`select * from create_workspace('Nouvo Kès')`)))[0];
 ok(w7.modules === null, 'a new business has not chosen its modules yet (the app asks first)');
-ok(!(await err(() => as(U7, () => q(`select set_modules(array['tikane','sabotay','solidarite'])`)))), 'during the trial every module can be chosen');
+ok((await err(() => as(U7, () => q(`select set_modules(array['tikane','sabotay','solidarite'])`))))?.includes('modules_limit'), 'the free trial is limited to 2 modules');
+ok(!(await err(() => as(U7, () => q(`select set_modules(array['tikane','solidarite'])`)))), 'during the trial 2 modules can be chosen');
 
 console.log('\n== 18. Kes Solidarite: contributions, requests, proof, committee, payout');
 const sol = (sql, p = []) => as(U1, () => q(sql, p));
@@ -584,6 +585,81 @@ ok(!(await err(() => as(ADM, () => q(`select admin_update_workspace($1,'pro',now
 const pp8 = (await as(U8, () => q(`select id::text || '/proof-pro1.jpg' p from workspaces where owner_id = auth.uid()`)))[0].p;
 const prp = (await as(U8, () => q(`select * from submit_payment('pro',1,'moncash','37008888','PRO001',$1)`, [pp8])))[0];
 ok(prp.plan === 'pro' && prp.amount_htg === 450, 'a business can pay the Pro plan (450 HTG)');
+
+console.log('\n== 24. Kes Ekonomi (goal savings) + Binance QR');
+const U9 = '99999999-9999-9999-9999-999999999999'; await q(`insert into auth.users values ($1)`, [U9]);
+const w9 = (await as(U9, () => q(`select * from create_workspace('Kes Lakay')`)))[0];
+ok(!(await err(() => as(U9, () => q(`select set_modules(array['ekonomi'])`)))), 'a new business (trial) can choose Kes Ekonomi');
+const C9 = 'c9999999-0000-0000-0000-000000000001';
+await as(U9, () => q(`insert into clients (id, workspace_id, name) values ($1, $2, 'Mari Jo')`, [C9, w9.id]));
+const EK = (sql, p) => as(U9, () => q(sql, p));
+const EG1 = 'eb000000-0000-0000-0000-000000000001', EG2 = 'eb000000-0000-0000-0000-000000000002';
+const EG0 = 'eb000000-0000-0000-0000-0000000000a0', EG00 = 'eb000000-0000-0000-0000-0000000000a1';
+ok(!(await err(() => EK(`select eko_open($1,$2,'HTG','Premye',1000,null,null,null,false,0,0,'')`, [EG0, C9]))), 'trial: first goal accepted');
+ok(!(await err(() => EK(`select eko_open($1,$2,'HTG','Premye',1000,null,null,null,false,0,0,'')`, [EG0, C9]))), 'trial: replaying the same goal is fine');
+ok((await err(() => EK(`select eko_open($1,$2,'HTG','Dezyem',1000,null,null,null,false,0,0,'')`, [EG00, C9])))?.includes('trial_one_each'), 'trial: only one item of each module');
+ok((await err(() => EK(`select sav_open($1,$2,'HTG',0,0)`, ['eb000000-0000-0000-0000-000000000003', C9])))?.includes('module_off'), 'Kes Ekonomi alone does not open Epay accounts');
+ok((await err(() => as(U9, () => q(`select set_modules(array['tikane'])`))))?.includes('module_has_data'), 'a module that holds data cannot be removed or swapped');
+ok((await as(U9, () => q(`select my_used_modules() m`)))[0].m.join() === 'ekonomi', 'the app learns which modules hold data');
+await q(`update workspaces set plan = 'basic', plan_expires_at = now() + interval '30 days' where id = $1`, [w9.id]);
+ok((await err(() => as(U9, () => q(`select set_modules(array['ekonomi','epay'])`))))?.includes('modules_limit'), 'Basic cannot add a second module (pay for Pro / Plus)');
+await q(`update workspaces set plan = 'plus' where id = $1`, [w9.id]);
+ok(!(await err(() => as(U9, () => q(`select set_modules(array['ekonomi','epay','kredi'])`)))), 'Plus adds modules next to the one in use');
+const g1 = (await EK(`select * from eko_open($1,$2,'HTG','Lekol timoun yo',1000000,(haiti_today() + 60),'weekly',50000,true,0,0,'')`, [EG1, C9]))[0];
+ok(/^EK-[0-9]{6}$/.test(g1.account_no) && g1.kind === 'goal' && g1.locked, `a goal account gets an EK- number (${g1.account_no}), locked until its date`);
+ok((await err(() => EK(`select eko_open($1,$2,'HTG','X',1000,null,null,null,false,0,0,'')`, [EG2, C9])))?.includes('invalid_input'), 'a goal needs a name');
+ok((await err(() => EK(`select eko_open($1,$2,'HTG','Kay',1000,null,null,null,true,0,0,'')`, [EG2, C9])))?.includes('invalid_date'), 'a locked goal needs a target date');
+ok((await err(() => as(U2, () => q(`select eko_open($1,$2,'HTG','Kay',1000,null,null,null,false,0,0,'')`, [EG2, C9])))) != null, 'another business cannot open a goal for my client');
+await EK(`select sav_move($1,'sav_in',300000)`, [EG1]);
+ok((await err(() => EK(`select sav_move($1,'sav_out',1000)`, [EG1])))?.includes('goal_locked'), 'no withdrawal from a locked goal before the target');
+ok((await err(() => EK(`select eko_unlock($1,'non')`, [EG1])))?.includes('reason_required'), 'an early unlock needs a written reason');
+const u1 = (await EK(`select * from eko_unlock($1,'Maladi nan fanmi an')`, [EG1]))[0];
+ok(!u1.locked && u1.unlock_note === 'Maladi nan fanmi an', 'early unlock is recorded with its reason');
+ok(!(await err(() => EK(`select sav_move($1,'sav_out',1000)`, [EG1]))), 'after unlock the client can withdraw');
+const g2 = (await EK(`select * from eko_open($1,$2,'HTG','Machandiz',200000,(haiti_today() + 30),null,null,true,0,0,'')`, [EG2, C9]))[0];
+await EK(`select sav_move($1,'sav_in',200000)`, [EG2]);
+ok(!(await err(() => EK(`select sav_move($1,'sav_out',200000)`, [EG2]))), 'a goal reached (target amount) can be withdrawn');
+ok((await err(() => as(U1, () => q(`select admin_set_payment_qr('binance','binance/qr-1.png')`)))) != null, 'only the admin publishes a QR code');
+ok(!(await err(() => as(ADM, () => q(`select admin_set_payment_qr('binance','binance/qr-1.png')`)))), 'the admin publishes the Binance QR code');
+ok((await err(() => as(ADM, () => q(`select admin_set_payment_qr('binance','../x.png')`))))?.includes('invalid_input'), 'QR path tricks are refused');
+ok(!(await err(() => as(ADM, () => q(`select admin_set_payment_method('binance','','',true,'','pay_id','')`)))), 'Binance can be published with only a QR code (no name shown)');
+
+console.log('\n== 24b. Personal page shows every service of the client');
+await q(`update workspaces set plan = 'plus', plan_expires_at = now() + interval '30 days' where id = $1`, [w9.id]);
+const tk9 = (await as(U9, () => q(`select create_participant_link($1, 30) t`, [C9])))[0].t;
+const pp9 = (await as(null, () => q(`select participant_portal($1) j`, [tk9])))[0].j;
+ok(Array.isArray(pp9?.loans) && Array.isArray(pp9?.funds) && Array.isArray(pp9?.savings), 'the personal page lists loans, funds and savings');
+ok(pp9.savings.some((s) => s.kind === 'goal' && s.goal_name && s.target_cents > 0), `the client sees their Kes Ekonomi goal (${pp9.savings.length} account(s))`);
+ok(pp9.savings.every((s) => typeof s.balance_cents !== 'undefined'), 'each account shows its balance');
+
+console.log('\n== 24c. Business logo');
+ok(!(await err(() => as(U9, () => q(`update workspaces set logo_path = $1 where id = $2`, [`${w9.id}/logo-abc123.png`, w9.id])))), 'a business sets its own logo');
+ok((await err(() => as(U9, () => q(`update workspaces set logo_path = $1 where id = $2`, ['11111111-1111-1111-1111-111111111111/logo-abc123.png', w9.id])))) != null, 'a logo path outside its own folder is refused');
+ok((await as(null, () => q(`select participant_portal($1) j`, [tk9])))[0].j.logo === `${w9.id}/logo-abc123.png`, 'the client page carries the business logo');
+
+ok((await err(() => as(null, () => q(`select verify_receipt('BNK-x', 'y')`)))) != null, 'checking a receipt needs an account (anonymous refused)');
+
+console.log('\n== 24d. Admin edits every advantage of a plan');
+const plArgs = (feat, extra = {}) => ['pro', 'Pro', 450, 4, 4, true, true, extra.mods ?? 3, JSON.stringify(feat), JSON.stringify(extra.tag ?? { ht: 'Pou biznis k ap grandi' }), true];
+const plSql = `select admin_update_plan_full($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10::jsonb,$11)`;
+ok(!(await err(() => as(ADM, () => q(plSql, plArgs({ ht: ['3 sèvis', 'Rapò PDF'], fr: ['3 services'] }))))), 'the admin saves the advantages of a plan');
+const plRow = (await q(`select features, tagline, recommended, max_modules from plans where code = 'pro'`))[0];
+ok(plRow.features.ht.length === 2 && plRow.recommended === true && plRow.max_modules === 3 && plRow.tagline.ht, 'advantages, tagline, badge and services are stored');
+ok((await err(() => as(U9, () => q(plSql, plArgs({ ht: ['x'] })))))?.includes('forbidden'), 'a business cannot edit plans');
+ok((await err(() => as(ADM, () => q(plSql, plArgs({ de: ['x'] })))))?.includes('invalid_input'), 'unknown language refused');
+ok((await err(() => as(ADM, () => q(plSql, plArgs({ ht: Array(13).fill('x') })))))?.includes('invalid_input'), 'at most 12 advantages');
+ok((await err(() => as(ADM, () => q(plSql, plArgs({ ht: ['ok'] }, { mods: 9 })))))?.includes('invalid_input'), 'services between 1 and 6');
+
+console.log('\n== 25. Thank-you survey');
+ok(!(await err(() => as(U9, () => q(`select submit_feedback('goal_reached','g1',5,9,'Bon app','ht')`)))), 'a business answers the survey');
+ok(!(await err(() => as(U9, () => q(`select submit_feedback('goal_reached','g1',1,0,'spam','ht')`)))), 'answering twice for the same cycle is ignored (no error)');
+ok((await q(`select count(*)::int n from feedback where ref_key = 'g1'`))[0].n === 1, 'one answer per cycle');
+ok((await err(() => as(U9, () => q(`select submit_feedback('goal_reached','g2',7,9,'','ht')`))))?.includes('invalid_input'), 'stars are 1 to 5');
+ok((await err(() => as(null, () => q(`select submit_feedback('manual','x',5,9,'','ht')`)))) != null, 'anonymous cannot answer as a business');
+ok((await err(() => as(null, () => q(`select submit_client_feedback($1,'client_tikane','x',5,9,'','ht')`, ['f'.repeat(64)]))))?.includes('not_found'), 'a client answers only with a real personal link');
+ok((await as(U9, () => q(`select count(*)::int n from feedback`)))[0].n === 0, 'a business cannot read the answers');
+ok((await err(() => as(U9, () => q(`select * from admin_feedback()`)))) != null, 'only admins read the survey');
+ok((await as(ADM, () => q(`select * from admin_feedback()`))).length === 1, 'the admin reads the answers');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

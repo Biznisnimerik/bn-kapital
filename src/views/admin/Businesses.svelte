@@ -62,7 +62,7 @@
             <td data-label={a('b_people')} class="r">{num(r.clients)}</td>
             <td data-label={a('b_tx')} class="r num2">{num(r.transactions)}</td>
             <td data-label={a('b_last')} class="nw">{rel(r.last_activity)}</td>
-            <td data-label={a('b_paid_total')} class="r nw">{r.paid_htg ? htg(r.paid_htg) : '—'}</td>
+            <td data-label={a('b_paid_total')} class="r nw">{r.paid_htg ? htg(r.paid_htg) : '·'}</td>
           </tr>
         {/each}
       </tbody>

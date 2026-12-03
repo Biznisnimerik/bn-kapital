@@ -17,11 +17,12 @@
   import Methods from './Methods.svelte';
   import Admins from './Admins.svelte';
   import Journal from './Journal.svelte';
+  import Feedback from './Feedback.svelte';
 
-  type Sec = 'dashboard' | 'payments' | 'businesses' | 'plans' | 'settings' | 'methods' | 'admins' | 'journal';
-  const ICON: Record<Sec, AIconName> = { dashboard: 'dashboard', payments: 'wallet', businesses: 'building', plans: 'layers', settings: 'sliders', methods: 'phone', admins: 'shield', journal: 'journal' };
+  type Sec = 'dashboard' | 'payments' | 'businesses' | 'plans' | 'settings' | 'methods' | 'admins' | 'journal' | 'feedback';
+  const ICON: Record<Sec, AIconName> = { dashboard: 'dashboard', payments: 'wallet', businesses: 'building', plans: 'layers', settings: 'sliders', methods: 'phone', admins: 'shield', journal: 'journal', feedback: 'chat' };
   const NAV: { group: AKey; items: [Sec, AKey][] }[] = [
-    { group: 'g_platform', items: [['dashboard', 'nav_dash'], ['payments', 'nav_pay'], ['businesses', 'nav_biz']] },
+    { group: 'g_platform', items: [['dashboard', 'nav_dash'], ['payments', 'nav_pay'], ['businesses', 'nav_biz'], ['feedback', 'nav_feedback']] },
     { group: 'g_config', items: [['plans', 'nav_plans'], ['settings', 'nav_app'], ['methods', 'nav_methods']] },
     { group: 'g_security', items: [['admins', 'nav_admins'], ['journal', 'nav_journal']] }
   ];
@@ -89,7 +90,8 @@
           {:else if sec === 'settings'}<AppSettingsPage />
           {:else if sec === 'methods'}<Methods />
           {:else if sec === 'admins'}<Admins />
-          {:else if sec === 'journal'}<Journal />{/if}
+          {:else if sec === 'journal'}<Journal />
+          {:else if sec === 'feedback'}<Feedback />{/if}
         {/key}
       {/if}
     </main>

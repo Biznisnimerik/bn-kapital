@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avgDailyBalance, monthInterest, previousMonth, savBalance, statement, savTotals, type SavAccount } from './savings';
+import { avgDailyBalance, goalLocked, goalProgress, monthInterest, previousMonth, savBalance, statement, savTotals, type SavAccount } from './savings';
 import type { Transaction } from './types';
 
 const tx = (o: Partial<Transaction>): Transaction => ({ id: Math.random().toString(), workspace_id: 'w', client_id: 'c', type: 'sav_in', currency: 'HTG', amount_cents: 0, effect_cents: 0,
@@ -22,5 +22,27 @@ describe('Epay (same rules as SQL sav_*)', () => {
     expect(statement(all, 'A').map((x) => x.balance)).toEqual([1000000, 2000000, 1500000]);
     expect(previousMonth('2026-01-05')).toBe('2025-12');
     expect(savTotals([acc()], all, 'HTG', '2026-11')).toMatchObject({ accounts: 1, held: 1500000, depositsMonth: 2000000, withdrawalsMonth: 500000 });
+  });
+});
+
+describe('Kès Ekonomi goals (same rules as SQL eko_*)', () => {
+  const goal = (o: Partial<SavAccount> = {}) => acc({ kind: 'goal', goal_name: 'Lekòl', target_cents: 1000000, target_date: '2026-12-31', plan_freq: 'weekly', plan_cents: 100000, locked: true, ...o });
+  it('progress, money left and what is needed per period to arrive on time', () => {
+    const p = goalProgress(goal(), 300000, '2026-12-03');
+    expect(p).toMatchObject({ saved: 300000, target: 1000000, left: 700000, pct: 30, reached: false, daysLeft: 28 });
+    expect(p.perPeriod).toBe(175000);          // 4 weeks left, 7 000 HTG to go
+    expect(p.onTrack).toBe(false);              // the plan (1 000 HTG a week) is not enough
+    expect(goalProgress(goal({ plan_cents: 200000 }), 300000, '2026-12-03').onTrack).toBe(true);
+  });
+  it('a reached goal is 100 % and needs nothing more', () => {
+    const p = goalProgress(goal(), 1200000, '2026-12-03');
+    expect(p.reached).toBe(true); expect(p.pct).toBe(100); expect(p.left).toBe(0); expect(p.perPeriod).toBeNull();
+  });
+  it('locked until the target amount OR the target date', () => {
+    expect(goalLocked(goal(), 300000, '2026-12-03')).toBe(true);
+    expect(goalLocked(goal(), 1000000, '2026-12-03')).toBe(false);   // amount reached
+    expect(goalLocked(goal(), 300000, '2026-12-31')).toBe(false);    // date reached
+    expect(goalLocked(goal({ locked: false }), 300000, '2026-12-03')).toBe(false);
+    expect(goalLocked(acc(), 0, '2026-12-03')).toBe(false);          // Epay accounts are never locked
   });
 });

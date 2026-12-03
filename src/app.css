@@ -93,10 +93,10 @@ button.row{width:100%;background:none;border:0;text-align:left;cursor:pointer;fo
 .load{margin-top:26px;width:140px;height:4px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden;animation:rise .6s .8s both}
 .load i{display:block;height:100%;width:45%;border-radius:4px;background:linear-gradient(90deg,#f2c94c,#fff3c4);animation:slide 1.2s ease-in-out infinite}
 .coins{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.coins i{position:absolute;bottom:-30px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#f2c94c 55%,#b8862a);box-shadow:inset 0 0 0 2px rgba(255,255,255,.25);opacity:0;animation:coin-up var(--d) var(--w) ease-in infinite}
+.coins svg{position:absolute;bottom:-40px;left:var(--x);width:var(--s);height:var(--s);opacity:0;will-change:transform,opacity;animation:coin-up var(--d) var(--w) ease-in infinite}
 @keyframes coin-in{from{opacity:0;transform:perspective(600px) rotateY(-90deg) scale(.6)}to{opacity:1;transform:perspective(600px) rotateY(0) scale(1)}}
 @keyframes shine{to{transform:translateX(120%)}}@keyframes slide{0%{transform:translateX(-110%)}100%{transform:translateX(320%)}}
-@keyframes coin-up{0%{opacity:0;transform:translateY(0) rotate(0)}15%{opacity:.9}100%{opacity:0;transform:translateY(-105vh) rotate(360deg)}}
+@keyframes coin-up{0%{opacity:0;transform:translateY(0) rotate(0)}15%{opacity:.95}100%{opacity:0;transform:translateY(-105vh) rotate(var(--r,360deg))}}
 /* calendar */
 .clock{font-variant-numeric:tabular-nums;margin-top:6px}.clock span{font-size:.55em;opacity:.75;font-weight:700}
 .cal-head{display:flex;justify-content:space-between;align-items:center;margin:16px 2px 8px}.cal-head>button:not(.link){width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);cursor:pointer;font-size:18px;color:var(--ink)}
@@ -310,3 +310,46 @@ ol.rules{margin:8px 0 0;padding-left:22px;font-size:13.5px;line-height:1.5;color
 :root[data-theme="dark"] .slip{box-shadow:none}
 /* badges inside list rows keep their own readable colors (".mid span" is grey text) */
 .mid .badge{color:var(--forest)}.mid .badge.off{color:var(--err)}.mid .badge.wait{color:#7a5200}
+
+/* ---------- page entrance (every business page, same feel as the home page) ----------
+   blocks of a page rise in one after the other (short, capped stagger); tiles and cards in a grid follow;
+   clickable cards lift slightly under the pointer. Everything is visible at once when motion is reduced. */
+.view>*,.view>.home>*,.view>.page>*{animation:rise .48s var(--ease-enter) both}
+.view>:nth-child(2),.view>.home>:nth-child(2),.view>.page>:nth-child(2){animation-delay:50ms}
+.view>:nth-child(3),.view>.home>:nth-child(3),.view>.page>:nth-child(3){animation-delay:100ms}
+.view>:nth-child(4),.view>.home>:nth-child(4),.view>.page>:nth-child(4){animation-delay:150ms}
+.view>:nth-child(5),.view>.home>:nth-child(5),.view>.page>:nth-child(5){animation-delay:200ms}
+.view>:nth-child(n+6),.view>.home>:nth-child(n+6),.view>.page>:nth-child(n+6){animation-delay:240ms}
+.view>dialog,.view>.home>dialog{animation:none}
+.grid>*,.tiles>*,.kpis>*,.stats>*{animation:pop .42s var(--ease-enter) both}
+.grid>:nth-child(2),.tiles>:nth-child(2),.kpis>:nth-child(2),.stats>:nth-child(2){animation-delay:60ms}
+.grid>:nth-child(3),.tiles>:nth-child(3),.kpis>:nth-child(3),.stats>:nth-child(3){animation-delay:120ms}
+.grid>:nth-child(4),.tiles>:nth-child(4),.kpis>:nth-child(4),.stats>:nth-child(4){animation-delay:180ms}
+.grid>:nth-child(n+5),.tiles>:nth-child(n+5),.kpis>:nth-child(n+5),.stats>:nth-child(n+5){animation-delay:220ms}
+a.tile,button.tile,a.card,button.card{transition:transform .22s var(--ease-enter),box-shadow .22s ease}
+@media (hover:hover){a.tile:hover,button.tile:hover,a.card:hover,button.card:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgba(10,40,25,.12)}}
+a.tile:active,button.tile:active,a.card:active,button.card:active{transform:translateY(0) scale(.99)}
+.view .hero-card .big{animation:rise .55s .12s var(--ease-enter) both}
+
+/* ---------- phone navigation with many modules (paid plans) ----------
+   buttons keep one comfortable size (never squeezed) and the bar scrolls sideways, snapping on buttons;
+   soft fades on the edges show there is more to see. The sidebar on large screens is unchanged. */
+@media (max-width:1023.98px){
+  .nav.scroll{--w:70px;display:flex;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding-inline:0;scroll-padding:0 8px;scrollbar-width:none;isolation:isolate}
+  .nav.scroll::before,.nav.scroll::after{content:"";flex:0 0 8px}
+  .nav.scroll .pill{left:8px}
+  .nav.scroll::-webkit-scrollbar{display:none}
+  .nav.scroll a{flex:0 0 var(--w);scroll-snap-align:center}
+  .nav.scroll .pill{width:var(--w);transform:translateX(calc(var(--i,0)*var(--w)))}
+  .nav.scroll a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(var(--w) - 6px)}
+}
+
+/* ---------- text links: brand green on light, gold on dark (never the browser blue / purple) ---------- */
+:root{--link:#1d7a4a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--link:#f2c94c}}
+:root[data-theme="dark"]{--link:#f2c94c}
+:where(a),:where(a:visited){color:var(--link)}  /* zero specificity: any styled link (nav, buttons, tabs) keeps its own colour */
+.doc a{color:var(--link)!important}
+.rlogo{display:block;margin:0 auto 8px;width:56px;height:56px;object-fit:contain;border-radius:10px}
+.pt-logo{float:right;width:52px;height:52px;object-fit:contain;background:#fff;border-radius:12px;padding:4px;position:relative;z-index:1}
+.plan{position:relative}

@@ -149,7 +149,7 @@
     <label class="field"><span>{t('kr_capacity')}</span><input inputmode="decimal" bind:value={f.capacity} maxlength="12" /><small class="muted">{t('kr_capacity_help')}</small></label>
     {#if heavy}<div class="banner warn">{t('kr_burden_warn', { amount: money(monthly + otherMonthly, f.currency) })}</div>{/if}
     <div class="row2">
-      <label class="field"><span>{t('kr_guarantor')}</span><select bind:value={f.guarantor}><option value="">—</option>{#each active.filter((c) => c.id !== f.client) as c (c.id)}<option value={c.id}>{c.name}</option>{/each}</select></label>
+      <label class="field"><span>{t('kr_guarantor')}</span><select bind:value={f.guarantor}><option value=""></option>{#each active.filter((c) => c.id !== f.client) as c (c.id)}<option value={c.id}>{c.name}</option>{/each}</select></label>
       <label class="field"><span>{t('kr_group')}</span><input bind:value={f.group} maxlength="60" /></label>
     </div>
     <div class="row2">

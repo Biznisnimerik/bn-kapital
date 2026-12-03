@@ -38,19 +38,20 @@ export function receiptRows(tx: Transaction, o: { person: string; account: strin
 }
 
 /** Who issued the receipt: printed in the header (name, phone, location). */
-export interface ReceiptHead { business: string; phone?: string | null; address?: string | null }
+export interface ReceiptHead { business: string; phone?: string | null; address?: string | null; /** storage path of the business logo */ logo?: string | null }
 export const headLine = (h: ReceiptHead): string => [h.phone, h.address].filter(Boolean).join(' · ');
 
 /** Bank-slip receipt image (like a teller receipt): issuer header, title + number, the amount in a framed box,
  *  label/value lines in a monospace column, verification QR, two signature lines, "customer copy", torn bottom edge.
  *  `highlight` = label of the amount row. `qr` = verification link (absent while the receipt is provisional/offline). */
-export function drawReceipt(head: ReceiptHead, rows: Row[], provisional: boolean, highlight: string, qr: string | null = null): HTMLCanvasElement {
+export function drawReceipt(head: ReceiptHead, rows: Row[], provisional: boolean, highlight: string, qr: string | null = null, logo: HTMLImageElement | null = null): HTMLCanvasElement {
   const contact = headLine(head);
   const amountRow = rows.find(([l]) => l === highlight);
   const no = rows[0]?.[1] ?? '';
   const lines = rows.slice(1).filter(([l]) => l !== highlight);
   const W = 720, PAD = 48, RH = 50;
-  const HEAD = contact ? 236 : 206, BOX = amountRow ? 150 : 0, QR = qr ? 250 : 0, SIGN = 120, FOOT = 150, TEAR = 18;
+  const LOGO = logo ? 92 : 0;
+  const HEAD = (contact ? 236 : 206) + LOGO, BOX = amountRow ? 150 : 0, QR = qr ? 250 : 0, SIGN = 120, FOOT = 150, TEAR = 18;
   const H = HEAD + BOX + 24 + lines.length * RH + (provisional ? 64 : 16) + QR + SIGN + FOOT + TEAR;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d') as CanvasRenderingContext2D;
@@ -68,8 +69,13 @@ export function drawReceipt(head: ReceiptHead, rows: Row[], provisional: boolean
   g.fillStyle = FOREST; g.fillRect(0, 0, W, 14); g.fillStyle = GOLD; g.fillRect(0, 14, W, 4);
 
   // issuer
-  center(head.business || '—', 78, `800 34px ${F}`, FOREST);
-  let y = 78;
+  // business logo, centred above the name (kept in proportion inside an 80 px box)
+  if (logo) {
+    const k = Math.min(80 / logo.naturalWidth, 80 / logo.naturalHeight), lw = logo.naturalWidth * k, lh = logo.naturalHeight * k;
+    g.drawImage(logo, (W - lw) / 2, 34 + (80 - lh) / 2, lw, lh);
+  }
+  center(head.business || '·', 78 + LOGO, `800 34px ${F}`, FOREST);
+  let y = 78 + LOGO;
   if (contact) { y += 32; center(contact, y, `500 19px ${F}`, MUTE); }
   y += 28; hr(y, false, FOREST, 3); hr(y + 6, false, FOREST, 1);
   // title + receipt number
@@ -134,7 +140,7 @@ export function drawReceipt(head: ReceiptHead, rows: Row[], provisional: boolean
     tl = [words.slice(0, best).join(' '), words.slice(best).join(' ')];
   }
   tl.slice(0, 2).forEach((l, i) => center(l, y + 64 + i * 24, `600 17px ${F}`, INK));
-  center('www.biznimerik.com', y + 64 + tl.length * 24 + 10, `600 15px ${F}`, MUTE);
+  center('www.biznimerik.com', y + 64 + tl.length * 24 + 12, `800 17px ${F}`, FOREST);
 
   // torn bottom edge
   g.fillStyle = '#e9ece8'; g.beginPath(); g.moveTo(0, H);
@@ -146,7 +152,7 @@ export function drawReceipt(head: ReceiptHead, rows: Row[], provisional: boolean
 /** Share the receipt as a PNG (WhatsApp via the system share sheet); download it when sharing files isn't supported. */
 export async function shareReceiptImage(head: ReceiptHead, tx: Transaction, rows: Row[]): Promise<'shared' | 'downloaded'> {
   const qr = tx.verify_code && tx.sync === 'synced' ? verifyUrl(tx.receipt_no, tx.verify_code) : null;
-  const canvas = drawReceipt(head, rows, tx.sync !== 'synced', t(`tx_${tx.type}` as Key), qr);
+  const canvas = drawReceipt(head, rows, tx.sync !== 'synced', t(`tx_${tx.type}` as Key), qr, head.logo ? await (await import('./logo')).logoImage(head.logo) : null);
   const blob: Blob | null = await new Promise((res) => canvas.toBlob(res, 'image/png'));
   if (!blob) throw new Error('image_failed');
   // receipts are meant for WhatsApp: prefer the share sheet, fall back to a real download

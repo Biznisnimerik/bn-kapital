@@ -10,6 +10,8 @@
   import { payoutFee } from '../lib/domain/fees';
   import { freqLabel } from '../lib/ui/format';
   import LangSwitch from '../lib/ui/LangSwitch.svelte';
+  import ThanksSurvey from '../lib/ui/ThanksSurvey.svelte';
+  import { logoUrl } from '../lib/logo';
   import type { Currency, FeeKind, TxType } from '../lib/domain/types';
   import type { Key } from '../lib/i18n';
 
@@ -18,7 +20,17 @@
   type PTx = { at: string; type: TxType; amount_cents: number; fee_cents?: number; receipt_no: string; reversed: boolean; done?: number; total?: number; cycle?: number; balance_after_cents?: number };
   type PTk = { name: string; kind: 'fixed' | 'increasing'; currency: Currency; target: number; base_cents: number; frequency: string; frequency_days: number | null; start_date: string; end_date: string | null; rules: string; fee_kind: FeeKind; fee_value: number; withdrawal_policy?: 'any' | 'completed' | 'date'; withdrawal_date?: string | null; done: number; fees_cents: number; balance_cents: number; transactions: PTx[] };
   type PSb = { name: string; currency: Currency; amount_cents: number; frequency: string; frequency_days: number | null; start_date: string; end_date: string | null; rules: string; fee_kind: FeeKind; fee_value: number; round: number | null; total_hands: number; hands: { position: number; received: boolean }[]; transactions: PTx[] };
-  type Data = { business: string; client: string; as_of: string; premium?: boolean; tikane: PTk[]; sabotay: PSb[]; error?: string };
+  type PLoan = { currency: Currency; principal_cents: number; status: 'active' | 'paid' | 'written_off'; frequency: string; installments: number; first_due: string; purpose: string; remaining_cents: number; paid_cents: number; schedule: { n: number; due: string; amount_cents: number }[]; transactions: PTx[] };
+  type PSav = { account_no: string; currency: Currency; kind: 'epay' | 'goal' | null; status: 'active' | 'closed'; rate_bp: number; goal_name: string | null; target_cents: number | null; target_date: string | null; locked: boolean | null; balance_cents: number; transactions: PTx[] };
+  type PFund = { name: string; currency: Currency; contribution_cents: number; frequency: string; frequency_days: number | null; start_date: string; end_date: string | null; rules: string; role: string; member_status: 'active' | 'left'; joined_on: string; paid_cents: number; transactions: PTx[] };
+  type Data = { business: string; logo?: string | null; client: string; as_of: string; premium?: boolean; tikane: PTk[]; sabotay: PSb[]; loans?: PLoan[]; savings?: PSav[]; funds?: PFund[]; error?: string };
+  /** next installment still owed: installments are paid in order, so walk the schedule with what was paid */
+  function nextInstallment(l: PLoan) {
+    let left = l.paid_cents;
+    for (const s of l.schedule) { if (left >= s.amount_cents) { left -= s.amount_cents; continue; } return { ...s, due_now: s.amount_cents - left }; }
+    return null;
+  }
+  const pctOf = (a: number, b: number) => (b > 0 ? Math.min(100, Math.round((a / b) * 100)) : 0);
   let data = $state<Data | null>(null), phase = $state<'loading' | 'ok' | 'invalid' | 'error'>('loading'), err = $state('');
 
   async function load() {
@@ -46,7 +58,7 @@
       const d = data;
       const { buildPdf } = await import('../lib/export/pdf');
       const { deliver } = await import('../lib/export/download');
-      const blob = await buildPdf({ business: d.business, title: `${t('pt_statement')} · ${d.client}`, subtitle: `${t('pt_as_of')} ${when(d.as_of)}`, footer: 'Biznis Nimerik Kapital · www.biznimerik.com',
+      const blob = await buildPdf({ logoPath: d.logo, business: d.business, title: `${t('pt_statement')} · ${d.client}`, subtitle: `${t('pt_as_of')} ${when(d.as_of)}`, footer: 'Biznis Nimerik Kapital · www.biznimerik.com',
         kpis: [...d.tikane.map((s) => [`Ti Kanè · ${s.name}`, m(s.balance_cents, s.currency)] as [string, string]), ...d.sabotay.map((g) => [`Sabotay · ${g.name}`, g.round ? `${t('sb_round')} ${g.round}/${g.total_hands}` : t('sb_done')] as [string, string])],
         sections: [...d.tikane.map((s) => ({ heading: `Ti Kanè · ${s.name}`, columns: [t('r_date'), t('r_no'), t('rp_type'), t('tk_amount'), t('r_fee')], right: [3, 4],
           rows: s.transactions.map((x) => [when(x.at), x.receipt_no, t(`tx_${x.type}` as Key) + (x.reversed ? ` (${t('rp_reversed')})` : ''), m(x.amount_cents, s.currency), x.fee_cents ? m(x.fee_cents, s.currency) : '']) })),
@@ -58,6 +70,20 @@
       dlMsg = (x as Error).message === 'open_in_browser' ? t('dl_open_browser') : t('e_generic');
     } finally { busy = false; }
   }
+  // the client finished a cycle (Ti Kanè target reached, or every Sabotay hand received): thank them once, with an optional survey
+  const seenKey = (k: string) => `bnk-thx-${token.slice(0, 12)}-${k}`;
+  let dismissed = $state(0);
+  const finished = $derived.by(() => {
+    void dismissed;
+    if (!data) return null;
+    const seen = (k: string) => { try { return !!localStorage.getItem(seenKey(k)); } catch { return true; } };
+    const tk = data.tikane.find((s) => s.target > 0 && s.done >= s.target && !seen(`tk-${s.name}-${s.start_date}`));
+    if (tk) return { key: `tk-${tk.name}-${tk.start_date}`, trigger: 'client_tikane', name: tk.name };
+    const sb = data.sabotay.find((g) => g.hands.length > 0 && g.hands.every((h) => h.received) && !seen(`sb-${g.name}-${g.start_date}`));
+    if (sb) return { key: `sb-${sb.name}-${sb.start_date}`, trigger: 'client_sabotay', name: sb.name };
+    return null;
+  });
+  function closeThanks() { if (finished) { try { localStorage.setItem(seenKey(finished.key), '1'); } catch { /* storage unavailable */ } } dismissed++; }
   const when = (iso: string) => { const p = haitiParts(Date.parse(iso)); return `${formatDate(haitiToday(Date.parse(iso)))} ${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')}`; };
 </script>
 
@@ -68,6 +94,7 @@
   {:else if phase === 'error'}<div class="card pub-msg"><p>{err}</p><button class="btn primary" onclick={load}>{t('retry')}</button></div>
   {:else if data}
     <section class="hero-card">
+      {#if data.logo}<img class="pt-logo" src={logoUrl(data.logo)} alt={data.business} width="52" height="52" />{/if}
       <div class="lbl" style="margin:0">{data.business}</div>
       <div class="big" style="font-size:28px">{data.client}</div>
       <div class="lbl" style="margin:8px 0 0">{t('pt_as_of')} {when(data.as_of)} ({t('haiti_time')})</div>
@@ -75,6 +102,14 @@
     </section>
     {#if data.premium}<button class="btn primary block" style="margin-top:12px" disabled={busy} onclick={statement}><Icon name="download" size={16} /> {busy ? t('loading') : t('pt_download')}</button>
       {#if dlMsg}<div class="banner warn" role="alert" style="margin-top:8px">{dlMsg}</div>{/if}{/if}
+
+    {#if finished}
+      <section class="card pub-sec thx">
+        <ThanksSurvey mode="client" {token} trigger={finished.trigger} refKey={finished.key}
+          title={t('cel_client_t', { name: data.client.split(' ')[0] })} message={t(finished.trigger === 'client_tikane' ? 'cel_client_tk_m' : 'cel_client_sb_m', { cycle: finished.name, business: data.business })}
+          ondone={closeThanks} />
+      </section>
+    {/if}
 
     {#each data.tikane as s (s.name + s.start_date)}
       <section class="card pub-sec">
@@ -137,7 +172,67 @@
         {:else}<div class="empty">{t('no_tx')}</div>{/each}
       </section>
     {/each}
-    {#if !data.tikane.length && !data.sabotay.length}<div class="empty">{t('pt_empty')}</div>{/if}
+    {#each data.loans ?? [] as l, li (li)}
+      {@const nx = l.status === 'active' ? nextInstallment(l) : null}
+      {@const total = l.paid_cents + Math.max(0, l.remaining_cents)}
+      <section class="card pub-sec">
+        <div class="pub-head"><b>{t('pt_loan')} · {m(l.principal_cents, l.currency)}</b><span class="badge">{t(`kr_st_${l.status}` as Key)}</span></div>
+        <div class="pub-big">{m(Math.max(0, l.remaining_cents), l.currency)}</div>
+        <div class="muted">{t('kr_remaining')} · {t('pt_paid_so_far')}: {m(l.paid_cents, l.currency)}</div>
+        <div class="pbar" aria-hidden="true"><i style="width:{pctOf(l.paid_cents, total)}%"></i></div>
+        {#if nx}
+          <div class="prem-next">
+            <span>{t('kr_next')} #{nx.n}</span>
+            <b>{formatDate(nx.due)} · {daysTo(nx.due) < 0 ? t('tk_late') : daysTo(nx.due) === 0 ? t('cal_today') : t('pt_in_days', { n: daysTo(nx.due) })}</b>
+            <span>{t('pt_amount_due')} <b>{m(nx.due_now, l.currency)}</b></span>
+          </div>
+        {/if}
+        {#if l.purpose}<div class="muted" style="margin-top:8px">{l.purpose}</div>{/if}
+        <details><summary>{t('pt_schedule')} ({l.installments})</summary>
+          {#each l.schedule as s (s.n)}<div class="rrow"><span>#{s.n} · {formatDate(s.due)}</span><b>{m(s.amount_cents, l.currency)}</b></div>{/each}
+        </details>
+        <h3 class="pub-h3">{t('pt_history')}</h3>
+        {#each l.transactions as x (x.receipt_no)}
+          <div class="rrow" class:rev={x.reversed}><span>{t(`tx_${x.type}` as Key)} · {when(x.at)}<br /><small>{x.receipt_no}</small></span>
+            <b class:pos={x.type === 'loan_out'}>{x.type === 'loan_out' ? '+' : '−'}{m(x.amount_cents, l.currency)}</b></div>
+        {:else}<div class="empty">{t('no_tx')}</div>{/each}
+      </section>
+    {/each}
+
+    {#each data.savings ?? [] as a (a.account_no)}
+      {@const goal = a.kind === 'goal'}
+      <section class="card pub-sec">
+        <div class="pub-head"><b>{goal ? `${t('nav_ekonomi')} · ${a.goal_name ?? ''}` : `${t('nav_epay')} · ${a.account_no}`}</b>{#if a.status === 'closed'}<span class="badge off">{t('closed')}</span>{:else if goal && a.locked}<span class="badge">{t('pt_locked')}</span>{/if}</div>
+        <div class="pub-big">{m(a.balance_cents, a.currency)}</div>
+        {#if goal && a.target_cents}
+          <div class="muted">{t('ek_target')}: {m(a.target_cents, a.currency)}{#if a.target_date} · {formatDate(a.target_date)}{/if} · {pctOf(a.balance_cents, a.target_cents)}%</div>
+          <div class="pbar" aria-hidden="true"><i style="width:{pctOf(a.balance_cents, a.target_cents)}%"></i></div>
+        {:else}
+          <div class="muted">{t('ep_balance')}{#if a.rate_bp} · {t('pt_rate_year', { n: (a.rate_bp / 100).toLocaleString(locale()) })}{/if}</div>
+        {/if}
+        <h3 class="pub-h3">{t('pt_history')}</h3>
+        {#each a.transactions as x (x.receipt_no)}
+          <div class="rrow" class:rev={x.reversed}><span>{t(`tx_${x.type}` as Key)} · {when(x.at)}<br /><small>{x.receipt_no}</small></span>
+            <b class:pos={x.type !== 'sav_out'}>{x.type === 'sav_out' ? '−' : '+'}{m(x.amount_cents, a.currency)}</b></div>
+        {:else}<div class="empty">{t('no_tx')}</div>{/each}
+      </section>
+    {/each}
+
+    {#each data.funds ?? [] as f (f.name + f.start_date)}
+      <section class="card pub-sec">
+        <div class="pub-head"><b>{t('nav_solidarite')} · {f.name}</b><span class="badge">{t(`role_${f.role}` as Key)}</span></div>
+        <div class="pub-big">{m(f.paid_cents, f.currency)}</div>
+        <div class="muted">{t('pt_contributed')} · {m(f.contribution_cents, f.currency)} / {freqLabel(f.frequency, f.frequency_days)}</div>
+        {#if f.rules}<details><summary>{t('tk_rules').split(' (')[0]}</summary><RulesView text={f.rules} /></details>{/if}
+        <h3 class="pub-h3">{t('pt_history')}</h3>
+        {#each f.transactions as x (x.receipt_no)}
+          <div class="rrow" class:rev={x.reversed}><span>{t(`tx_${x.type}` as Key)} · {when(x.at)}<br /><small>{x.receipt_no}</small></span>
+            <b class:pos={x.type === 'sol_aid'}>{x.type === 'sol_aid' ? '+' : '−'}{m(x.amount_cents, f.currency)}</b></div>
+        {:else}<div class="empty">{t('no_tx')}</div>{/each}
+      </section>
+    {/each}
+
+    {#if !data.tikane.length && !data.sabotay.length && !data.loans?.length && !data.savings?.length && !data.funds?.length}<div class="empty">{t('pt_empty')}</div>{/if}
     <p class="muted" style="text-align:center;margin:22px 0">{t('pt_private')}</p>
   {/if}
 </div>

@@ -21,6 +21,7 @@
     { href: '/kes', key: 'nav_solidarite', mod: 'solidarite', icon: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10zM8.5 11.5h2l1-2 1.5 4 1-2h1.5' },
     { href: '/kredi', key: 'nav_kredi', mod: 'kredi', icon: 'M3 7h18v10H3zM3 10.5h18M7 14h3M15 7V5M9 7V5' },
     { href: '/epay', key: 'nav_epay', mod: 'epay', icon: 'M5 9h14l-1 11H6zM9 9V7a3 3 0 0 1 6 0v2M10 14h4' },
+    { href: '/ekonomi', key: 'nav_ekonomi', mod: 'ekonomi', icon: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 13.5a.5.5 0 1 0 0-1M19 3l-4.5 4.5M16 3h3v3' },
     { href: '/calendar', key: 'nav_calendar', mod: ['tikane', 'sabotay'], icon: 'M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18M8 3v4M16 3v4' },
     { href: '/settings', key: 'nav_settings', icon: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z' }
   ];
@@ -33,6 +34,13 @@
   const ws = $derived(auth.workspace);
   const writable = $derived(ws ? isWritable(ws) : false);
   const blocked = $derived(!ui.online && !(auth.plan?.offline_enabled ?? false));
+  // phone bar with many modules: every button keeps the same size and the bar scrolls sideways; the open page stays in view
+  let navEl = $state<HTMLElement>();
+  $effect(() => {
+    void idx; const el = navEl; if (!el || el.scrollWidth <= el.clientWidth + 1) return;
+    const a = el.querySelectorAll('a')[idx] as HTMLElement | undefined; if (!a) return;
+    el.scrollTo({ left: a.offsetLeft - (el.clientWidth - a.offsetWidth) / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
   function cycleTheme() { const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; ui.setTheme(dark ? 'light' : 'dark'); }
 </script>
 
@@ -53,7 +61,7 @@
     {#if !ui.online}<div class="banner warn" role="status">{blocked ? t('offline_blocked') : t('offline_banner')}</div>{/if}
     {#key router.path}<div class="view">{@render children()}</div>{/key}
   </main>
-  <nav class="nav" style:--i={idx} style:--n={items.length} aria-label="Navigation">
+  <nav class="nav" class:scroll={items.length > 6} bind:this={navEl} style:--i={idx} style:--n={items.length} aria-label="Navigation">
     <div class="sb-brand"><img src="/logo.png" alt="" /><div><b>{ws?.business_name}</b><small>Biznis Nimerik Kapital</small></div></div>
     <i class="pill"></i>
     {#each items as it, n (it.href)}

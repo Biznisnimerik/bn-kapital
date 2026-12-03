@@ -13,7 +13,7 @@
   import ModuleIcon from '../lib/ui/ModuleIcon.svelte';
   import type { Client, Currency, Transaction } from '../lib/domain/types';
 
-  const accounts = live(() => auth.db!.savAccounts.toArray(), [] as SavAccount[]);
+  const accounts = live(async () => (await auth.db!.savAccounts.toArray()).filter((a) => a.kind !== 'goal'), [] as SavAccount[]);   // goal accounts live in Kès Ekonomi
   const interest = live(() => auth.db!.savInterest.toArray(), [] as SavInterest[]);
   const txs = live(() => auth.db!.transactions.where('sav_account_id').above('').toArray(), [] as Transaction[]);
   const clients = live(() => auth.db!.clients.toArray(), [] as Client[]);

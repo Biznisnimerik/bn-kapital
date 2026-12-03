@@ -8,7 +8,7 @@ import { addPeriod, haitiToday } from '../domain/dates';
 
 export type RepoErrorCode = RuleError | 'invalid_name' | 'duplicate_name' | 'offline_not_in_plan' | 'not_found' | 'already_member' | 'invalid_input' | 'account_closed'
   | 'member_left' | 'event_not_covered' | 'waiting_period' | 'above_max_aid' | 'request_open' | 'committee_too_small' | 'proof_note_required' | 'wrong_status'
-  | 'invalid_fee' | 'invalid_rate' | 'invalid_date' | 'term_too_long' | 'invalid_guarantor' | 'loan_closed' | 'above_balance' | 'reason_required' | 'balance_not_zero' | 'month_not_finished';
+  | 'invalid_fee' | 'invalid_rate' | 'invalid_date' | 'term_too_long' | 'invalid_guarantor' | 'loan_closed' | 'above_balance' | 'reason_required' | 'balance_not_zero' | 'month_not_finished' | 'goal_locked';
 export class RepoError extends Error { constructor(public code: RepoErrorCode) { super(code); } }
 
 export interface Ctx {

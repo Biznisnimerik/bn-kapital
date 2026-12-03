@@ -15,7 +15,7 @@
   /** Subscription. MonCash / NatCash: price in gourdes. Binance Pay / Meru: price in US dollars at the BRH rate set by the admin.
    *  The business sends the money to the platform account, enters the transaction ID and a screenshot; an admin confirms.
    *  The server recomputes every amount (the payer never chooses it). */
-  type Method = { code: MethodCode; label: string; account_number: string; account_name: string; instructions: string; account_kind?: AccountKind; currency?: 'HTG' | 'USD'; pay_link?: string };
+  type Method = { code: MethodCode; label: string; account_number: string; account_name: string; instructions: string; account_kind?: AccountKind; currency?: 'HTG' | 'USD'; pay_link?: string; qr_path?: string };
   type Req = { id: string; plan: string; months: number; amount_htg: number; method: string; transaction_ref: string; status: 'pending' | 'approved' | 'rejected'; admin_note: string | null; created_at: string; currency?: 'HTG' | 'USD'; amount_usd_cents?: number | null };
   let plans = $state<PlanRow[]>([]), methods = $state<Method[]>([]), reqs = $state<Req[]>([]), loaded = $state(false), loadErr = $state('');
   let f = $state({ plan: 'basic', months: 1, method: '', phone: '', ref: '' }), err = $state(''), busy = $state(false);
@@ -75,7 +75,12 @@
     try {
       const path = `${ws.id}/${uuid()}.jpg`;
       const up = await supabase.storage.from('payment-proofs').upload(path, proof, { contentType: 'image/jpeg', upsert: false });
-      if (up.error) { console.error('proof upload', up.error); throw new Error(/fetch|network/i.test(up.error.message) ? up.error.message : 'upload_failed'); }
+      if (up.error) {
+        console.error('proof upload', up.error);
+        const m = up.error.message ?? '';
+        // network trouble, or the server refused the file (permissions / size / type): never blame the network for a refusal
+        throw /fetch|network/i.test(m) ? up.error : Object.assign(new Error('upload_refused'), { code: 'upload_refused', detail: m });
+      }
       const { error } = await supabase.rpc('submit_payment', { p_plan: f.plan, p_months: f.months, p_method: f.method, p_phone: f.phone.trim(), p_ref: f.ref.trim(), p_proof: path });
       if (error) { console.error('submit_payment', error); throw error; }
       ui.say(t('bl_sent')); f.ref = ''; proof = null; if (preview) URL.revokeObjectURL(preview); preview = ''; await load();
@@ -85,8 +90,28 @@
     const k = method ? kind(method) : 'phone';
     try { await navigator.clipboard.writeText(k === 'email' ? text.trim() : text.replace(/\s/g, '')); ui.say(t(k === 'agent' ? 'bl_copy_code' : 'bl_copied')); } catch { /* clipboard blocked: the account stays visible */ }
   }
+  /** public image of the Binance / Meru QR code published by the admin ('' when none) */
+  const qrUrl = (m: Method | undefined) => (m?.qr_path ? supabase.storage.from('pay-qr').getPublicUrl(m.qr_path).data.publicUrl : '');
+  // the payer cannot scan a QR shown on their own phone: they save it, then open it from the gallery in the Binance / Meru app
+  async function saveQr(m: Method) {
+    try {
+      const r = await fetch(qrUrl(m)); if (!r.ok) throw new Error('qr');
+      const { deliver } = await import('../lib/export/download');
+      if ((await deliver(await r.blob(), `${m.code}-qr.png`, 'image/png')) === 'downloaded') ui.say(t('image_saved'));
+    } catch (x) { ui.say((x as Error).message === 'open_in_browser' ? t('dl_open_browser') : t('e_generic')); }
+  }
   const accountLabel = (m: Method): Key => ({ phone: 'bl_number', agent: 'bl_agent_code', pay_id: 'bl_pay_id', email: 'bl_meru_email' } as const)[kind(m)];
-  const features = (p: PlanRow) => [p.max_modules === 1 ? t('pf_modules_one') : (p.max_modules ?? 6) < 5 ? t('pf_modules_n', { n: p.max_modules ?? 0 }) : t('pf_modules_all'), t('pf_tk', { n: p.max_tikane_month }), t('pf_sb', { n: p.max_sabotay_month }), p.offline_enabled ? t('pf_offline') : t('pf_online'), ...(p.participant_links ? [p.code === 'plus' ? t('pf_links_premium') : t('pf_links')] : []), ...(p.code !== 'free' ? [t('pf_stats')] : [])];
+  // what each plan gives, for every kind of business (not only Ti Kanè and Sabotay)
+  // the admin can write the advantages (per language); otherwise they are listed from the limits
+  const features = (p: PlanRow) => (p.features?.[ui.lang]?.length ? p.features[ui.lang] as string[] : autoFeatures(p));
+  const autoFeatures = (p: PlanRow) => [
+    ...(p.code === 'free' ? [t('pf_trial')] : []),
+    p.max_modules === 1 ? t('pf_modules_one') : (p.max_modules ?? 6) < 5 ? t('pf_modules_n', { n: p.max_modules ?? 0 }) : t('pf_modules_all'),
+    t('pf_tk', { n: p.max_tikane_month }), t('pf_sb', { n: p.max_sabotay_month }), t('pf_others'),
+    t('pf_receipts'), t('pf_reports'),
+    p.offline_enabled ? t('pf_offline') : t('pf_online'),
+    ...(p.participant_links ? [p.code === 'plus' ? t('pf_links_premium') : t('pf_links')] : []),
+    ...(p.code !== 'free' ? [t('pf_stats')] : [])];
   const mname = (c: string) => methods.find((m) => m.code === c)?.label ?? ({ moncash: 'MonCash', natcash: 'NatCash', binance: 'Binance Pay', meru: 'Meru' } as Record<string, string>)[c] ?? c;
 </script>
 
@@ -109,7 +134,8 @@
     <div class="plans">
       {#each plans.filter((p) => p.code !== 'free') as p (p.code)}
         <button type="button" class="card plan" aria-pressed={f.plan === p.code} onclick={() => (f.plan = p.code)}>
-          <b>{p.name}</b><span class="price">{htg(p.price_htg)}<small> / {t('per_month')}</small></span>
+          {#if p.recommended}<span class="reco">{t('bl_recommended')}</span>{/if}
+          <b>{p.name}</b>{#if p.tagline?.[ui.lang]}<small class="tagl">{p.tagline[ui.lang]}</small>{/if}<span class="price">{htg(p.price_htg)}<small> / {t('per_month')}</small></span>
           {#if rate}<span class="usd">{t('bl_usd_approx', { usd: usd(usdCents(p.price_htg, rate)) })}</span>{/if}
           <ul>{#each features(p) as x (x)}<li>{x}</li>{/each}</ul>
         </button>
@@ -132,7 +158,7 @@
           {/each}
         </div>
       {/if}
-      <label class="field"><span>{t('bl_months')}</span><select bind:value={f.months}>{#each MONTH_CHOICES as n (n)}<option value={n}>{t('bl_months_opt', { n })} — {due(billingAmount(price, n))}{#if billingSaving(price, n) > 0} ({t('bl_save', { amount: due(billingSaving(price, n)) })}){/if}</option>{/each}</select></label>
+      <label class="field"><span>{t('bl_months')}</span><select bind:value={f.months}>{#each MONTH_CHOICES as n (n)}<option value={n}>{t('bl_months_opt', { n })} · {due(billingAmount(price, n))}{#if billingSaving(price, n) > 0} ({t('bl_save', { amount: due(billingSaving(price, n)) })}){/if}</option>{/each}</select></label>
       <div class="totalrow"><span>{t('bl_total')}</span><b>{due(total)}</b>{#if isUsd(method)}<small>= {htg(total)}</small>{/if}</div>
 
       {#if method}
@@ -141,12 +167,16 @@
             {@const p = method.code === 'binance' ? 'bn' : 'mr'}
             <li>{t(`${p}_s1` as Key)}</li>
             <li>{t(`${p}_s2` as Key)}
+              {#if qrUrl(method)}<figure class="qr">
+                <img src={qrUrl(method)} alt={t('bl_qr_alt', { method: method.label })} width="220" height="220" loading="lazy" />
+                <button type="button" class="btn sm" onclick={() => saveQr(method!)}><Icon name="download" size={14} /> {t('bl_qr_save')}</button>
+                <figcaption>{t('bl_scan_qr', { method: method.label })}</figcaption>
+              </figure>{/if}
               {#if method.account_number}<div class="payto">
                 <small>{t(accountLabel(method))} · {method.label}</small>
                 <b class="code" class:mail={kind(method) === 'email'}>{groupDigits(kind(method), method.account_number)}</b>
                 <button type="button" class="btn sm" onclick={() => copy(method!.account_number)}><Icon name="copy" size={14} /> {t('bl_copy')}</button>
-                {#if method.account_name}<span class="acct"><small>{t('bl_account_name')}</small>{method.account_name}</span>{/if}
-              </div>{:else if method.account_name}<div class="payto"><span class="acct" style="margin-top:0"><small>{t('bl_account_name')}</small>{method.account_name}</span></div>{/if}
+              </div>{/if}
               {#if method.pay_link}<a class="btn {method.account_number ? 'sm' : 'primary'}" style="margin-top:8px" href={method.pay_link} target="_blank" rel="noopener noreferrer"><Icon name="link" size={14} /> {t('bl_open_link')}</a>{/if}</li>
             <li>{t(`${p}_s3` as Key, { amount: due(total) })}</li>
             <li>{t(`${p}_s4` as Key, { name: method.account_name })}</li>
@@ -183,6 +213,7 @@
         </label>
       </div>
       <div class="err" role="alert">{err}</div>
+      <p class="muted legal">{t('bl_terms_pre')} <a href="#/legal/terms">{t('ab_terms')}</a> · <a href="#/legal/privacy">{t('ab_privacy')}</a></p>
       <button class="btn primary block" disabled={busy || proofBusy || !method}>{busy ? t('loading') : t('bl_submit', { amount: due(total) })}</button>
     </form>
 
@@ -200,6 +231,8 @@
 </div>
 
 <style>
+  .reco{position:absolute;top:-10px;right:12px;background:#f2c94c;color:#3b2a00;font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:999px;letter-spacing:.02em}
+  .tagl{display:block;font-size:12.5px;color:var(--mute);margin:2px 0 4px;font-weight:500}
   .usd{display:block;margin:-4px 0 4px;font-size:14px;font-weight:700;color:var(--mute);font-variant-numeric:tabular-nums}
   .ratenote{font-size:13px;line-height:1.45;margin:8px 2px 0}
   .mpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:0 0 12px}
@@ -218,5 +251,9 @@
   .payto .code.mail{font-size:clamp(17px,5vw,22px);letter-spacing:0}
   .payto .acct{grid-column:1/-1;display:flex;flex-direction:column;font-size:17px;font-weight:700;margin-top:6px}
   .payto .acct small{font-size:11px}
+  .qr{display:flex;flex-direction:column;align-items:center;gap:8px;margin:10px 0 4px;padding:14px;border-radius:16px;border:2px solid var(--ok);background:#fff;color:#111}
+  .qr img{width:min(220px,70vw);height:auto;aspect-ratio:1;object-fit:contain;image-rendering:pixelated}
+  .qr figcaption{font-size:14px;font-weight:600;text-align:center;max-width:32ch}
+  .legal{font-size:12.5px;margin:4px 0 10px}
   .ent{cursor:default;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 </style>

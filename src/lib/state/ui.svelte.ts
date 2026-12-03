@@ -11,6 +11,9 @@ class UI {
   message = $state('');
   /** client_ref (or id) of the transaction whose receipt is open */
   receiptRef = $state<string | null>(null);
+  /** a cycle just ended (business side): thank-you + optional survey, see Celebrate.svelte */
+  celebration = $state<{ trigger: 'tikane_closed' | 'sabotay_closed' | 'loan_paid' | 'goal_reached'; ref: string; name: string } | null>(null);
+  celebrate(trigger: 'tikane_closed' | 'sabotay_closed' | 'loan_paid' | 'goal_reached', ref: string, name = '') { this.celebration = { trigger, ref, name }; }
   #timer: ReturnType<typeof setTimeout> | undefined;
   constructor() {
     addEventListener('online', () => (this.online = true));
@@ -43,5 +46,7 @@ export function errText(e: unknown): string {
     const k = `e_${String(c ?? '').trim()}` as Key;
     if (c && k in dicts.ht) return t(k);
   }
-  return t('e_generic');
+  // unknown error: keep the message short but show its code, so support can tell what really happened
+  const ref = String(o.code ?? '').trim() || msg.replace(/s+/g, ' ').trim().slice(0, 60);
+  return ref ? `${t('e_generic')} (${ref})` : t('e_generic');
 }

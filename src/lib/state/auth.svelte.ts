@@ -125,6 +125,14 @@ class Auth {
     this.workspace = { ...ws, ...row };
     if (this.db) await this.db.meta.put({ key: 'workspace', value: this.workspace });
   }
+  /** Business logo (storage path or null). Printed on receipts, PDFs and the client page. */
+  async setLogo(path: string | null) {
+    const ws = this.workspace; if (!ws) return;
+    const { error } = await supabase.from('workspaces').update({ logo_path: path }).eq('id', ws.id);
+    if (error) throw error;
+    this.workspace = { ...ws, logo_path: path };
+    if (this.db) await this.db.meta.put({ key: 'workspace', value: this.workspace });
+  }
   /** Module menu: the server checks the plan limit (Basic = 1 module) and refuses modules that do not exist yet. */
   async setModules(modules: ModuleCode[]) {
     const { data, error } = await supabase.rpc('set_modules', { p_modules: modules });

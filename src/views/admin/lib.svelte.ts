@@ -39,8 +39,8 @@ export const compact = (n: number) => new Intl.NumberFormat(locale(), { notation
 export const pct = (x: number, total: number) => (total > 0 ? Math.round((x / total) * 100) : 0);
 export const delta = (now: number, before: number) => (before > 0 ? Math.round(((now - before) / before) * 100) : now > 0 ? 100 : 0);
 
-export const date = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Port-au-Prince' }) : '—');
-export const dateTime = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'America/Port-au-Prince' }) : '—');
+export const date = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Port-au-Prince' }) : '·');
+export const dateTime = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'America/Port-au-Prince' }) : '·');
 export const monthLabel = (ym: string) => new Date(`${ym.slice(0, 7)}-15T12:00:00`).toLocaleDateString(locale(), { month: 'short', year: '2-digit' });
 export const dayLabel = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
 /** "3 days ago", "in 5 days" */
@@ -72,7 +72,7 @@ export function wsStatus(w: { suspended: boolean; plan: string; trial_ends_at: s
 
 export async function exportCsv(name: string, header: string[], rows: (string | number | null | undefined)[][]) {
   const esc = (v: string | number | null | undefined) => { const s = String(v ?? ''); return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-  const csv = '﻿' + [header, ...rows].map((r) => r.map(esc).join(',')).join('\r\n');
+  const csv = '﻿' + [header, ...rows, [], ["Biznis Nimerik Kapital · www.biznimerik.com"]].map((r) => r.map(esc).join(',')).join('\r\n');
   try { await deliver(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `${name}-${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv'); }
   catch (e) { ui.say(errText(e)); }
 }

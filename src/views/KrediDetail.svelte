@@ -63,7 +63,8 @@
   async function submitPay(e: SubmitEvent) {
     e.preventDefault();
     if (!split) { err = t(amt > 0 ? 'e_above_balance' : 'e_invalid_amount'); return; }
-    if (await guarded(() => repay(ctx(), id, amt))) payOpen = false;
+    const paidOff = !!s && amt >= s.remaining;
+    if (await guarded(() => repay(ctx(), id, amt))) { payOpen = false; if (paidOff && l) ui.celebrate('loan_paid', id, name(l.client_id)); }
   }
   function penalty(n: number) {
     if (!l) return;

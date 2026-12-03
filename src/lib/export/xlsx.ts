@@ -17,8 +17,10 @@ function cell(ref: string, v: Cell, header: boolean): string {
   if (typeof v === 'number' && Number.isFinite(v)) return `<c r="${ref}"${header ? ' s="1"' : ''}><v>${v}</v></c>`;
   return `<c r="${ref}" t="inlineStr"${header ? ' s="1"' : ''}><is><t xml:space="preserve">${esc(safeText(String(v)))}</t></is></c>`;
 }
+/** every spreadsheet ends with the brand line (marketing: whoever opens the file sees where it comes from) */
+export const BRAND_LINE = 'Biznis Nimerik Kapital · www.biznimerik.com';
 function sheetXml(s: Sheet): string {
-  const all: Cell[][] = [s.columns, ...s.rows];
+  const all: Cell[][] = [s.columns, ...s.rows, [], [BRAND_LINE]];
   const cols = s.columns.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${s.widths?.[i] ?? Math.max(10, Math.min(40, c.length + 4))}" customWidth="1"/>`).join('');
   const rows = all.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => cell(`${col(ci)}${ri + 1}`, v, ri === 0)).join('')}</row>`).join('');
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${rows}</sheetData></worksheet>`;

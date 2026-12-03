@@ -1,7 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Currency, Transaction } from '../domain/types';
 import { RepoError, type Ctx } from './repo';
-import { savBalance, MAX_RATE_BP, type SavAccount, type SavInterest } from '../domain/savings';
+import { savBalance, goalLocked, MAX_RATE_BP, type PlanFreq, type SavAccount, type SavInterest } from '../domain/savings';
+import { haitiToday } from '../domain/dates';
 import { uuid } from '../uuid';
 
 /** Epay writes. Online: open an account (number from the server), credit a month's interest, close.
@@ -38,7 +39,9 @@ export async function move(c: Ctx, accountId: string, kind: 'sav_in' | 'sav_out'
   if (a.status !== 'active') throw new RepoError('account_closed');
   if (!(amount > 0)) throw new RepoError('invalid_amount');
   if (kind === 'sav_in' && (await c.db.clients.get(a.client_id))?.status !== 'active') throw new RepoError('client_suspended');
-  const bal = savBalance(txs, accountId), effect = kind === 'sav_in' ? amount : -amount;
+  const bal = savBalance(txs, accountId);
+  if (kind === 'sav_out' && goalLocked(a, bal, haitiToday(nowMs(c)))) throw new RepoError('goal_locked');
+  const effect = kind === 'sav_in' ? amount : -amount;
   if (bal + effect < 0) throw new RepoError('insufficient_balance');
   const id = uuid(), at = new Date(nowMs(c)).toISOString();
   const row: Transaction = { id, workspace_id: c.workspaceId, client_id: a.client_id, type: kind, currency: a.currency, amount_cents: amount, effect_cents: effect, fee_cents: 0,
@@ -69,4 +72,22 @@ export async function closeAccount(c: Ctx, sb: SupabaseClient, accountId: string
   const txs = await c.db.transactions.where('sav_account_id').equals(accountId).toArray();
   if (savBalance(txs, accountId) !== 0) throw new RepoError('balance_not_zero');
   await c.db.savAccounts.put(await call<SavAccount>(sb, 'sav_close', { p_account: accountId }));
+}
+
+/** Kès Ekonomi: open a goal account (online; the EK- number comes from the server). */
+export async function openGoal(c: Ctx, sb: SupabaseClient, x: { clientId: string; currency: Currency; goalName: string; target: number; targetDate: string | null;
+  planFreq: PlanFreq | null; planCents: number | null; locked: boolean; rateBp: number; minInterest: number; note: string }): Promise<SavAccount> {
+  onlineGuard(c);
+  if (x.goalName.trim().length < 2 || !(x.target > 0) || !(x.rateBp >= 0 && x.rateBp <= MAX_RATE_BP) || !(x.minInterest >= 0) || (!x.planFreq !== !x.planCents)) throw new RepoError('invalid_input');
+  if (x.locked && !x.targetDate) throw new RepoError('invalid_date');
+  const a = await call<SavAccount>(sb, 'eko_open', { p_id: uuid(), p_client: x.clientId, p_currency: x.currency, p_goal_name: x.goalName.trim(), p_target: x.target,
+    p_target_date: x.targetDate, p_plan_freq: x.planFreq, p_plan_cents: x.planCents, p_locked: x.locked, p_rate_bp: x.rateBp, p_min_interest: x.minInterest, p_note: x.note.trim() });
+  await c.db.savAccounts.put(a);
+  return a;
+}
+/** Early unlock of a locked goal, with the reason (online, audited by the server). */
+export async function unlockGoal(c: Ctx, sb: SupabaseClient, accountId: string, reason: string): Promise<void> {
+  onlineGuard(c);
+  if (reason.trim().length < 5) throw new RepoError('reason_required');
+  await c.db.savAccounts.put(await call<SavAccount>(sb, 'eko_unlock', { p_account: accountId, p_note: reason.trim() }));
 }

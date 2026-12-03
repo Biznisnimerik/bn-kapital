@@ -35,7 +35,7 @@ const stats = {
   revenue_month_htg: 8000, revenue_last_month_htg: 12500, revenue_total_htg: 55500, active_methods: 1, months, days,
   top: ws.slice(0, 8).map((w) => ({ id: w.id, name: w.business_name, plan: w.plan, transactions: Math.round(w.transactions / 4) }))
 };
-const settings = { id: true, announcement: 'Antretyen sistèm nan dimanch 6è–7è maten. App la ap kontinye mache san entènèt.', announcement_level: 'info', trial_days: 15, signups_open: true, support_phone: '+509 3700 0000', support_whatsapp: '50937000000', support_email: 'biznimerik@gmail.com', updated_at: iso(-2) };
+const settings = { id: true, announcement: 'Antretyen sistèm nan dimanch 6è a 7è maten. App la ap kontinye mache san entènèt.', announcement_level: 'info', trial_days: 15, signups_open: true, support_phone: '+509 3700 0000', support_whatsapp: '50937000000', support_email: 'biznimerik@gmail.com', updated_at: iso(-2) };
 const planRows = [
   { code: 'free', name: 'Free', price_htg: 0, max_tikane_month: 1, max_sabotay_month: 1, offline_enabled: false, participant_links: false },
   { code: 'basic', name: 'Basic', price_htg: 250, max_tikane_month: 3, max_sabotay_month: 3, offline_enabled: true, participant_links: true },

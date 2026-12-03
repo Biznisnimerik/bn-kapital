@@ -144,7 +144,7 @@
     try {
       const { buildPdf } = await import('../lib/export/pdf');
       const { deliver } = await import('../lib/export/download');
-      const blob = await buildPdf({ business: auth.workspace?.business_name ?? '', title: `${t('sol_report')} · ${f.name}`, subtitle: `${formatDate(from)} – ${formatDate(to)}`,
+      const blob = await buildPdf({ logoPath: auth.workspace?.logo_path, business: auth.workspace?.business_name ?? '', title: `${t('sol_report')} · ${f.name}`, subtitle: `${formatDate(from)} → ${formatDate(to)}`,
         kpis: [[t('sol_rep_opening'), money(report.opening)], [t('sol_rep_in'), money(report.contributions)], [t('sol_rep_out'), money(report.aid)], [t('sol_rep_closing'), money(report.closing)]],
         footer: `${t('rp_generated')} ${formatDate(today)} · ${t('sol_rep_check')} · Biznis Nimerik Kapital`,
         sections: [

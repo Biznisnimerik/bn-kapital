@@ -17,7 +17,9 @@
   const groups = live(() => auth.db?.groups.toArray() ?? [], [] as SabotayGroup[]);
   const funds = live(() => auth.db?.funds.toArray() ?? [], [] as SolFund[]);
   const savs = live(() => auth.db?.savAccounts.toArray() ?? [], [] as { id: string; account_no: string }[]);
-  const head = $derived({ business: auth.workspace?.business_name ?? '', phone: auth.workspace?.phone, address: auth.workspace?.address });
+  const head = $derived({ business: auth.workspace?.business_name ?? '', phone: auth.workspace?.phone, address: auth.workspace?.address, logo: auth.workspace?.logo_path });
+  let logoSrc = $state<string | null>(null);
+  $effect(() => { const p = head.logo; logoSrc = null; if (p) void import('../logo').then((m) => m.logoDataUrl(p)).then((u) => { if (head.logo === p) logoSrc = u; }); });
   // QR only once the server has confirmed the receipt (it then has its verification code)
   const qr = $derived(tx.value?.verify_code && tx.value.sync === 'synced' ? qrSvgPath(verifyUrl(tx.value.receipt_no, tx.value.verify_code)) : null);
   const rows = $derived(tx.value ? receiptRows(tx.value, {
@@ -37,7 +39,7 @@
 
 <Dialog open={!!ui.receiptRef && !!tx.value} onclose={close}>
   <div class="slip">
-    <div class="rh"><b>{head.business}</b>{#if headLine(head)}<small>{headLine(head)}</small>{/if}
+    <div class="rh">{#if logoSrc}<img class="rlogo" src={logoSrc} alt="" width="56" height="56" />{/if}<b>{head.business}</b>{#if headLine(head)}<small>{headLine(head)}</small>{/if}
       <span class="rtitle">{t('r_title')}</span><span class="rno">{t('r_no')} <span>{rows[0]?.[1] ?? ''}</span></span></div>
     {#if amount}<div class="ramount"><span>{amount[0]}</span><b>{amount[1]}</b></div>{/if}
     {#each rows.slice(1).filter((r) => r !== amount) as [label, value]}<div class="rrow" class:code={label === t('r_code')}><span>{label}</span><b>{value}</b></div>{/each}

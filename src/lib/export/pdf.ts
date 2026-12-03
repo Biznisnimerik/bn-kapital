@@ -1,6 +1,6 @@
 /** PDF report (A4) built in the browser. jsPDF is loaded only when a PDF is requested (keeps the app light). */
 export interface PdfSection { heading: string; columns: string[]; rows: string[][]; right?: number[] }
-export interface PdfDoc { business: string; title: string; subtitle: string; kpis?: [string, string][]; sections: PdfSection[]; footer: string }
+export interface PdfDoc { business: string; title: string; subtitle: string; kpis?: [string, string][]; sections: PdfSection[]; footer: string; /** storage path of the business logo, drawn in the header */ logoPath?: string | null }
 
 /** The built-in PDF font is Latin-1: keep Kreyol/French accents, replace symbols it cannot draw. */
 export const pdfSafe = (s: string): string => s
@@ -8,6 +8,8 @@ export const pdfSafe = (s: string): string => s
   .replace(/ | /g, ' ').replace(/…/g, '...').replace(/[^\x20-\x7E -ÿ\n]/g, '');
 
 export async function buildPdf(d: PdfDoc): Promise<Blob> {
+  // every PDF carries the website in its footer, whatever the caller wrote
+  if (!/biznimerik.com/i.test(d.footer)) d = { ...d, footer: `${d.footer ? `${d.footer} · ` : ''}www.biznimerik.com` };
   const [{ jsPDF }, { autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const W = doc.internal.pageSize.getWidth(), M = 40;
@@ -16,6 +18,11 @@ export async function buildPdf(d: PdfDoc): Promise<Blob> {
   doc.setFillColor(...forest); doc.rect(0, 0, W, 92, 'F');
   doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(18);
   doc.text(pdfSafe(d.business), M, 40);
+  // business logo on a white tile, top right of the green band
+  const logo = d.logoPath ? await (await import('../logo')).logoDataUrl(d.logoPath) : null;
+  if (logo) {
+    try { doc.setFillColor(255, 255, 255); doc.roundedRect(W - M - 64, 14, 64, 64, 8, 8, 'F'); doc.addImage(logo, logo.startsWith('data:image/png') ? 'PNG' : 'JPEG', W - M - 60, 18, 56, 56, undefined, 'FAST'); } catch { /* unreadable image: header without logo */ }
+  }
   doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(213, 233, 208);
   doc.text(pdfSafe(d.title), M, 60); doc.text(pdfSafe(d.subtitle), M, 76);
   let y = 116;

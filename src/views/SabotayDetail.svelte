@@ -70,7 +70,7 @@
     ask = { title: t('tk_undo'), body: `${name(tx.client_id)} · ${t(`tx_${tx.type}` as Key)} · ${money(Math.abs(tx.effect_cents))}`, run: async () => { await guarded(() => reverseTransaction(ctx(), tx.id), true); } };
   }
   async function move(h: SabotayHand, dir: -1 | 1) { try { await moveHand(ctx(), id, h.id, dir); } catch (x) { ui.say(errText(x)); } }
-  async function closeIt() { if (await guarded(async () => { await closeGroup(ctx(), id); }, true)) ui.say(t('closed_ok')); }
+  async function closeIt() { if (await guarded(async () => { await closeGroup(ctx(), id); }, true)) ui.celebrate('sabotay_closed', id, g?.name ?? ''); }
   async function confirmAsk() { const a = ask; ask = null; if (a) await a.run(); }
   async function submitAdd(e: SubmitEvent) {
     e.preventDefault();

@@ -61,7 +61,7 @@
     try {
       const { buildPdf } = await import('../lib/export/pdf');
       const kpis: [string, string][] = curs.flatMap((c) => [[`${t('deposits')} ${c}`, m(r.totals[c].deposits, c)], [`${t('withdrawals')} ${c}`, m(r.totals[c].withdrawals, c)], [`${t('rp_ctb')} ${c}`, m(r.totals[c].contributions, c)], [`${t('fee_earned')} ${c}`, m(r.totals[c].fees, c)]] as [string, string][]);
-      const blob = await buildPdf({ business, title: `${t('rp_title')} · ${who}`, subtitle: periodText, kpis, footer: `${t('rp_generated')} ${formatDate(today)} · Biznis Nimerik Kapital · www.biznimerik.com`,
+      const blob = await buildPdf({ logoPath: auth.workspace?.logo_path, business, title: `${t('rp_title')} · ${who}`, subtitle: periodText, kpis, footer: `${t('rp_generated')} ${formatDate(today)} · Biznis Nimerik Kapital · www.biznimerik.com`,
         sections: [
           ...(r.sessions.length ? [{ heading: 'Ti Kanè', columns: [t('tk_name'), t('tk_members'), t('rp_complete'), t('deposits'), t('withdrawals'), t('fee_earned'), t('tk_balance')], right: [3, 4, 5, 6],
             rows: r.sessions.map((s) => [s.name, String(s.members), `${s.complete}/${s.members}`, m(s.collected, s.currency), m(s.withdrawn, s.currency), m(s.fees, s.currency), m(s.balance, s.currency)]) }] : []),

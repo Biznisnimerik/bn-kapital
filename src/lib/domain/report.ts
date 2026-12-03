@@ -57,7 +57,7 @@ export function buildReport(a: { period: Period; clientId?: string | null; clien
 
   const groups: GroupRow[] = a.groups.filter((g) => !a.clientId || a.hands.some((h) => h.group_id === g.id && h.client_id === a.clientId)).map((g) => {
     const hs = handsOf(a.hands, g.id), cur = currentCycle(a.hands, a.txs, g.id), lt = live.filter((t) => t.group_id === g.id);
-    return { name: g.name, currency: g.currency, hands: hs.length, round: cur ? `${cur}/${hs.length}` : hs.length ? `${hs.length}/${hs.length} ✓` : '—', pot: pot(g, hs.length),
+    return { name: g.name, currency: g.currency, hands: hs.length, round: cur ? `${cur}/${hs.length}` : hs.length ? `${hs.length}/${hs.length} ✓` : '·', pot: pot(g, hs.length),
       contributions: sum(lt.filter((t) => t.type === 'contribution'), (t) => t.amount_cents),
       payouts: sum(lt.filter((t) => t.type === 'payout'), (t) => t.amount_cents),
       fees: sum(lt.filter((t) => t.type === 'payout'), (t) => t.fee_cents ?? 0) };

@@ -50,7 +50,7 @@
       <details class="hist"><summary>{t('rule_history')} ({history.length})</summary>
         {#each history as h, i (i)}
           <div class="hrow"><b>{formatDate(h.changed_at.slice(0, 10))}</b>{#if h.old_end_date}<span class="muted"> · {t('tk_end').split(' (')[0]}: {formatDate(h.old_end_date)}</span>{/if}
-            <p class="muted">{h.old_rules || '—'}</p></div>
+            <p class="muted">{h.old_rules || '·'}</p></div>
         {/each}
       </details>
     {/if}

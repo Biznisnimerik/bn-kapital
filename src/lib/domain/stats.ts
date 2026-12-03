@@ -32,7 +32,7 @@ export function revenueByAccount(txs: Transaction[], currency: Currency, months:
     if (t.currency !== currency || rev.has(t.id) || !(t.fee_cents ?? 0) || !set.has(monthOf(t))) continue;
     const id = t.session_id ?? t.group_id; if (!id) continue;
     const s = sums.get(id) ?? { id, kind: t.session_id ? 'tk' : 'sb', value: 0,
-      label: t.session_id ? sessions.find((x) => x.id === id)?.name ?? '—' : groups.find((x) => x.id === id)?.name ?? '—' } as Slice;
+      label: t.session_id ? sessions.find((x) => x.id === id)?.name ?? '·' : groups.find((x) => x.id === id)?.name ?? '·' } as Slice;
     s.value += t.fee_cents ?? 0; sums.set(id, s);
   }
   const all = [...sums.values()].sort((a, b) => b.value - a.value);

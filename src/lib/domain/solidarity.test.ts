@@ -108,8 +108,11 @@ describe('modules', () => {
   it('Basic = one module, trial = all, coming-soon modules refused, nothing taken away', () => {
     expect(canChoose(ws({ modules: null }), basic, ['solidarite']).ok).toBe(true);
     expect(canChoose(ws({ modules: ['solidarite'] }), basic, ['solidarite', 'tikane'])).toEqual({ ok: false, error: 'modules_limit' });
-    expect(canChoose(ws({ plan: 'free' }), null, ['tikane', 'sabotay', 'solidarite']).ok).toBe(true);
-    expect(canChoose(ws(), basic, ['ekonomi'])).toEqual({ ok: false, error: 'invalid_input' });
+    expect(canChoose(ws({ plan: 'free' }), null, ['tikane', 'sabotay', 'solidarite'])).toEqual({ ok: false, error: 'modules_limit' });   // trial = 2 modules
+    expect(canChoose(ws({ plan: 'free' }), null, ['tikane', 'solidarite']).ok).toBe(true);
+    expect(canChoose(ws({ plan: 'free', modules: ['tikane'] }), null, ['sabotay'], ['tikane'])).toEqual({ ok: false, error: 'module_has_data' });   // data keeps a module on
+    expect(canChoose(ws(), basic, ['bank' as never])).toEqual({ ok: false, error: 'invalid_input' });   // unknown module
+    expect(canChoose(ws(), basic, ['ekonomi'])).toEqual({ ok: true });                              // Kès Ekonomi is ready (1 module on Basic)
     expect(canChoose(ws({ modules: ['tikane', 'sabotay'] }), basic, ['tikane', 'sabotay']).ok).toBe(true);
   });
 });

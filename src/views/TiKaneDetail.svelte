@@ -58,7 +58,7 @@
   function undo(tx: Transaction) {
     ask = { title: t('tk_undo'), body: `${name(tx.client_id)} · ${t(`tx_${tx.type}` as Key)} · ${formatMoney(Math.abs(tx.effect_cents), tx.currency, locale())}`, run: async () => { await guarded(() => reverseTransaction(ctx(), tx.id), true); } };
   }
-  async function closeIt() { if (await guarded(async () => { await closeSession(ctx(), id); }, true)) ui.say(t('closed_ok')); }
+  async function closeIt() { if (await guarded(async () => { await closeSession(ctx(), id); }, true)) ui.celebrate('tikane_closed', id, s?.name ?? ''); }
   async function confirmAsk() { const a = ask; ask = null; if (a) await a.run(); }
   async function submitAdd(e: SubmitEvent) { e.preventDefault(); if (!pick) return; if (await guarded(() => addMember(ctx(), id, pick))) { addOpen = false; pick = ''; } }
   async function submitWd(e: SubmitEvent) {

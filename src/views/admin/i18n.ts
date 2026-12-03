@@ -2,6 +2,8 @@ import { ui } from '../../lib/state/ui.svelte';
 
 /** Strings of the admin control panel only (kept apart from the business app dictionaries). */
 const ht = {
+  pl_mods: "Sèvis (modil)", pl_reco: "Badj «Rekòmande»", pl_texts: "Tèks biznis yo wè", pl_tagline: "Ti fraz anba non plan an", pl_tagline_ph: "Egz: Pou biznis k ap grandi", pl_features: "Avantaj yo (youn pa liy)", pl_features_ph: "Egz:\nTi Kanè: 4 sesyon pa mwa\nRapò PDF ak Excel", pl_features_help: "{n} avantaj (12 maksimòm). Si ou kite l vid, app la ap ekri lis la apati limit yo.",
+  nav_feedback: "Sondaj", fb_help: "Repons itilizatè yo bay lè yon sik fini (Ti Kanè, Sabotay, prè, objektif). Kliyan yo rete anonim: ou wè sèlman non biznis la.", fb_f_all: "Tout", fb_f_business: "Biznis", fb_f_client: "Kliyan", fb_export: "Ekspòte CSV", fb_answers: "Repons", fb_with_comment: "{n} ak kòmantè", fb_avg: "Nòt mwayèn", fb_nps: "Endis rekòmandasyon (NPS)", fb_nps_help: "Soti -100 rive +100", fb_nps_short: "Rekòmande", fb_dist: "Repatisyon zetwal", fb_none: "Poko gen repons.", fb_when: "Dat", fb_business: "Biznis", fb_who: "Kiyès", fb_cycle: "Sik", fb_stars: "Nòt", fb_comment: "Kòmantè", fb_src_business: "Biznis", fb_src_client: "Kliyan", fb_tr_tikane_closed: "Ti Kanè boukle", fb_tr_sabotay_closed: "Sabotay boukle", fb_tr_loan_paid: "Prè peye nèt", fb_tr_goal_reached: "Objektif rive", fb_tr_fund_closed: "Kès fèmen", fb_tr_epay_closed: "Kont Epay fèmen", fb_tr_client_tikane: "Ti Kanè kliyan fini", fb_tr_client_sabotay: "Sabotay kliyan fini", fb_tr_manual: "Lòt",
   menu: 'Meni', hi_m: 'Bonjou', hi_a: 'Bon apremidi', hi_e: 'Bonswa', hero_sub: 'Men sa k ap pase sou platfòm nan jodi a.', title: 'Panèl kontwòl', subtitle: 'Biznis Nimerik Kapital · Admin',
   nav_dash: 'Tablo bò', nav_pay: 'Peman', nav_biz: 'Biznis yo', nav_plans: 'Plan & pri', nav_app: 'Paramèt app', nav_methods: 'Nimewo peman', nav_admins: 'Administratè', nav_journal: 'Jounal',
   g_platform: 'Platfòm', g_config: 'Konfigirasyon', g_security: 'Sekirite',
@@ -58,6 +60,7 @@ const ht = {
   m_kind_email: "Imèl kont Meru",
   m_link: "Lyen peman (opsyonèl, https://)",
   m_link_help: "Egz.: lyen Binance Pay oswa lyen pwofil Meru ou. Moun k ap peye a ap jwenn yon bouton pou louvri l.",
+  m_qr: 'Kòd QR', m_qr_help: 'Binance: Pay → Resevwa (Receive) → anrejistre imaj QR la, epi mete l la a. Biznis yo ap eskane l pou peye. Non kont ou pa parèt.', m_qr_upload: 'Mete imaj QR la', m_qr_change: 'Chanje QR la', m_qr_remove: 'Retire QR la', m_qr_saved: 'Kòd QR la pibliye.', m_qr_removed: 'Kòd QR la retire.', m_qr_bad: 'Chwazi yon imaj PNG, JPG oswa WEBP ki pi piti pase 1 MB.', m_name_private: 'Non sou kont lan (pa parèt bay biznis yo)',
   m_cur_htg: "Pri an goud (HTG)",
   m_cur_usd: "Pri an dola (USD), to BRH",
   m_need_pay_id: "Mete Binance Pay ID a (6 a 12 chif) oswa lyen peman Binance lan, epi non kont lan.",
@@ -77,6 +80,8 @@ const ht = {
 type K = keyof typeof ht;
 
 const fr: Record<K, string> = {
+  pl_mods: "Services (modules)", pl_reco: "Badge « Recommandé »", pl_texts: "Textes vus par les entreprises", pl_tagline: "Phrase sous le nom du forfait", pl_tagline_ph: "Ex. : Pour les entreprises en croissance", pl_features: "Avantages (un par ligne)", pl_features_ph: "Ex. :\nTi Kanè : 4 sessions par mois\nRapports PDF et Excel", pl_features_help: "{n} avantage(s) (12 max). Vide : l’application écrit la liste à partir des limites.",
+  nav_feedback: "Sondages", fb_help: "Réponses laissées à la fin d’un cycle (Ti Kanè, Sabotay, prêt, objectif). Les clients restent anonymes : seul le nom de l’entreprise apparaît.", fb_f_all: "Tous", fb_f_business: "Entreprises", fb_f_client: "Clients", fb_export: "Exporter CSV", fb_answers: "Réponses", fb_with_comment: "{n} avec commentaire", fb_avg: "Note moyenne", fb_nps: "Indice de recommandation (NPS)", fb_nps_help: "De -100 à +100", fb_nps_short: "Recommande", fb_dist: "Répartition des étoiles", fb_none: "Aucune réponse pour l’instant.", fb_when: "Date", fb_business: "Entreprise", fb_who: "Qui", fb_cycle: "Cycle", fb_stars: "Note", fb_comment: "Commentaire", fb_src_business: "Entreprise", fb_src_client: "Client", fb_tr_tikane_closed: "Ti Kanè bouclé", fb_tr_sabotay_closed: "Sabotay bouclée", fb_tr_loan_paid: "Prêt remboursé", fb_tr_goal_reached: "Objectif atteint", fb_tr_fund_closed: "Caisse fermée", fb_tr_epay_closed: "Compte Epay fermé", fb_tr_client_tikane: "Ti Kanè client terminé", fb_tr_client_sabotay: "Sabotay client terminée", fb_tr_manual: "Autre",
   menu: 'Menu', hi_m: 'Bonjour', hi_a: 'Bon après-midi', hi_e: 'Bonsoir', hero_sub: 'Voici ce qui se passe sur la plateforme aujourd’hui.', title: 'Panneau de contrôle', subtitle: 'Biznis Nimerik Kapital · Admin',
   nav_dash: 'Tableau de bord', nav_pay: 'Paiements', nav_biz: 'Entreprises', nav_plans: 'Forfaits & prix', nav_app: 'Réglages de l’app', nav_methods: 'Numéros de paiement', nav_admins: 'Administrateurs', nav_journal: 'Journal',
   g_platform: 'Plateforme', g_config: 'Configuration', g_security: 'Sécurité',
@@ -123,6 +128,7 @@ const fr: Record<K, string> = {
   m_kind_email: "E-mail du compte Meru",
   m_link: "Lien de paiement (facultatif, https://)",
   m_link_help: "Ex. : votre lien Binance Pay ou de profil Meru. Le payeur aura un bouton pour l’ouvrir.",
+  m_qr: 'QR code', m_qr_help: 'Binance : Pay → Recevoir → enregistrez l’image du QR et ajoutez-la ici. Les entreprises la scanneront pour payer. Votre nom n’apparaît pas.', m_qr_upload: 'Ajouter l’image QR', m_qr_change: 'Changer le QR', m_qr_remove: 'Retirer le QR', m_qr_saved: 'QR code publié.', m_qr_removed: 'QR code retiré.', m_qr_bad: 'Choisissez une image PNG, JPG ou WEBP de moins de 1 Mo.', m_name_private: 'Nom sur le compte (non affiché aux entreprises)',
   m_cur_htg: "Prix en gourdes (HTG)",
   m_cur_usd: "Prix en dollars (USD), taux BRH",
   m_need_pay_id: "Saisissez le Pay ID Binance (6 à 12 chiffres) ou le lien de paiement Binance, avec le nom du compte.",
@@ -141,6 +147,8 @@ const fr: Record<K, string> = {
 };
 
 const en: Record<K, string> = {
+  pl_mods: "Services (modules)", pl_reco: "“Recommended” badge", pl_texts: "Text businesses see", pl_tagline: "Line under the plan name", pl_tagline_ph: "e.g. For growing businesses", pl_features: "Advantages (one per line)", pl_features_ph: "e.g.\nTi Kanè: 4 sessions per month\nPDF and Excel reports", pl_features_help: "{n} advantage(s) (12 max). Leave empty and the app writes the list from the limits.",
+  nav_feedback: "Surveys", fb_help: "Answers left when a cycle ends (Ti Kanè, Sabotay, loan, goal). Clients stay anonymous: only the business name is shown.", fb_f_all: "All", fb_f_business: "Businesses", fb_f_client: "Clients", fb_export: "Export CSV", fb_answers: "Answers", fb_with_comment: "{n} with a comment", fb_avg: "Average rating", fb_nps: "Recommendation score (NPS)", fb_nps_help: "From -100 to +100", fb_nps_short: "Recommends", fb_dist: "Star breakdown", fb_none: "No answers yet.", fb_when: "Date", fb_business: "Business", fb_who: "Who", fb_cycle: "Cycle", fb_stars: "Rating", fb_comment: "Comment", fb_src_business: "Business", fb_src_client: "Client", fb_tr_tikane_closed: "Ti Kanè completed", fb_tr_sabotay_closed: "Sabotay completed", fb_tr_loan_paid: "Loan repaid", fb_tr_goal_reached: "Goal reached", fb_tr_fund_closed: "Fund closed", fb_tr_epay_closed: "Epay account closed", fb_tr_client_tikane: "Client Ti Kanè done", fb_tr_client_sabotay: "Client Sabotay done", fb_tr_manual: "Other",
   menu: 'Menu', hi_m: 'Good morning', hi_a: 'Good afternoon', hi_e: 'Good evening', hero_sub: 'Here is what is happening on the platform today.', title: 'Control panel', subtitle: 'Biznis Nimerik Kapital · Admin',
   nav_dash: 'Dashboard', nav_pay: 'Payments', nav_biz: 'Businesses', nav_plans: 'Plans & pricing', nav_app: 'App settings', nav_methods: 'Payment numbers', nav_admins: 'Administrators', nav_journal: 'Journal',
   g_platform: 'Platform', g_config: 'Configuration', g_security: 'Security',
@@ -187,6 +195,7 @@ const en: Record<K, string> = {
   m_kind_email: "Meru account e-mail",
   m_link: "Payment link (optional, https://)",
   m_link_help: "E.g. your Binance Pay link or Meru profile link. Payers get a button to open it.",
+  m_qr: 'QR code', m_qr_help: 'Binance: Pay → Receive → save the QR image and add it here. Businesses scan it to pay. Your name is not shown.', m_qr_upload: 'Add the QR image', m_qr_change: 'Change the QR', m_qr_remove: 'Remove the QR', m_qr_saved: 'QR code published.', m_qr_removed: 'QR code removed.', m_qr_bad: 'Pick a PNG, JPG or WEBP image under 1 MB.', m_name_private: 'Name on the account (not shown to businesses)',
   m_cur_htg: "Price in gourdes (HTG)",
   m_cur_usd: "Price in dollars (USD), BRH rate",
   m_need_pay_id: "Enter the Binance Pay ID (6 to 12 digits) or the Binance payment link, with the account name.",
