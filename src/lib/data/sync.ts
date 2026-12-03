@@ -48,6 +48,8 @@ const back = (iso: string) => new Date(Math.max(0, Date.parse(iso) - OVERLAP_MS)
 const EPOCH = '1970-01-01T00:00:00Z';
 const missingColumn = (e: unknown) => /column .*does not exist|42703/i.test(String((e as { message?: string; code?: string })?.message ?? '') + String((e as { code?: string })?.code ?? ''));
 
+const missingTable = (e: unknown) => /PGRST205|42P01|does not exist|schema cache/i.test(String((e as { message?: string })?.message ?? '') + String((e as { code?: string })?.code ?? ''));
+
 /** Read only the rows changed since the last pull (updated_at cursor per table). Falls back to a full read on a server without updated_at. */
 async function pullTable(sb: SupabaseClient, db: BnkDB, table: string, store: { bulkPut: (rows: never[]) => Promise<unknown> }): Promise<void> {
   const key = 'cur_' + table;
@@ -77,6 +79,12 @@ export async function pull(sb: SupabaseClient, db: BnkDB): Promise<{ skipped: bo
   if ((await db.outbox.where('failed').equals(0).count()) > 0) return { skipped: true };
   const small: Array<[string, { bulkPut: (rows: never[]) => Promise<unknown> }]> = [['clients', db.clients], ['tikane_sessions', db.sessions], ['tikane_members', db.members], ['sabotay_groups', db.groups], ['sabotay_hands', db.hands]];
   for (const [table, store] of small) await pullTable(sb, db, table, store);
+  // Kès Solidarite: tables exist only once the 20261203090000 migration ran (an older server is skipped, never an error)
+  const sol: Array<[string, { bulkPut: (rows: never[]) => Promise<unknown> }]> = [['sol_funds', db.funds], ['sol_members', db.solMembers], ['sol_requests', db.solRequests], ['sol_votes', db.solVotes]];
+  for (const [table, store] of sol) {
+    try { await pullTable(sb, db, table, store); }
+    catch (e) { if (!missingTable(e)) throw e; }
+  }
   let cursor = ((await db.meta.get('tx_cursor'))?.value as string) ?? EPOCH;
   let from = back(cursor);
   for (;;) {

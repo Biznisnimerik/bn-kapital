@@ -6,11 +6,12 @@
   import { lock, validPin, bioSupported } from '../lib/state/lock.svelte';
   import { t, ui, errText } from '../lib/state/ui.svelte';
   import { trialDaysLeft } from '../lib/domain/plans';
+  import { modulesOf } from '../lib/domain/modules';
+  import type { Key } from '../lib/i18n';
   import { appSettings } from '../lib/state/settings.svelte';
   import LangSwitch from '../lib/ui/LangSwitch.svelte';
   import Dialog from '../lib/ui/Dialog.svelte';
   import type { Theme } from '../lib/state/ui.svelte';
-  import type { Key } from '../lib/i18n';
   const themes: { v: Theme; k: Key }[] = [{ v: 'auto', k: 'theme_auto' }, { v: 'light', k: 'theme_light' }, { v: 'dark', k: 'theme_dark' }];
   const ws = $derived(auth.workspace);
 
@@ -61,6 +62,8 @@
   </form>
   <div class="field"><span>{t('plan')}</span>
     <a class="card setlink" href="#/billing"><b>{(ws?.plan ?? '').toUpperCase()}</b><span class="muted">{ws && ws.plan === 'free' ? t('trial_left', { n: trialDaysLeft(ws) }) : t('bl_manage')}</span><Icon name="chevron" /></a></div>
+  <div class="field"><span>{t('mod_settings')}</span>
+    <a class="card setlink" href="#/modules"><b>{modulesOf(ws).map((m) => t(`mod_${m}` as Key)).join(' · ')}</b><span class="muted">{t('mod_settings_hint')}</span><Icon name="chevron" /></a></div>
   <div class="field"><span>{t('nav_reports')}</span><a class="card setlink" href="#/reports"><b>PDF · Excel</b><span class="muted">{t('rp_hint')}</span><Icon name="chevron" /></a></div>
   {#if auth.isAdmin}<div class="field"><span>{t('nav_admin')}</span><a class="card setlink" href="#/admin" onclick={() => (auth.businessMode = false)}><b>{t('nav_admin')}</b><span class="muted">{t('ad_hint')}</span><Icon name="chevron" /></a></div>{/if}
 

@@ -6,7 +6,8 @@ import type { FeeKind } from '../domain/types';
 import { checkDeposit, checkWithdrawal } from '../domain/tikane';
 import { addPeriod, haitiToday } from '../domain/dates';
 
-export type RepoErrorCode = RuleError | 'invalid_name' | 'duplicate_name' | 'offline_not_in_plan' | 'not_found' | 'already_member' | 'invalid_input' | 'account_closed';
+export type RepoErrorCode = RuleError | 'invalid_name' | 'duplicate_name' | 'offline_not_in_plan' | 'not_found' | 'already_member' | 'invalid_input' | 'account_closed'
+  | 'member_left' | 'event_not_covered' | 'waiting_period' | 'above_max_aid' | 'request_open' | 'committee_too_small' | 'proof_note_required' | 'wrong_status';
 export class RepoError extends Error { constructor(public code: RepoErrorCode) { super(code); } }
 
 export interface Ctx {
@@ -119,9 +120,11 @@ export async function reverseTransaction(c: Ctx, txId: string): Promise<Transact
   if (!r.ok) throw new RepoError(r.error);
   const o = orig as Transaction;
   await assertOpen(c, o.session_id, o.group_id);
+  if (o.fund_id) { const f = await c.db.funds.get(o.fund_id); if (f && isClosed(f, haitiToday(nowMs(c)))) throw new RepoError('account_closed'); }
+  const fundBal = o.fund_id ? all.filter((t) => t.fund_id === o.fund_id).reduce((a, t) => a + t.effect_cents, 0) - o.effect_cents : null;
   return writeTx(c, { ...blank, client_id: o.client_id, type: 'reversal', currency: o.currency, amount_cents: o.amount_cents, effect_cents: -o.effect_cents, session_id: o.session_id,
-    group_id: o.group_id, hand_id: o.hand_id, cycle: o.cycle, reverses_id: o.id, occurred_at: new Date(nowMs(c)).toISOString(),
-    balance_after_cents: o.session_id ? balance(all, o.session_id, o.client_id) - o.effect_cents : null, progress_done: null, progress_total: null, note: null },
+    group_id: o.group_id, hand_id: o.hand_id, cycle: o.cycle, reverses_id: o.id, fund_id: o.fund_id ?? null, occurred_at: new Date(nowMs(c)).toISOString(),
+    balance_after_cents: o.session_id ? balance(all, o.session_id, o.client_id) - o.effect_cents : fundBal, progress_done: null, progress_total: null, note: null },
     { p_type: 'reversal', p_client_id: o.client_id, p_reverses_id: o.id });
 }
 

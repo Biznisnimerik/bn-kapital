@@ -5,7 +5,7 @@
   import { t, ui, locale } from '../state/ui.svelte';
   import { receiptRows, shareReceiptImage, headLine } from '../receipt';
   import { qrSvgPath, verifyUrl } from '../qr';
-  import type { Client, SabotayGroup, TikaneSession, Transaction } from '../domain/types';
+  import type { Client, SabotayGroup, SolFund, TikaneSession, Transaction } from '../domain/types';
   import type { Key } from '../i18n';
 
   const tx = live<Transaction | undefined>(async () => {
@@ -15,13 +15,15 @@
   const clients = live(() => auth.db?.clients.toArray() ?? [], [] as Client[]);
   const sessions = live(() => auth.db?.sessions.toArray() ?? [], [] as TikaneSession[]);
   const groups = live(() => auth.db?.groups.toArray() ?? [], [] as SabotayGroup[]);
+  const funds = live(() => auth.db?.funds.toArray() ?? [], [] as SolFund[]);
   const head = $derived({ business: auth.workspace?.business_name ?? '', phone: auth.workspace?.phone, address: auth.workspace?.address });
   // QR only once the server has confirmed the receipt (it then has its verification code)
   const qr = $derived(tx.value?.verify_code && tx.value.sync === 'synced' ? qrSvgPath(verifyUrl(tx.value.receipt_no, tx.value.verify_code)) : null);
   const rows = $derived(tx.value ? receiptRows(tx.value, {
     person: clients.value.find((c) => c.id === tx.value?.client_id)?.name ?? '',
     account: tx.value.session_id ? sessions.value.find((s) => s.id === tx.value?.session_id)?.name ?? null
-      : tx.value.group_id ? `${groups.value.find((g) => g.id === tx.value?.group_id)?.name ?? ''} · ${t('sb_round')} ${tx.value.cycle ?? ''}` : null, locale: locale() }) : []);
+      : tx.value.group_id ? `${groups.value.find((g) => g.id === tx.value?.group_id)?.name ?? ''} · ${t('sb_round')} ${tx.value.cycle ?? ''}`
+      : tx.value.fund_id ? funds.value.find((f) => f.id === tx.value?.fund_id)?.name ?? null : null, locale: locale() }) : []);
   const amount = $derived(tx.value ? rows.find(([l]) => l === t(`tx_${tx.value!.type}` as Key)) : undefined);
   const close = () => (ui.receiptRef = null);
   async function share() {

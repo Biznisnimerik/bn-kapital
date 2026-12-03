@@ -22,6 +22,9 @@
   import AdminConsole from './views/admin/AdminConsole.svelte';
   import { appSettings } from './lib/state/settings.svelte';
   import Portal from './views/Portal.svelte';
+  import ModulePicker from './views/ModulePicker.svelte';
+  import SolidariteList from './views/SolidariteList.svelte';
+  import SolidariteDetail from './views/SolidariteDetail.svelte';
   import Verify from './views/Verify.svelte';
   import Splash from './lib/ui/Splash.svelte';
   import LockScreen from './lib/ui/LockScreen.svelte';
@@ -56,9 +59,15 @@
   <PinPrompt />
 {:else if auth.needsWorkspace}
   <Onboarding />
+{:else if auth.workspace && auth.workspace.modules === null}
+  <!-- new business: "which services do you offer?" before anything else -->
+  <ModulePicker />
 {:else if auth.workspace}
   <Shell>
     {#if seg0 === 'people' && seg1}<PersonDetail id={seg1} />
+    {:else if seg0 === 'kes' && seg1}<SolidariteDetail id={seg1} />
+    {:else if seg0 === 'kes'}<SolidariteList />
+    {:else if seg0 === 'modules'}<ModulePicker embedded ondone={() => router.go('/')} />
     {:else if seg0 === 'people'}<People />
     {:else if seg0 === 'tikane' && seg1}<TiKaneDetail id={seg1} />
     {:else if seg0 === 'tikane'}<TiKaneList />

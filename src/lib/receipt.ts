@@ -25,6 +25,7 @@ export function receiptRows(tx: Transaction, o: { person: string; account: strin
   if (tx.type === 'deposit' && tx.progress_done != null && tx.progress_total != null) rows.push([t('r_dep_no'), `${tx.progress_done} / ${tx.progress_total}`], [t('r_left'), String(tx.progress_total - tx.progress_done)]);
   if (tx.type === 'contribution' && tx.progress_done != null && tx.progress_total != null) rows.push([t('r_ctb_no'), `${tx.progress_done} / ${tx.progress_total}`]);
   if (tx.type === 'payout' && tx.progress_done != null && tx.progress_total != null) rows.push([t('sb_round'), `${tx.progress_done} / ${tx.progress_total}`]);
+  if (tx.type === 'sol_in' && tx.progress_done != null) rows.push([t('r_sol_no'), String(tx.progress_done)]);
   if (tx.verify_code) rows.push([t('r_code'), tx.verify_code]);
   return rows;
 }

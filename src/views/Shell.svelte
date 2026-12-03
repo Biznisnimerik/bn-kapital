@@ -10,15 +10,21 @@
   import Receipt from '../lib/ui/Receipt.svelte';
   import type { Key } from '../lib/i18n';
   let { children }: { children: Snippet } = $props();
-  const items: { href: string; key: Key; icon: string }[] = [
+  import { hasModule } from '../lib/domain/modules';
+  import type { ModuleCode } from '../lib/domain/types';
+  /** `mod`: shown only when the business runs that module; the calendar only with Ti Kane or Sabotay */
+  const all: { href: string; key: Key; icon: string; mod?: ModuleCode | ModuleCode[] }[] = [
     { href: '/', key: 'nav_home', icon: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z' },
     { href: '/people', key: 'nav_people', icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-7 8-7s8 3 8 7' },
-    { href: '/tikane', key: 'nav_tikane', icon: 'M9 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM15 9.5a6 6 0 1 1-5.5 5.5' },
-    { href: '/sabotay', key: 'nav_sabotay', icon: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2.5 20c0-3 2.5-5 5.5-5s5.5 2 5.5 5M13 20c0-3 2.5-5 5.5-5s3 2 3 5' },
-    { href: '/calendar', key: 'nav_calendar', icon: 'M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18M8 3v4M16 3v4' },
+    { href: '/tikane', key: 'nav_tikane', mod: 'tikane', icon: 'M9 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM15 9.5a6 6 0 1 1-5.5 5.5' },
+    { href: '/sabotay', key: 'nav_sabotay', mod: 'sabotay', icon: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2.5 20c0-3 2.5-5 5.5-5s5.5 2 5.5 5M13 20c0-3 2.5-5 5.5-5s3 2 3 5' },
+    { href: '/kes', key: 'nav_solidarite', mod: 'solidarite', icon: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10zM8.5 11.5h2l1-2 1.5 4 1-2h1.5' },
+    { href: '/calendar', key: 'nav_calendar', mod: ['tikane', 'sabotay'], icon: 'M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18M8 3v4M16 3v4' },
     { href: '/settings', key: 'nav_settings', icon: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z' }
   ];
-  const extra: Record<string, { key: Key; under: string }> = { reports: { key: 'nav_reports', under: '/' }, billing: { key: 'nav_billing', under: '/settings' } };
+  const ws0 = $derived(auth.workspace);
+  const items = $derived(all.filter((i) => !i.mod || (Array.isArray(i.mod) ? i.mod.some((m) => hasModule(ws0, m)) : hasModule(ws0, i.mod))));
+  const extra: Record<string, { key: Key; under: string }> = { reports: { key: 'nav_reports', under: '/' }, billing: { key: 'nav_billing', under: '/settings' }, modules: { key: 'mod_settings', under: '/settings' } };
   const sub = $derived(extra[router.segs[0] ?? '']);
   const idx = $derived(Math.max(0, items.findIndex((i) => (sub ? i.href === sub.under : i.href === '/' ? router.path === '/' : router.path.startsWith(i.href)))));
   const title = $derived(sub ? t(sub.key) : t(items[idx].key));
@@ -45,7 +51,7 @@
     {#if !ui.online}<div class="banner warn" role="status">{blocked ? t('offline_blocked') : t('offline_banner')}</div>{/if}
     {#key router.path}<div class="view">{@render children()}</div>{/key}
   </main>
-  <nav class="nav" style:--i={idx} aria-label="Navigation">
+  <nav class="nav" style:--i={idx} style:--n={items.length} aria-label="Navigation">
     <div class="sb-brand"><img src="/logo.png" alt="" /><div><b>{ws?.business_name}</b><small>Biznis Nimerik Kapital</small></div></div>
     <i class="pill"></i>
     {#each items as it, n (it.href)}

@@ -1,7 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { supabase, cameForRecovery } from '../supabase';
 import { openDb, type BnkDB } from '../data/db';
-import type { PlanRow, Workspace } from '../domain/types';
+import type { ModuleCode, PlanRow, Workspace } from '../domain/types';
 import { sync } from './sync.svelte';
 import { lock } from './lock.svelte';
 
@@ -123,6 +123,13 @@ class Auth {
     const { error } = await supabase.from('workspaces').update(row).eq('id', ws.id);
     if (error) throw error;
     this.workspace = { ...ws, ...row };
+    if (this.db) await this.db.meta.put({ key: 'workspace', value: this.workspace });
+  }
+  /** Module menu: the server checks the plan limit (Basic = 1 module) and refuses modules that do not exist yet. */
+  async setModules(modules: ModuleCode[]) {
+    const { data, error } = await supabase.rpc('set_modules', { p_modules: modules });
+    if (error) throw error;
+    this.workspace = data as Workspace;
     if (this.db) await this.db.meta.put({ key: 'workspace', value: this.workspace });
   }
   async signOut() { this.recovery = false; this.businessMode = false; await supabase.auth.signOut(); }

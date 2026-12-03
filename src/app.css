@@ -51,8 +51,8 @@ dialog h3{font-size:20px;margin-bottom:6px}dialog[open]{animation:pop .28s var(-
 .shell{min-height:100vh}.main{max-width:680px;margin:0 auto;padding:16px 16px 120px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}.top h1{display:none;font-size:28px}.brand{display:flex;gap:10px;align-items:center;font-weight:800;font-size:15px}.brand img{width:34px;height:34px;border-radius:10px}.tools{display:flex;gap:8px;align-items:center}
 .lang{display:flex;background:var(--line);border-radius:999px;padding:3px}.lang button{border:0;background:transparent;color:var(--mute);font-weight:600;font-size:12px;padding:6px 10px;border-radius:999px;cursor:pointer}.lang button[aria-pressed=true]{background:var(--btn);color:#fff}
-.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(94vw,440px);background:var(--forest);border-radius:26px;padding:6px;display:grid;grid-template-columns:repeat(6,1fr);box-shadow:var(--shadow-2);z-index:10}
-.nav .pill{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/6);background:var(--sage);border-radius:20px;transform:translateX(calc(var(--i,0)*100%));transition:transform .45s cubic-bezier(.34,1.4,.5,1)}
+.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(94vw,440px);background:var(--forest);border-radius:26px;padding:6px;display:grid;grid-template-columns:repeat(var(--n,6),1fr);box-shadow:var(--shadow-2);z-index:10}
+.nav .pill{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/var(--n,6));background:var(--sage);border-radius:20px;transform:translateX(calc(var(--i,0)*100%));transition:transform .45s cubic-bezier(.34,1.4,.5,1)}
 .nav a{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0 9px;color:#cfe0d5;font-size:10px;font-weight:600;text-decoration:none;transition:color .25s}.nav a[aria-current=page]{color:var(--forest)}
 .nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .sb-brand{display:none}

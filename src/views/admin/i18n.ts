@@ -46,14 +46,33 @@ const ht = {
   st_access: 'Aksè', st_growth: 'Kwasans',
   // methods
   m_help: 'Nimewo kote biznis yo voye lajan abònman an. Yon metòd dwe aktif pou bouton peman an mache.', m_number: 'Nimewo kont lan', m_name: 'Non sou kont lan', m_instr: 'Enstriksyon pou moun k ap peye', m_instr_ph: 'Egz.: Mete non biznis ou nan nòt transfè a. Nou verifye nan 24 è.',
-  m_active: 'Aktif (biznis yo ka peye ak li)', m_save: 'Anrejistre', m_on: 'Aktif', m_off: 'Pa aktif', m_need_number: 'Antre yon nimewo (omwen 8 chif) anvan ou aktive l.',
+  m_active: 'Aktif (biznis yo ka peye ak li)', m_save: 'Anrejistre', m_on: 'Aktif', m_off: 'Pa aktif', m_need_number: 'Antre yon nimewo (omwen 8 chif) anvan ou aktive l.', m_kind: 'Kalite kont', m_kind_phone: 'Nimewo telefòn', m_kind_agent: 'Kont ajan (6 chif)', m_agent_code: 'Kòd ajan (6 chif)', m_need_agent: 'Kòd ajan an dwe gen egzakteman 6 chif, epi mete non kont lan.', m_preview: 'Men sa moun k ap peye yo ap wè:',
   // admins
   a_help: 'Yon administratè gen tout pouvwa sou platfòm nan. Moun nan dwe gen yon kont deja (enskri nan app la).', a_email: 'Imèl kont lan', a_add: 'Ajoute admin', a_remove: 'Retire', a_you: 'ou menm', a_confirm: 'Retire {email} kòm admin?',
   // journal
   j_help: 'Tout aksyon admin yo: plan, peman, sispansyon, paramèt.', j_when: 'Lè', j_who: 'Kiyès', j_what: 'Kisa', j_target: 'Sou', j_more: 'Chaje plis', j_none: 'Jounal la vid.',
   ja_plan: 'Plan chanje', ja_suspend: 'Sispansyon', ja_unsuspend: 'Reyaktivasyon', ja_message: 'Mesaj biznis', ja_profile: 'Profil biznis', ja_pay_new: 'Nouvo peman', ja_pay_ok: 'Peman aprouve', ja_pay_no: 'Peman refize',
   ja_admin_add: 'Admin ajoute', ja_admin_remove: 'Admin retire', ja_settings: 'Paramèt app', ja_plan_cfg: 'Plan & pri', ja_method: 'Nimewo peman', ja_other: 'Chanjman',
-  saved: 'Anrejistre.', cancel: 'Anile', confirm: 'Konfime', close: 'Fèmen', days: 'jou', yes: 'Wi', no: 'Non'
+  saved: 'Anrejistre.', cancel: 'Anile', confirm: 'Konfime', close: 'Fèmen', days: 'jou', yes: 'Wi', no: 'Non',
+  m_kind_pay_id: "Binance Pay ID",
+  m_kind_email: "Imèl kont Meru",
+  m_link: "Lyen peman (opsyonèl, https://)",
+  m_link_help: "Egz.: lyen Binance Pay oswa lyen pwofil Meru ou. Moun k ap peye a ap jwenn yon bouton pou louvri l.",
+  m_cur_htg: "Pri an goud (HTG)",
+  m_cur_usd: "Pri an dola (USD), to BRH",
+  m_need_pay_id: "Binance Pay ID a dwe gen 6 a 12 chif, epi mete non kont lan.",
+  m_need_email: "Antre imèl kont Meru a ak non kont lan.",
+  m_need_link: "Lyen an dwe kòmanse ak https://",
+  m_need_rate: "Mete to dola a (Paramèt app) anvan w aktive Binance oswa Meru.",
+  rt_title: "To dola (BRH)",
+  rt_help: "Antre to referans BRH la (goud pou 1 dola). Pri Binance ak Meru kalkile avè l: pri an goud ÷ to a. Mete l ajou regilyèman.",
+  rt_rate: "Goud pou 1 dola",
+  rt_date: "Dat to a",
+  rt_save: "Anrejistre to a",
+  rt_source: "Sous ofisyèl: brh.ht",
+  rt_example: "Egzanp: Basic 1 mwa = {usd}",
+  rt_bad: "To a dwe ant 50 ak 1000, ak yon dat ki pa nan lavni.",
+  p_usd: "An dola"
 } as const;
 type K = keyof typeof ht;
 
@@ -94,12 +113,31 @@ const fr: Record<K, string> = {
   st_support: 'Contact support (affiché dans l’app et sur la page de paiement)', st_phone: 'Téléphone', st_whatsapp: 'WhatsApp (numéro)', st_email: 'E-mail', st_save: 'Enregistrer les réglages', st_last: 'Dernier changement : {when}',
   st_access: 'Accès', st_growth: 'Croissance',
   m_help: 'Numéros où les entreprises envoient l’abonnement. Un moyen doit être actif pour que le bouton de paiement fonctionne.', m_number: 'Numéro du compte', m_name: 'Nom sur le compte', m_instr: 'Instructions pour le payeur', m_instr_ph: 'Ex. : Indiquez le nom de votre entreprise dans la note. Vérification sous 24 h.',
-  m_active: 'Actif (les entreprises peuvent payer avec)', m_save: 'Enregistrer', m_on: 'Actif', m_off: 'Inactif', m_need_number: 'Saisissez un numéro (8 chiffres min.) avant d’activer.',
+  m_active: 'Actif (les entreprises peuvent payer avec)', m_save: 'Enregistrer', m_on: 'Actif', m_off: 'Inactif', m_need_number: 'Saisissez un numéro (8 chiffres min.) avant d’activer.', m_kind: 'Type de compte', m_kind_phone: 'Numéro de téléphone', m_kind_agent: 'Compte agent (6 chiffres)', m_agent_code: 'Code agent (6 chiffres)', m_need_agent: 'Le code agent doit avoir exactement 6 chiffres, avec le nom du compte.', m_preview: 'Ce que verront les payeurs :',
   a_help: 'Un administrateur a tous les pouvoirs sur la plateforme. La personne doit déjà avoir un compte (inscrite dans l’app).', a_email: 'E-mail du compte', a_add: 'Ajouter un admin', a_remove: 'Retirer', a_you: 'vous', a_confirm: 'Retirer {email} des admins ?',
   j_help: 'Toutes les actions d’administration : forfaits, paiements, suspensions, réglages.', j_when: 'Quand', j_who: 'Qui', j_what: 'Quoi', j_target: 'Sur', j_more: 'Charger plus', j_none: 'Journal vide.',
   ja_plan: 'Forfait modifié', ja_suspend: 'Suspension', ja_unsuspend: 'Réactivation', ja_message: 'Message entreprise', ja_profile: 'Profil entreprise', ja_pay_new: 'Nouveau paiement', ja_pay_ok: 'Paiement approuvé', ja_pay_no: 'Paiement refusé',
   ja_admin_add: 'Admin ajouté', ja_admin_remove: 'Admin retiré', ja_settings: 'Réglages de l’app', ja_plan_cfg: 'Forfaits & prix', ja_method: 'Numéro de paiement', ja_other: 'Modification',
-  saved: 'Enregistré.', cancel: 'Annuler', confirm: 'Confirmer', close: 'Fermer', days: 'jours', yes: 'Oui', no: 'Non'
+  saved: 'Enregistré.', cancel: 'Annuler', confirm: 'Confirmer', close: 'Fermer', days: 'jours', yes: 'Oui', no: 'Non',
+  m_kind_pay_id: "Binance Pay ID",
+  m_kind_email: "E-mail du compte Meru",
+  m_link: "Lien de paiement (facultatif, https://)",
+  m_link_help: "Ex. : votre lien Binance Pay ou de profil Meru. Le payeur aura un bouton pour l’ouvrir.",
+  m_cur_htg: "Prix en gourdes (HTG)",
+  m_cur_usd: "Prix en dollars (USD), taux BRH",
+  m_need_pay_id: "Le Pay ID doit avoir 6 à 12 chiffres, avec le nom du compte.",
+  m_need_email: "Saisissez l’e-mail du compte Meru et le nom du compte.",
+  m_need_link: "Le lien doit commencer par https://",
+  m_need_rate: "Saisissez le taux du dollar (Paramètres app) avant d’activer Binance ou Meru.",
+  rt_title: "Taux du dollar (BRH)",
+  rt_help: "Saisissez le taux de référence BRH (gourdes pour 1 dollar). Les prix Binance et Meru = prix en gourdes ÷ taux. Mettez-le à jour régulièrement.",
+  rt_rate: "Gourdes pour 1 dollar",
+  rt_date: "Date du taux",
+  rt_save: "Enregistrer le taux",
+  rt_source: "Source officielle : brh.ht",
+  rt_example: "Exemple : Basic 1 mois = {usd}",
+  rt_bad: "Le taux doit être entre 50 et 1000, avec une date non future.",
+  p_usd: "En dollars"
 };
 
 const en: Record<K, string> = {
@@ -139,12 +177,31 @@ const en: Record<K, string> = {
   st_support: 'Support contact (shown in the app and on the payment page)', st_phone: 'Phone', st_whatsapp: 'WhatsApp (number)', st_email: 'E-mail', st_save: 'Save settings', st_last: 'Last change: {when}',
   st_access: 'Access', st_growth: 'Growth',
   m_help: 'Numbers where businesses send the subscription. One method must be active for the payment button to work.', m_number: 'Account number', m_name: 'Name on the account', m_instr: 'Instructions for payers', m_instr_ph: 'E.g.: Put your business name in the transfer note. We verify within 24 h.',
-  m_active: 'Active (businesses can pay with it)', m_save: 'Save', m_on: 'Active', m_off: 'Inactive', m_need_number: 'Enter a number (at least 8 digits) before activating.',
+  m_active: 'Active (businesses can pay with it)', m_save: 'Save', m_on: 'Active', m_off: 'Inactive', m_need_number: 'Enter a number (at least 8 digits) before activating.', m_kind: 'Account type', m_kind_phone: 'Phone number', m_kind_agent: 'Agent account (6 digits)', m_agent_code: 'Agent code (6 digits)', m_need_agent: 'The agent code must have exactly 6 digits, with the account name.', m_preview: 'What payers will see:',
   a_help: 'An administrator has full power over the platform. The person must already have an account (signed up in the app).', a_email: 'Account e-mail', a_add: 'Add admin', a_remove: 'Remove', a_you: 'you', a_confirm: 'Remove {email} as admin?',
   j_help: 'Every admin action: plans, payments, suspensions, settings.', j_when: 'When', j_who: 'Who', j_what: 'What', j_target: 'On', j_more: 'Load more', j_none: 'Journal is empty.',
   ja_plan: 'Plan changed', ja_suspend: 'Suspension', ja_unsuspend: 'Reactivation', ja_message: 'Business message', ja_profile: 'Business profile', ja_pay_new: 'New payment', ja_pay_ok: 'Payment approved', ja_pay_no: 'Payment rejected',
   ja_admin_add: 'Admin added', ja_admin_remove: 'Admin removed', ja_settings: 'App settings', ja_plan_cfg: 'Plans & pricing', ja_method: 'Payment number', ja_other: 'Change',
-  saved: 'Saved.', cancel: 'Cancel', confirm: 'Confirm', close: 'Close', days: 'days', yes: 'Yes', no: 'No'
+  saved: 'Saved.', cancel: 'Cancel', confirm: 'Confirm', close: 'Close', days: 'days', yes: 'Yes', no: 'No',
+  m_kind_pay_id: "Binance Pay ID",
+  m_kind_email: "Meru account e-mail",
+  m_link: "Payment link (optional, https://)",
+  m_link_help: "E.g. your Binance Pay link or Meru profile link. Payers get a button to open it.",
+  m_cur_htg: "Price in gourdes (HTG)",
+  m_cur_usd: "Price in dollars (USD), BRH rate",
+  m_need_pay_id: "The Pay ID must have 6 to 12 digits, with the account name.",
+  m_need_email: "Enter the Meru account e-mail and the account name.",
+  m_need_link: "The link must start with https://",
+  m_need_rate: "Set the dollar rate (App settings) before turning on Binance or Meru.",
+  rt_title: "Dollar rate (BRH)",
+  rt_help: "Enter the BRH reference rate (gourdes per 1 dollar). Binance and Meru prices = gourde price ÷ rate. Update it regularly.",
+  rt_rate: "Gourdes per 1 dollar",
+  rt_date: "Rate date",
+  rt_save: "Save the rate",
+  rt_source: "Official source: brh.ht",
+  rt_example: "Example: Basic 1 month = {usd}",
+  rt_bad: "The rate must be between 50 and 1000, with a date not in the future.",
+  p_usd: "In dollars"
 };
 
 const dicts: Record<'ht' | 'fr' | 'en', Record<K, string>> = { ht, fr, en };

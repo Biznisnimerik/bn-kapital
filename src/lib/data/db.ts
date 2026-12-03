@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie';
-import type { Client, SabotayGroup, SabotayHand, TikaneMember, TikaneSession, Transaction } from '../domain/types';
+import type { Client, SabotayGroup, SabotayHand, SolFund, SolMember, SolRequest, SolVote, TikaneMember, TikaneSession, Transaction } from '../domain/types';
 
 export interface OutboxItem {
   seq?: number; kind: 'upsert' | 'rpc'; table?: string; /** INSERT ... ON CONFLICT DO NOTHING (append-only tables the user can't UPDATE) */ ignoreDuplicates?: boolean; fn?: string; payload: unknown;
@@ -15,6 +15,10 @@ export class BnkDB extends Dexie {
   groups!: Table<SabotayGroup, string>;
   hands!: Table<SabotayHand, string>;
   transactions!: Table<Transaction, string>;
+  funds!: Table<SolFund, string>;
+  solMembers!: Table<SolMember, string>;
+  solRequests!: Table<SolRequest, string>;
+  solVotes!: Table<SolVote, string>;
   outbox!: Table<OutboxItem, number>;
   meta!: Table<{ key: string; value: unknown }, string>;
   constructor(name: string) {
@@ -31,6 +35,14 @@ export class BnkDB extends Dexie {
       groups: 'id, workspace_id',
       hands: 'id, group_id, client_id',
       transactions: 'id, client_id, session_id, group_id, occurred_at, client_ref, sync'
+    });
+    // Kès Solidarite
+    this.version(3).stores({
+      funds: 'id, workspace_id',
+      solMembers: 'id, fund_id, client_id',
+      solRequests: 'id, fund_id, member_id, status',
+      solVotes: 'id, request_id',
+      transactions: 'id, client_id, session_id, group_id, fund_id, occurred_at, client_ref, sync'
     });
   }
 }

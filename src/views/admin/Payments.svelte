@@ -6,7 +6,7 @@
   import AIcon from './AIcon.svelte';
   import { rpc, errMsg, htg, date, dateTime, rel, exportCsv, adminData } from './lib.svelte';
 
-  type Pay = { id: string; workspace_id: string; business_name: string; owner_email: string | null; plan: string; months: number; amount_htg: number; method: string;
+  type Pay = { id: string; workspace_id: string; business_name: string; owner_email: string | null; plan: string; months: number; amount_htg: number; method: string; currency?: 'HTG' | 'USD'; amount_usd_cents?: number | null; usd_rate?: number | null;
     sender_phone: string; transaction_ref: string; proof_path: string; status: 'pending' | 'approved' | 'rejected'; admin_note: string | null; created_at: string;
     reviewed_at: string | null; reviewer_email: string | null };
   let status = $state<'pending' | 'approved' | 'rejected' | 'all'>('pending'), rows = $state<Pay[]>([]), loading = $state(true), err = $state(''), busy = $state(false);
@@ -35,10 +35,12 @@
     } catch (e) { ui.say(errMsg(e)); } finally { busy = false; }
   }
   const tone = (s: Pay['status']) => (s === 'approved' ? 'ok' : s === 'rejected' ? 'bad' : 'warn');
-  const mname = (m: string) => (m === 'moncash' ? 'MonCash' : m === 'natcash' ? 'NatCash' : m);
+  const mname = (m: string) => ({ moncash: 'MonCash', natcash: 'NatCash', binance: 'Binance Pay', meru: 'Meru' } as Record<string, string>)[m] ?? m;
+  /** what the admin must find in the account: dollars for Binance / Meru, gourdes otherwise */
+  const due = (r: Pay) => (r.currency === 'USD' && r.amount_usd_cents ? `${(r.amount_usd_cents / 100).toFixed(2)}` : htg(r.amount_htg));
   const filters: [typeof status, AKey][] = [['pending', 'p_pending'], ['approved', 'p_approved'], ['rejected', 'p_rejected'], ['all', 'p_all']];
-  const csv = () => exportCsv('bnk-peman', ['date', 'business', 'email', 'plan', 'months', 'amount_htg', 'method', 'transaction_id', 'sender_phone', 'status', 'note', 'reviewed_at', 'reviewer'],
-    rows.map((r) => [r.created_at, r.business_name, r.owner_email, r.plan, r.months, r.amount_htg, r.method, r.transaction_ref, r.sender_phone, r.status, r.admin_note, r.reviewed_at, r.reviewer_email]));
+  const csv = () => exportCsv('bnk-peman', ['date', 'business', 'email', 'plan', 'months', 'amount_htg', 'currency', 'amount_usd', 'usd_rate', 'method', 'transaction_id', 'sender_phone', 'status', 'note', 'reviewed_at', 'reviewer'],
+    rows.map((r) => [r.created_at, r.business_name, r.owner_email, r.plan, r.months, r.amount_htg, r.currency ?? 'HTG', r.amount_usd_cents ? (r.amount_usd_cents / 100).toFixed(2) : '', r.usd_rate ?? '', r.method, r.transaction_ref, r.sender_phone, r.status, r.admin_note, r.reviewed_at, r.reviewer_email]));
 </script>
 
 <div class="toolbar2">
@@ -61,7 +63,7 @@
           <tr style="--r:{Math.min(ri, 12) * 30}" class="click" onclick={() => open(r)}>
             <td class="main"><b>{r.business_name}</b><small>{r.owner_email ?? ''}{#if r.admin_note} · {r.admin_note}{/if}</small></td>
             <td data-label={a('p_plan')}><span class="plan-tag" class:plus={r.plan === 'plus'}>{r.plan.toUpperCase()}</span> × {r.months}</td>
-            <td data-label={a('p_amount')} class="r num2 nw">{htg(r.amount_htg)}</td>
+            <td data-label={a('p_amount')} class="r num2 nw">{due(r)}{#if r.currency === 'USD'}<br /><small>{htg(r.amount_htg)}</small>{/if}</td>
             <td data-label={a('p_method')}>{mname(r.method)}</td>
             <td data-label={a('p_ref')} class="nw"><b>{r.transaction_ref}</b></td>
             <td data-label={a('p_date')} class="nw" title={dateTime(r.created_at)}>{date(r.created_at)}<br /><small style="color:var(--a-mute)">{rel(r.created_at)}</small></td>
@@ -76,14 +78,15 @@
 
 <dialog class="adm-dialog" bind:this={dlg} onclose={() => (cur = null)}>
   {#if cur}
-    <div class="dh"><h3>{cur.business_name} · {htg(cur.amount_htg)}</h3><span class="pill2 {tone(cur.status)}">{a(`p_${cur.status}` as AKey)}</span></div>
+    <div class="dh"><h3>{cur.business_name} · {due(cur)}</h3><span class="pill2 {tone(cur.status)}">{a(`p_${cur.status}` as AKey)}</span></div>
     <div class="db">
       <div class="proof-grid">
         <div>{#if url}<a href={url} target="_blank" rel="noopener noreferrer"><img class="proof-img" src={url} alt={a('p_proof')} /></a>
           {:else if imgErr}<div class="empty2">{a('p_proof_missing')}</div>{:else}<div class="empty2">{a('loading')}</div>{/if}</div>
         <div>
           <div class="hrow2"><span>{a('p_plan')}</span><b>{cur.plan.toUpperCase()} × {a('p_months', { n: cur.months })}</b></div>
-          <div class="hrow2"><span>{a('p_amount')}</span><b>{htg(cur.amount_htg)}</b></div>
+          <div class="hrow2"><span>{a('p_amount')}</span><b>{due(cur)}</b></div>
+          {#if cur.currency === 'USD'}<div class="hrow2"><span>{a('p_usd')}</span><b>{htg(cur.amount_htg)} ÷ {cur.usd_rate}</b></div>{/if}
           <div class="hrow2"><span>{a('p_method')}</span><b>{mname(cur.method)}</b></div>
           <div class="hrow2"><span>{a('p_ref')}</span><b style="font-size:15px;letter-spacing:.03em">{cur.transaction_ref}</b></div>
           <div class="hrow2"><span>{a('p_phone')}</span><b>{cur.sender_phone}</b></div>

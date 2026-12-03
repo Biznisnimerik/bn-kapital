@@ -151,7 +151,7 @@ ok((await err(() => as(U1, () => q(`select submit_payment('basic',1,'moncash','5
 ok((await err(() => as(U1, () => q(`select admin_set_payment_method('moncash','50937000000','BN',true)`))))?.includes('forbidden'), 'organizer cannot change the payment number');
 await as(ADM, () => q(`select admin_set_payment_method('moncash','50937000000','Biznis Nimerik',true,'Mete non biznis ou nan nòt la')`));
 const pr = (await as(U1, () => q(`select * from submit_payment('plus',3,'moncash','509 3700 0000','abc123', (select id from workspaces where owner_id = auth.uid())::text || '/proof-0001.jpg')`)))[0];
-ok(pr.amount_htg === 1500 && pr.status === 'pending' && pr.transaction_ref === 'ABC123', `amount computed by the server: ${pr.amount_htg} HTG`);
+ok(pr.amount_htg === 1710 && pr.status === 'pending' && pr.transaction_ref === 'ABC123', `amount computed by the server: ${pr.amount_htg} HTG`);
 ok((await err(() => as(U2, () => q(`select submit_payment('basic',1,'moncash','50937000001','ABC123', (select id from workspaces where owner_id = auth.uid())::text || '/proof-0001.jpg')`))))?.includes('duplicate_reference'), 'one MonCash transfer cannot pay twice');
 ok((await as(U2, () => q(`select * from payment_requests`))).length === 0, 'businesses cannot see each other\'s payments');
 ok((await err(() => as(U1, () => q(`select admin_review_payment($1, true)`, [pr.id]))))?.includes('forbidden'), 'organizer cannot approve their own payment');
@@ -176,13 +176,13 @@ const before = Date.parse((await q(`select plan_expires_at from workspaces where
 const low = (await as(U1, () => q(`select * from submit_payment('basic',1,'moncash','50937000000','LOW001', (select id from workspaces where owner_id = auth.uid())::text || '/proof-0001.jpg')`)))[0];
 await as(ADM, () => q(`select admin_review_payment($1, true)`, [low.id]));
 const after = (await q(`select plan, plan_expires_at from workspaces where id=$1`, [w1.id]))[0];
-ok(after.plan === 'plus' && Math.round((Date.parse(after.plan_expires_at) - before) / 864e5) === 15, `paying Basic during an active Plus keeps Plus and adds 250/500 of a month (+${Math.round((Date.parse(after.plan_expires_at) - before) / 864e5)} d)`);
+ok(after.plan === 'plus' && Math.round((Date.parse(after.plan_expires_at) - before) / 864e5) === 12, `paying Basic during an active Plus keeps Plus and adds 250/600 of a month (+${Math.round((Date.parse(after.plan_expires_at) - before) / 864e5)} d)`);
 await q(`update workspaces set plan = 'basic', plan_expires_at = now() + interval '30 days' where id = $1`, [w1.id]);
 const up = (await as(U1, () => q(`select * from submit_payment('plus',1,'moncash','50937000000','UP0001', (select id from workspaces where owner_id = auth.uid())::text || '/proof-0001.jpg')`)))[0];
 await as(ADM, () => q(`select admin_review_payment($1, true)`, [up.id]));
 const upd = (await q(`select plan, plan_expires_at from workspaces where id=$1`, [w1.id]))[0];
 const upDays = Math.round((Date.parse(upd.plan_expires_at) - Date.now()) / 864e5);
-ok(upd.plan === 'plus' && upDays >= 44 && upDays <= 46, `upgrading Basic->Plus converts the 30 unused Basic days into 15 Plus days (total ${upDays} d)`);
+ok(upd.plan === 'plus' && upDays >= 42 && upDays <= 44, `upgrading Basic->Plus converts the 30 unused Basic days into 12.5 Plus days (total ${upDays} d)`);
 
 
 console.log('\n== 12. payment proof photo + admin instructions');
@@ -227,7 +227,7 @@ ok(wsl.length >= 3 && 'owner_email' in wsl[0] && 'suspended' in wsl[0], 'admin s
 console.log('\n== 15. admin control panel: statistics, settings, plans, journal');
 const st = (await as(ADM, () => q('select admin_stats() j')))[0].j;
 ok(st.businesses >= 3 && st.months.length === 12 && st.days.length === 30, `stats: ${st.businesses} businesses, 12 months + 30 days series`);
-ok(st.transactions > 0 && Number(st.volume.HTG) > 0 && st.active_methods === 1, `stats: ${st.transactions} transactions, volume HTG ${st.volume.HTG}, ${st.active_methods} payment method`);
+ok(st.transactions > 0 && Number(st.volume.HTG) > 0 && st.active_methods >= 1, `stats: ${st.transactions} transactions, volume HTG ${st.volume.HTG}, ${st.active_methods} payment method`);
 ok((await err(() => as(U1, () => q('select admin_stats()'))))?.includes('forbidden'), 'a business owner cannot read platform statistics');
 const page = await as(ADM, () => q(`select * from admin_workspaces('', 'all', 'tx', 2, 0)`));
 ok(page.length === 2 && Number(page[0].total_count) >= 3 && Number(page[0].transactions) >= Number(page[1].transactions), 'businesses list: paging + total + sort by activity');
@@ -287,6 +287,118 @@ ok((await err(() => rt({ p_type: 'reversal', p_client_id: C1, p_reverses_id: c9.
 ok((await err(() => as(U1, () => q(`select sabotay_move_hand($1, 1)`, [H9[1]]))))?.includes('account_closed'), 'hands of a closed Sabotay cannot be reordered');
 ok((await err(() => rt({ p_type: 'deposit', p_client_id: C1, p_session_id: S9 })))?.includes('session_ended'), 'no deposit in a closed Ti Kane');
 ok(!(await err(() => rt({ p_type: 'withdrawal', p_client_id: C1, p_session_id: S9, p_amount_cents: 10000 }))), 'money owed can still be withdrawn from a closed Ti Kane');
+
+console.log('\n== 16b. agent accounts, multi-month discount');
+ok((await err(() => as(ADM, () => q(`select admin_set_payment_method('natcash','12345','Remy',true,'','agent')`))))?.includes('invalid_agent'), 'an agent code must have exactly 6 digits');
+ok((await err(() => as(ADM, () => q(`select admin_set_payment_method('natcash','123456','',true,'','agent')`))))?.includes('invalid_agent'), 'an agent account needs its account name');
+await as(ADM, () => q(`select admin_set_payment_method('natcash','12 34 56','Biznis Nimerik',true,'','agent')`));
+const ag = (await q(`select account_kind, account_number from payment_methods where code = 'natcash'`))[0];
+ok(ag.account_kind === 'agent' && ag.account_number === '123456', 'agent code of 6 digits saved (spaces removed)');
+ok((await err(() => as(ADM, () => q(`select admin_set_payment_method('moncash','3712','X',true)`))))?.includes('invalid_phone'), 'a phone number needs 8 digits or more');
+ok((await err(() => as(U1, () => q(`select admin_set_payment_method('natcash','654321','Volè',true,'','agent')`))))?.includes('forbidden'), 'a business cannot change the agent account');
+const bill = (await q(`select billing_amount(250,1) a, billing_amount(250,3) b, billing_amount(250,6) c, billing_amount(250,12) d, billing_amount(600,12) e`))[0];
+ok(bill.a === 250 && bill.b === 713 && bill.c === 1350 && bill.d === 2500 && bill.e === 6000, `Basic 1/3/6/12 months = ${bill.a}/${bill.b}/${bill.c}/${bill.d} HTG, Plus 12 months = ${bill.e}`);
+
+console.log('\n== 16c. Binance / Meru: price in US dollars at the BRH rate');
+await q(`update workspaces set suspended = false where id = $1`, [w1.id]);
+ok((await err(() => as(U1, () => q(`select admin_set_usd_rate(1, haiti_today())`))))?.includes('forbidden'), 'a business cannot set the exchange rate');
+ok((await err(() => as(ADM, () => q(`select admin_set_usd_rate(5, haiti_today())`))))?.includes('invalid_input'), 'an absurd rate is refused');
+await as(ADM, () => q(`select admin_set_payment_method('binance','123 456 789','Biznis Nimerik',true,'','pay_id','https://s.binance.com/abc')`));
+const proof = (uid) => as(uid, () => q(`select id::text || '/proof-usd1.jpg' p from workspaces where owner_id = auth.uid()`));
+const pp = (await proof(U1))[0].p;
+await q(`update app_settings set usd_rate = null`);
+ok((await err(() => as(U1, () => q(`select submit_payment('basic',1,'binance','987654321','4012345678901234567',$1)`, [pp]))))?.includes('rate_missing'), 'no dollar payment before the admin sets the rate');
+await as(ADM, () => q(`select admin_set_usd_rate(130.8406, haiti_today() - 2)`));
+const usd = (await as(U1, () => q(`select * from submit_payment('basic',12,'binance','987654321','4012345678901234567',$1)`, [pp])))[0];
+const bp = (await q(`select price_htg from plans where code = 'basic'`))[0].price_htg, exp12 = bp * 10, expUsd = Math.round(exp12 * 100 / 130.8406);
+ok(usd.currency === 'USD' && usd.amount_htg === exp12 && usd.amount_usd_cents === expUsd && Number(usd.usd_rate) === 130.8406, `Basic 12 months by Binance = ${exp12} HTG / 130.8406 = ${usd.amount_usd_cents / 100}`);
+const htgPay = (await as(U1, () => q(`select * from submit_payment('basic',1,'moncash','37001111','HTG777',$1)`, [pp])))[0];
+ok(htgPay.currency === 'HTG' && htgPay.amount_usd_cents === null, 'MonCash stays in gourdes');
+ok((await err(() => as(ADM, () => q(`select admin_set_payment_method('meru','pa-yon-imel','Remy',true,'','email')`))))?.includes('invalid_email'), 'Meru needs a valid e-mail');
+ok((await err(() => as(ADM, () => q(`select admin_set_payment_method('meru','x@y.com','Remy',true,'','email','http://evil.com')`))))?.includes('invalid_link'), 'only https links are accepted');
+ok((await err(() => as(ADM, () => q(`select admin_set_payment_method('binance','123456789','Remy',true,'','phone')`))))?.includes('invalid_input'), 'each method keeps its own account type');
+const ap = await as(ADM, () => q(`select * from admin_payments('pending', 50)`));
+ok(ap.some((x) => x.currency === 'USD' && x.amount_usd_cents === expUsd), 'admin sees the dollar amount to check');
+await as(ADM, () => q(`select admin_review_payment($1, false, 'Tès')`, [usd.id])); await as(ADM, () => q(`select admin_review_payment($1, false, 'Tès')`, [htgPay.id]));
+
+console.log('\n== 17. modules chosen by the business');
+ok(!(await err(() => as(U1, () => q(`select set_modules(array['tikane','sabotay','solidarite'])`)))), 'Plus business turns on Kes Solidarite next to Ti Kane and Sabotay');
+ok((await err(() => as(U1, () => q(`select set_modules(array['kredi'])`))))?.includes('invalid_input'), 'a module that does not exist yet cannot be chosen');
+ok((await err(() => as(U1, () => q(`update workspaces set modules = array['tikane'] where owner_id = auth.uid()`)))) != null, 'modules cannot be changed by a direct update');
+const w2 = (await q(`select id from workspaces where business_name = 'Lakay Jean'`))[0];
+await q(`update workspaces set plan = 'basic', plan_expires_at = now() + interval '30 days', suspended = false where id = $1`, [w2.id]);
+ok(!(await err(() => as(U2, () => q(`select set_modules(array['solidarite'])`)))), 'Basic business picks its one module');
+ok((await err(() => as(U2, () => q(`select set_modules(array['solidarite','tikane'])`))))?.includes('modules_limit'), 'Basic cannot add a second module');
+const U7 = '77777777-7777-7777-7777-777777777777'; await q(`insert into auth.users values ($1)`, [U7]);
+const w7 = (await as(U7, () => q(`select * from create_workspace('Nouvo Kès')`)))[0];
+ok(w7.modules === null, 'a new business has not chosen its modules yet (the app asks first)');
+ok(!(await err(() => as(U7, () => q(`select set_modules(array['tikane','sabotay','solidarite'])`)))), 'during the trial every module can be chosen');
+
+console.log('\n== 18. Kes Solidarite: contributions, requests, proof, committee, payout');
+const sol = (sql, p = []) => as(U1, () => q(sql, p));
+const F1 = 'f1111111-0000-0000-0000-000000000001', F2 = 'f1111111-0000-0000-0000-000000000002';
+const C3 = 'c1111111-0000-0000-0000-000000000003', C4 = 'c1111111-0000-0000-0000-000000000004';
+await sol(`insert into clients (id, workspace_id, name) values ($1,$3,'Jak Desir'),($2,$3,'Mari Jozef')`, [C3, C4, w1.id]);
+await sol(`insert into sol_funds (id, workspace_id, name, currency, contribution_cents, frequency, start_date, approvals_required, max_aid_cents, events)
+  values ($1,$2,'Kès Lakou',  'HTG', 50000, 'monthly', haiti_today(), 2, 300000, array['deces','maladi'])`, [F1, w1.id]);
+const M = {};
+for (const [k, cid, role] of [['p', C1, 'president'], ['t', C2, 'treasurer'], ['m', C3, 'member'], ['s', C4, 'secretary']])
+  M[k] = (await sol(`insert into sol_members (workspace_id, fund_id, client_id, role, joined_on) values ($1,$2,$3,$4,'2020-01-01') returning *`, [w1.id, F1, cid, role]))[0];
+ok(M.m.joined_on.toISOString?.().slice(0, 10) !== '2020-01-01' && String(M.m.joined_on).slice(0, 4) !== '2020', 'join date is set by the server (the waiting period cannot be skipped)');
+const REF = 'e1111111-0000-0000-0000-000000000001';
+const k1 = (await sol(`select * from sol_contribute($1,$2,$3)`, [F1, M.m.id, REF]))[0];
+const k1b = (await sol(`select * from sol_contribute($1,$2,$3)`, [F1, M.m.id, REF]))[0];
+ok(k1.id === k1b.id && Number(k1.amount_cents) === 50000 && k1.type === 'sol_in' && k1.receipt_no.startsWith('BNK-'), 'contribution = fixed amount with a receipt; an offline replay is not counted twice');
+await sol(`select sol_contribute($1,$2)`, [F1, M.p.id]); await sol(`select sol_contribute($1,$2)`, [F1, M.t.id]);
+const k4 = (await sol(`select * from sol_contribute($1,$2)`, [F1, M.s.id]))[0];
+ok(Number(k4.balance_after_cents) === 200000, `fund balance after 4 contributions = 2000 HTG (${Number(k4.balance_after_cents) / 100})`);
+ok((await err(() => sol(`update sol_funds set contribution_cents = 1 where id = $1`, [F1])))?.includes('field_locked'), 'the contribution amount of a fund cannot be changed afterwards');
+ok((await err(() => sol(`select sol_submit_request($1,'lekol',haiti_today(),'Frè lekòl',10000)`, [M.m.id])))?.includes('event_not_covered'), 'help only for the events the fund covers');
+ok((await err(() => sol(`select sol_submit_request($1,'deces',haiti_today(),'Lanmò manman l',400000)`, [M.m.id])))?.includes('above_max_aid'), 'help above the fund maximum is refused');
+const R1 = (await sol(`select * from sol_submit_request($1,'deces',haiti_today()-2,'Lanmò manman l','150000','Akt desè wè')`, [M.m.id]))[0];
+ok(R1.status === 'submitted', 'member submits a request');
+ok((await err(() => sol(`select sol_submit_request($1,'maladi',haiti_today(),'Lòt',1000)`, [M.m.id])))?.includes('request_open'), 'one open request per member at a time');
+ok((await err(() => sol(`insert into sol_requests (workspace_id, fund_id, member_id, client_id, event, event_date, description, amount_requested_cents, created_by, status) values ($1,$2,$3,$4,'deces',haiti_today(),'xxx',1,auth.uid(),'approved')`, [w1.id, F1, M.m.id, C3]))) != null, 'a request cannot be written directly as approved');
+ok((await err(() => sol(`select sol_vote($1,$2,true)`, [R1.id, M.p.id])))?.includes('wrong_status'), 'no vote before the proof is verified');
+ok((await err(() => sol(`select sol_verify_request($1,'')`, [R1.id])))?.includes('proof_note_required'), 'verification needs a note on the proof seen');
+await sol(`select sol_verify_request($1,'Akt desè Leta Sivil #4521, wè pa Prezidan')`, [R1.id]);
+ok((await err(() => sol(`select sol_vote($1,$2,true)`, [R1.id, M.m.id])))?.includes('not_committee'), 'a simple member does not vote');
+const v1 = (await sol(`select * from sol_vote($1,$2,true)`, [R1.id, M.p.id]))[0];
+ok(v1.status === 'verified', '1 approval of 2 required: still waiting');
+ok((await err(() => sol(`select sol_vote($1,$2,true)`, [R1.id, M.p.id]))) != null, 'a committee member votes only once');
+const v2 = (await sol(`select * from sol_vote($1,$2,true)`, [R1.id, M.t.id]))[0];
+ok(v2.status === 'approved' && Number(v2.amount_approved_cents) === 150000, '2 approvals: request approved');
+const pay1 = (await sol(`select * from sol_pay_request($1)`, [R1.id]))[0];
+ok(pay1.type === 'sol_aid' && Number(pay1.effect_cents) === -150000 && Number(pay1.balance_after_cents) === 50000, `payout receipt, fund balance 2000 - 1500 = ${Number(pay1.balance_after_cents) / 100} HTG`);
+ok((await err(() => sol(`select sol_pay_request($1)`, [R1.id])))?.includes('wrong_status'), 'help is paid only once');
+ok((await err(() => rt({ p_type: 'reversal', p_client_id: C3, p_reverses_id: pay1.id })))?.includes('aid_cannot_be_reversed'), 'a payout of help is never reversed');
+ok((await err(() => rt({ p_type: 'reversal', p_client_id: C3, p_reverses_id: k1.id }))) == null, 'a mistaken contribution can be reversed while the fund holds the money');
+const fb = (await q(`select coalesce(sum(effect_cents),0)::bigint b, count(*) filter (where fund_id is null and reverses_id = $2) lost from transactions where fund_id = $1 or reverses_id = $2`, [F1, k1.id]))[0];
+ok(Number(fb.b) === 0 && Number(fb.lost) === 0, `the reversal stays inside the fund (balance ${Number(fb.b) / 100} HTG)`);
+const R2 = (await sol(`select * from sol_submit_request($1,'maladi',haiti_today(),'Lopital',50000)`, [M.m.id]))[0];
+await sol(`select sol_verify_request($1,'Papye lopital OFATMA')`, [R2.id]);
+await sol(`select sol_vote($1,$2,true)`, [R2.id, M.p.id]); await sol(`select sol_vote($1,$2,true)`, [R2.id, M.s.id]);
+ok((await err(() => sol(`select sol_pay_request($1)`, [R2.id])))?.includes('insufficient_balance'), 'no payout when the fund does not hold the money');
+await sol(`select sol_contribute($1,$2)`, [F1, M.p.id]);
+ok(!(await err(() => sol(`select sol_pay_request($1)`, [R2.id]))), 'payout works once the fund holds enough');
+const R3 = (await sol(`select * from sol_submit_request($1,'deces',haiti_today(),'Lanmò papa l',20000)`, [M.t.id]))[0];
+await sol(`select sol_verify_request($1,'Temwayaj vwazen')`, [R3.id]);
+ok((await err(() => sol(`select sol_vote($1,$2,true)`, [R3.id, M.t.id])))?.includes('conflict_of_interest'), 'the person helped never votes on their own request');
+const r3 = (await sol(`select * from sol_vote($1,$2,false,'Pa ase prèv')`, [R3.id, M.p.id]))[0];
+ok(r3.status === 'rejected' && r3.decision_note === 'Pa ase prèv', 'rejected as soon as 2 approvals became impossible (2 voters, 1 refused)');
+// committee too small for the rule
+await sol(`insert into sol_funds (id, workspace_id, name, currency, contribution_cents, frequency, start_date, approvals_required, waiting_days) values ($1,$2,'Kès 2','HTG',10000,'weekly',haiti_today(),1,90)`, [F2, w1.id]);
+const m2 = (await sol(`insert into sol_members (workspace_id, fund_id, client_id, role, joined_on) values ($1,$2,$3,'president',haiti_today()) returning *`, [w1.id, F2, C1]))[0];
+ok((await err(() => sol(`select sol_submit_request($1,'deces',haiti_today(),'Lanmò',1000)`, [m2.id])))?.includes('waiting_period'), 'a new member waits the waiting period (karans) before asking for help');
+// isolation between businesses
+ok((await as(U2, () => q(`select count(*)::int n from sol_funds`)))[0].n === 0, 'another business sees none of these funds');
+ok((await err(() => as(U2, () => q(`select sol_verify_request($1,'hack')`, [R2.id]))))?.match(/not_found|module_off/), 'another business cannot touch these requests');
+ok((await err(() => as(U2, () => q(`insert into sol_votes (workspace_id, request_id, member_id, approve, created_by) values ($1,$2,$3,true,auth.uid())`, [w1.id, R3.id, M.p.id])))) != null, 'votes cannot be inserted directly');
+ok((await err(() => as(U5, () => q(`select sol_contribute($1,$2)`, [F1, M.p.id]))))?.match(/module_off|workspace_readonly|no_workspace/), 'a business without the module cannot use it');
+// closed fund
+await sol(`update sol_funds set end_date = haiti_today() - 1 where id = $1`, [F1]);
+ok((await err(() => sol(`select sol_contribute($1,$2)`, [F1, M.p.id])))?.includes('account_closed'), 'no contribution into a closed fund');
+ok((await err(() => sol(`update sol_funds set end_date = null where id = $1`, [F1])))?.includes('account_closed'), 'a closed fund cannot be reopened');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

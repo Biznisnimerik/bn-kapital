@@ -9,6 +9,7 @@ import { ui } from '../lib/state/ui.svelte';
 import { BnkDB } from '../lib/data/db';
 import { haitiToday, addPeriod } from '../lib/domain/dates';
 import { addClient, addHands, addMember, createGroup, createSession, recordContribution, recordDeposit, recordPayout, recordWithdrawal, type Ctx } from '../lib/data/repo';
+import { addSolMember, contribute, createFund } from '../lib/data/solidarity';
 
 const DAY = 864e5;
 
@@ -74,6 +75,29 @@ export async function startDemo(): Promise<void> {
   for (const h of await db.hands.where('group_id').equals(g2.id).sortBy('position')) { at(24, 14); await recordContribution(ctx, g2.id, h.id); }
   at(23, 10); await recordPayout(ctx, g2.id);
 
+  // Kès Solidarite: 500 HTG / month, 8 members, a committee of 3, one help paid (death), one waiting for the committee
+  at(33, 9);
+  const fund = await createFund(ctx, { name: 'Kès Solidarite Lakou a', currency: 'HTG', contribution_cents: 50000, frequency: 'monthly', frequency_days: null, start_date: ago(33), end_date: null,
+    waiting_days: 0, approvals_required: 2, max_aid_cents: 500000, events: ['deces', 'maladi', 'aksidan', 'dife', 'katastwof'], rules: 'Kotizasyon chak premye semèn nan mwa a.\nAsistans lanmò: jiska 5 000 HTG.' });
+  const roles = ['president', 'treasurer', 'secretary'] as const;
+  const fm = [];
+  for (const [i, p] of people.slice(0, 8).entries()) fm.push(await addSolMember(ctx, fund.id, p.id, roles[i] ?? 'member'));
+  for (const [i, m] of fm.entries()) { at(32, 9 + i); await contribute(ctx, fund.id, m.id); }
+  for (const [i, m] of fm.slice(0, 6).entries()) { at(2, 9 + i); await contribute(ctx, fund.id, m.id); }
+  const iso = (d: number) => new Date(real - d * DAY).toISOString();
+  at(10, 15);
+  await db.transactions.put({ id: 'demo-aid1', workspace_id: 'demo', client_id: fm[5].client_id, type: 'sol_aid', currency: 'HTG', amount_cents: 300000, effect_cents: -300000, fee_cents: 0, session_id: null, group_id: null, hand_id: null, cycle: null,
+    reverses_id: null, fund_id: fund.id, sol_request_id: 'demo-r1', note: null, occurred_at: new Date(clock).toISOString(), created_at: new Date(clock).toISOString(), client_ref: 'demo-aid1', receipt_no: 'x', verify_code: null, balance_after_cents: 100000, progress_done: null, progress_total: null, sync: 'synced' });
+  const r1 = { id: 'demo-r1', workspace_id: 'demo', fund_id: fund.id, member_id: fm[5].id, client_id: fm[5].client_id, event: 'deces' as const, event_date: ago(12), description: 'Lanmò manman l nan Jakmèl', amount_requested_cents: 300000,
+    proof_note: 'Akt desè', status: 'paid' as const, verified_at: iso(11), verify_note: 'Akt desè Leta Sivil wè pa Prezidan', amount_approved_cents: 300000, decided_at: iso(10), decision_note: null, paid_tx_id: 'demo-aid1', created_at: iso(11) };
+  const r2 = { ...r1, id: 'demo-r2', member_id: fm[6].id, client_id: fm[6].client_id, event: 'maladi' as const, event_date: ago(3), description: 'Operasyon nan lopital OFATMA', amount_requested_cents: 150000,
+    proof_note: 'Papye lopital', status: 'verified' as const, verify_note: 'Papye lopital + resi famasi wè pa Trezorye', amount_approved_cents: null, decided_at: null, paid_tx_id: null, created_at: iso(2), verified_at: iso(1) };
+  await db.solRequests.bulkPut([r1, r2]);
+  await db.solVotes.bulkPut([
+    { id: 'demo-v1', workspace_id: 'demo', request_id: 'demo-r1', member_id: fm[0].id, approve: true, note: null, created_at: iso(10) },
+    { id: 'demo-v2', workspace_id: 'demo', request_id: 'demo-r1', member_id: fm[1].id, approve: true, note: null, created_at: iso(10) },
+    { id: 'demo-v3', workspace_id: 'demo', request_id: 'demo-r2', member_id: fm[0].id, approve: true, note: null, created_at: iso(1) }]);
+
   clock = real;
   // server-style receipt numbers + verification codes (so every receipt shows its QR code)
   const all = await db.transactions.orderBy('occurred_at').toArray();
@@ -87,8 +111,10 @@ export async function startDemo(): Promise<void> {
   auth.init = async () => {
     auth.db = db;
     auth.session = { user: { id: 'demo' } } as never;
-    auth.workspace = { id: 'demo', owner_id: 'demo', business_name: 'Kay Maryz Sèvis', phone: '+509 3700 1234', address: 'Delmas 33, Pòtoprens', plan: 'plus', trial_ends_at: new Date().toISOString(), plan_expires_at: new Date(Date.now() + 40 * DAY).toISOString(), receipt_seq: 0, created_at: '' };
-    auth.plan = { code: 'plus', name: 'Plus', price_htg: 500, max_tikane_month: 5, max_sabotay_month: 5, offline_enabled: true, participant_links: true };
+    auth.workspace = { id: 'demo', owner_id: 'demo', business_name: 'Kay Maryz Sèvis', phone: '+509 3700 1234', address: 'Delmas 33, Pòtoprens', plan: 'plus',
+      modules: new URLSearchParams(location.search).has('new') ? null : ['tikane', 'sabotay', 'solidarite'],   // &new = module menu of a new business
+      trial_ends_at: new Date().toISOString(), plan_expires_at: new Date(Date.now() + 40 * DAY).toISOString(), receipt_seq: 0, created_at: '' };
+    auth.plan = { code: 'plus', name: 'Plus', price_htg: 600, max_modules: 6, max_tikane_month: 5, max_sabotay_month: 5, offline_enabled: true, participant_links: true };
     lock.attach('demo');
     auth.ready = true;
   };

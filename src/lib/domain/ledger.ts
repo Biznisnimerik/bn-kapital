@@ -25,5 +25,8 @@ export function checkReversal(orig: Transaction | undefined, all: Transaction[])
   if (rev.has(orig.id)) return { ok: false, error: 'already_reversed' };
   if (orig.type === 'contribution' && all.some((t) => t.group_id === orig.group_id && t.type === 'payout' && t.cycle === orig.cycle && !rev.has(t.id))) return { ok: false, error: 'reverse_payout_first' };
   if (orig.type === 'deposit' && orig.session_id && balance(all, orig.session_id, orig.client_id) - orig.effect_cents < 0) return { ok: false, error: 'balance_too_low' };
+  // Kès Solidarite: help paid out is final; a contribution can be reversed only while the fund still holds it
+  if (orig.type === 'sol_aid') return { ok: false, error: 'aid_cannot_be_reversed' };
+  if (orig.type === 'sol_in' && orig.fund_id && all.filter((t) => t.fund_id === orig.fund_id).reduce((a, t) => a + t.effect_cents, 0) - orig.effect_cents < 0) return { ok: false, error: 'balance_too_low' };
   return { ok: true };
 }
