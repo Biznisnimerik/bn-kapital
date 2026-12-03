@@ -4,7 +4,9 @@ import App from './App.svelte';
 
 async function start() {
   // dev-only demo data (/?demo): removed from production builds by Vite (import.meta.env.DEV is false)
-  if (import.meta.env.DEV && new URLSearchParams(location.search).has('demo')) await (await import('./dev/demo')).startDemo();
+  const demo = new URLSearchParams(location.search).get('demo');
+  if (import.meta.env.DEV && demo === 'admin') await (await import('./dev/admin-demo')).startAdminDemo();
+  else if (import.meta.env.DEV && demo !== null) await (await import('./dev/demo')).startDemo();
   const target = document.getElementById('app') as HTMLElement;
   target.innerHTML = '';
   mount(App, { target });

@@ -4,7 +4,7 @@ import { balance, activeDeposits, checkReversal, memberFees } from '../domain/le
 import { checkFee } from '../domain/fees';
 import type { FeeKind } from '../domain/types';
 import { checkDeposit, checkWithdrawal } from '../domain/tikane';
-import { haitiToday } from '../domain/dates';
+import { addPeriod, haitiToday } from '../domain/dates';
 
 export type RepoErrorCode = RuleError | 'invalid_name' | 'duplicate_name' | 'offline_not_in_plan' | 'not_found' | 'already_member' | 'invalid_input';
 export class RepoError extends Error { constructor(public code: RepoErrorCode) { super(code); } }
@@ -201,7 +201,22 @@ export async function recordPayout(c: Ctx, groupId: string): Promise<Transaction
 export interface InfoEdit { name: string; rules: string; end_date: string | null; withdrawal_date?: string | null }
 function checkEdit(e: InfoEdit, start: string): void {
   if (e.name.trim().length < 2 || e.name.trim().length > 60 || e.rules.length > 2000) throw new RepoError('invalid_input');
-  if (e.end_date && e.end_date < start) throw new RepoError('invalid_input');
+  // the day before the start is allowed: that is how a Ti Kanè / Sabotay opened today gets closed today
+  if (e.end_date && e.end_date < addPeriod(start, -1, 'daily')) throw new RepoError('invalid_input');
+}
+/** Closing = end date set to yesterday (Haiti): from today no deposit / contribution / new member is accepted,
+ *  on the phone and on the server (same end_date rule). Withdrawals and pot payouts stay possible. Reopen by clearing the end date. */
+export const closingDate = (c: Ctx): string => addPeriod(haitiToday(nowMs(c)), -1, 'daily');
+export const isClosed = (x: { end_date: string | null }, today: string): boolean => !!x.end_date && today > x.end_date;
+export async function closeSession(c: Ctx, id: string): Promise<TikaneSession> {
+  const cur = await c.db.sessions.get(id); if (!cur) throw new RepoError('not_found');
+  const end = closingDate(c);
+  return updateSessionInfo(c, id, { name: cur.name, rules: cur.rules, end_date: end < cur.start_date ? addPeriod(cur.start_date, -1, 'daily') : end, withdrawal_date: cur.withdrawal_date });
+}
+export async function closeGroup(c: Ctx, id: string): Promise<SabotayGroup> {
+  const cur = await c.db.groups.get(id); if (!cur) throw new RepoError('not_found');
+  const end = closingDate(c);
+  return updateGroupInfo(c, id, { name: cur.name, rules: cur.rules, end_date: end < cur.start_date ? addPeriod(cur.start_date, -1, 'daily') : end });
 }
 export async function updateSessionInfo(c: Ctx, id: string, e: InfoEdit): Promise<TikaneSession> {
   guard(c);

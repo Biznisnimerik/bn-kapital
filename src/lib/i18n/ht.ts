@@ -1,5 +1,5 @@
 export const ht = {
-  app_name: 'Biznis Nimerik Kapital', hero_title: 'Lajan ou, pi klè.', hero_lead: 'Jere Ti Kanè ak Sabotay ou ak rekò ki ranje, kalkil egzat ak resi pwofesyonèl.',
+  app_name: 'Biznis Nimerik Kapital', hero_title: 'Chak goud konte. Chak resi pwouve.', hero_lead: 'Ti Kanè ak Sabotay ou jere ak sekirite ak transparans: chak tranzaksyon anrejistre, chak resi ka verifye. Manm ou yo ap fè w konfyans san okenn dout.',
   email: 'Imèl', password: 'Modpas', signin: 'Konekte', signup: 'Kreye kont', business_name: 'Non biznis ou', create_account: 'Kreye kont mwen', have_account: 'Ou gen yon kont deja?', no_account: 'Ou poko gen kont?',
   signout: 'Dekonekte', loading: 'Ap chaje…', save: 'Sove', cancel: 'Anile', confirm: 'Konfime', back: 'Retounen', add: 'Ajoute', close: 'Fèmen', none: 'Anyen',
   onb_title: 'Kijan biznis ou rele?', onb_help: 'Non sa a ap parèt sou tout resi yo.',
@@ -292,6 +292,17 @@ export const ht = {
   ad_admin_email: 'Imèl yon kont ki egziste deja',
   ad_admin_help: 'Moun nan dwe kreye kont li anvan. Dènye admin nan pa ka retire.',
   e_last_admin: 'Ou pa ka retire dènye admin nan.',
-  biz_address_ph: 'Egz.: 25, Ri Lamartinière, Bwa Vèna, Pòtoprens'
+  biz_address_ph: 'Egz.: 25, Ri Lamartinière, Bwa Vèna, Pòtoprens',
+  close_tk: 'Fèmen Ti Kanè a', close_sb: 'Fèmen Sabotay la', close_again: 'Peze ankò pou konfime', closed: 'Fèmen',
+  close_help: 'Peze 2 fwa pou fèmen. Pa gen okenn depo/kotizasyon ki ka antre apre sa. Retrè ak peman pot yo rete posib. Ou ka relouvri l nan « Modifye » (efase dat fen an).',
+  closed_banner: 'Li fèmen depi {d}. Pa gen nouvo depo.', closed_ok: 'Li fèmen.',
+  ab_tagline: 'Jesyon Ti Kanè ak Sabotay pou biznis ann Ayiti.', ab_version: 'Vèsyon',
+  ab_what: 'Sa app la fè', ab_what_1: 'Ti Kanè: depo fiks oswa ogmantasyon, retrè, balans chak manm.', ab_what_2: 'Sabotay: lòd men yo, kotizasyon chak wonn, peman pot la.', ab_what_3: 'Resi ak kòd QR, rapò PDF/Excel, estatistik, kalandriye.',
+  ab_safe: 'Sekirite', ab_safe_1: 'Chak tranzaksyon gen yon resi ki ka verifye. Anyen pa efase: se ranvèse yo ranvèse.', ab_safe_2: 'Kòd PIN oswa anprent pou aksyon sansib. Done yo sove sou sèvè a ak sou telefòn ou (mache san entènèt ak plan peye yo).',
+  ab_plans: 'Plan yo', ab_plans_1: 'Free: 15 jou esè gratis. Basic: paj kliyan + estatistik. Plus: paj kliyan premium.',
+  ab_contact: 'Kontak & sipò', ab_rights: 'Tout dwa rezève.',
+  adm_business_mode: 'Ou nan app biznis ou kòm admin.', adm_back_panel: 'Retounen nan panèl kontwòl la',
+  e_signups_closed: 'Nouvo enskripsyon fèmen pou kounye a. Kontakte Biznis Nimerik.', e_upload_failed: 'Foto a pa rive monte. Tcheke entènèt ou epi eseye ankò.',
+  bl_copy: 'Kopye', bl_copied: 'Nimewo a kopye', bl_contact: 'Kontakte sipò', bl_pick_method: 'Chwazi yon metòd peman.'
 } as const;
 export type Key = keyof typeof ht;

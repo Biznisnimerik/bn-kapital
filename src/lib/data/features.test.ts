@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { BnkDB } from './db';
 import { pull, OVERLAP_MS } from './sync';
-import { addClient, addHands, addMember, createGroup, createSession, recordContribution, recordDeposit, recordPayout, recordWithdrawal, reverseTransaction, updateSessionInfo, RepoError, type Ctx } from './repo';
+import { addClient, addHands, addMember, createGroup, createSession, recordContribution, recordDeposit, recordPayout, recordWithdrawal, reverseTransaction, updateSessionInfo, closeSession, closeGroup, isClosed, RepoError, type Ctx } from './repo';
 import { lock } from '../state/lock.svelte';
 
 let n = 0; let db: BnkDB; let ctx: Ctx;
@@ -12,6 +12,25 @@ beforeEach(() => {
   ctx = { db, workspaceId: 'w', userId: 'u', writable: () => true, isOnline: () => true, offlineAllowed: true, kick: vi.fn(), now: () => Date.UTC(2026, 10, 10, 15) };
 });
 const base = { kind: 'fixed' as const, base_cents: 10000, currency: 'HTG' as const, deposits_target: 4, frequency: 'daily' as const, frequency_days: null, start_date: '2026-11-01', end_date: null, withdrawal_policy: 'any' as const, withdrawal_date: null, rules: '' };
+
+describe('closing a Ti Kane / Sabotay', () => {
+  it('blocks new deposits and members but keeps withdrawals; works on the start day too', async () => {
+    const rose = await addClient(ctx, { name: 'Rose Pierre' }), jean = await addClient(ctx, { name: 'Jean Baptiste' });
+    const s = await createSession(ctx, { ...base, name: 'Kanè' });
+    await addMember(ctx, s.id, rose.id); await recordDeposit(ctx, s.id, rose.id);
+    const c = await closeSession(ctx, s.id);
+    expect(c.end_date).toBe('2026-11-09');
+    expect(isClosed(c, '2026-11-10')).toBe(true);
+    expect(await code(recordDeposit(ctx, s.id, rose.id))).toBe('session_ended');
+    expect(await code(addMember(ctx, s.id, jean.id))).toBe('session_ended');
+    expect((await recordWithdrawal(ctx, s.id, rose.id, 10000)).balance_after_cents).toBe(0);
+    // opened today, closed today: end date = the day before the start
+    const t = await createSession(ctx, { ...base, name: 'Kanè 2', start_date: '2026-11-10' });
+    expect((await closeSession(ctx, t.id)).end_date).toBe('2026-11-09');
+    const g = await createGroup(ctx, { name: 'Sòl', amount_cents: 10000, currency: 'HTG', frequency: 'weekly', frequency_days: null, start_date: '2026-11-12', end_date: null, rules: '' });
+    expect((await closeGroup(ctx, g.id)).end_date).toBe('2026-11-11');
+  });
+});
 
 describe('repo with organizer fees', () => {
   it('Ti Kane "first deposit" fee: balance gets the net, withdrawals limited to the net, receipt shows the fee', async () => {

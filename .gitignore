@@ -6,3 +6,6 @@ release/
 .impeccable/
 android/keystore.properties
 android/*.jks
+
+.vercel
+.env*

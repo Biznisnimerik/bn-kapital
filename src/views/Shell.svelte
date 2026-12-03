@@ -4,6 +4,7 @@
   import { router } from '../lib/router.svelte';
   import { t, ui } from '../lib/state/ui.svelte';
   import { isWritable, trialDaysLeft } from '../lib/domain/plans';
+  import { appSettings } from '../lib/state/settings.svelte';
   import LangSwitch from '../lib/ui/LangSwitch.svelte';
   import Toast from '../lib/ui/Toast.svelte';
   import Receipt from '../lib/ui/Receipt.svelte';
@@ -17,7 +18,7 @@
     { href: '/calendar', key: 'nav_calendar', icon: 'M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18M8 3v4M16 3v4' },
     { href: '/settings', key: 'nav_settings', icon: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z' }
   ];
-  const extra: Record<string, { key: Key; under: string }> = { reports: { key: 'nav_reports', under: '/' }, billing: { key: 'nav_billing', under: '/settings' }, admin: { key: 'nav_admin', under: '/settings' } };
+  const extra: Record<string, { key: Key; under: string }> = { reports: { key: 'nav_reports', under: '/' }, billing: { key: 'nav_billing', under: '/settings' } };
   const sub = $derived(extra[router.segs[0] ?? '']);
   const idx = $derived(Math.max(0, items.findIndex((i) => (sub ? i.href === sub.under : i.href === '/' ? router.path === '/' : router.path.startsWith(i.href)))));
   const title = $derived(sub ? t(sub.key) : t(items[idx].key));
@@ -34,6 +35,9 @@
       <div class="brand"><img src="/logo.png" alt="" width="34" height="34" />{ws?.business_name}</div>
       <div class="tools"><button class="btn sm" type="button" onclick={cycleTheme} aria-label={t('theme')}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button><LangSwitch /></div>
     </header>
+    {#if auth.isAdmin}<div class="banner" role="status">{t('adm_business_mode')} <button type="button" class="link" style="padding:0;min-height:0" onclick={() => { auth.businessMode = false; location.hash = '#/admin'; }}>{t('adm_back_panel')}</button></div>{/if}
+    {#if appSettings.value.announcement}<div class="banner" class:warn={appSettings.value.announcement_level === 'warn'} role="status" style="white-space:pre-wrap">{appSettings.value.announcement}</div>{/if}
+    {#if ws?.admin_message}<div class="banner warn" role="status" style="white-space:pre-wrap"><b>Biznis Nimerik:</b> {ws.admin_message}</div>{/if}
     {#if ws?.suspended}<div class="banner warn" role="status">{t('ws_suspended')}</div>
     {:else if !writable}<div class="banner warn" role="status">{t('readonly_banner')} <a href="#/billing">{t('bl_choose')}</a></div>
     {:else if ws && ws.plan === 'free'}<div class="banner">{t('trial_left', { n: trialDaysLeft(ws) })}</div>{/if}

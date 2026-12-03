@@ -4,7 +4,7 @@
   import { live } from '../lib/data/live.svelte';
   import { t, errText, locale } from '../lib/state/ui.svelte';
   import { ctx } from '../lib/state/ctx';
-  import { createGroup } from '../lib/data/repo';
+  import { createGroup, isClosed } from '../lib/data/repo';
   import { parseAmountToCents, formatMoney } from '../lib/domain/money';
   import { haitiToday, haitiMonth, isValidDate } from '../lib/domain/dates';
   import { currentCycle, pot } from '../lib/domain/sabotay';
@@ -50,7 +50,7 @@
       {@const mine = hands.value.filter((h) => h.group_id === g.id)}
       {@const c = currentCycle(hands.value, txs.value, g.id)}
       <button class="card tile" onclick={() => router.go(`/sabotay/${g.id}`)}>
-        <b>{g.name}</b><span class="badge">{freqLabel(g.frequency, g.frequency_days)}</span>
+        <b>{g.name}</b>{#if isClosed(g, haitiToday())}<span class="badge off">{t('closed')}</span>{/if}<span class="badge">{freqLabel(g.frequency, g.frequency_days)}</span>
         <small>{formatMoney(g.amount_cents, g.currency, locale())} × {mine.length} {t('sb_hands').toLowerCase()} = {formatMoney(pot(g, mine.length), g.currency, locale())}{#if g.fee_kind && g.fee_kind !== 'none'}&nbsp;·&nbsp;{t('fee_short')}: {feeText(g, g.currency, 'sb')}{/if}{#if mine.length}&nbsp;·&nbsp;{t('sb_round')} {c ?? mine.length}/{mine.length}{/if}</small>
         <div class="pbar"><i style="width:{mine.length ? Math.round(((c ? c - 1 : mine.length) / mine.length) * 100) : 0}%"></i></div>
       </button>

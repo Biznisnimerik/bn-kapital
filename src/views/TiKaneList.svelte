@@ -4,7 +4,7 @@
   import { live } from '../lib/data/live.svelte';
   import { t, ui, errText, locale } from '../lib/state/ui.svelte';
   import { ctx } from '../lib/state/ctx';
-  import { createSession } from '../lib/data/repo';
+  import { createSession, isClosed } from '../lib/data/repo';
   import { parseAmountToCents, formatMoney } from '../lib/domain/money';
   import { haitiToday, haitiMonth, isValidDate } from '../lib/domain/dates';
   import { router } from '../lib/router.svelte';
@@ -49,7 +49,7 @@
   <div class="grid" style="margin-top:10px">
     {#each sessions.value as s (s.id)}
       <button class="card tile" onclick={() => router.go(`/tikane/${s.id}`)}>
-        <b>{s.name}</b><span class="badge">{s.kind === 'fixed' ? t('tk_fixed') : t('tk_increasing')}</span>
+        <b>{s.name}</b>{#if isClosed(s, haitiToday())}<span class="badge off">{t('closed')}</span>{/if}<span class="badge">{s.kind === 'fixed' ? t('tk_fixed') : t('tk_increasing')}</span>
         <small>{formatMoney(s.base_cents, s.currency, locale())} · {t('fee_short')}: {feeText(s, s.currency, 'tk')} · {members.value.filter((m) => m.session_id === s.id).length} {t('tk_members').toLowerCase()} · {formatMoney(total(s.id), s.currency, locale())}</small>
       </button>
     {/each}

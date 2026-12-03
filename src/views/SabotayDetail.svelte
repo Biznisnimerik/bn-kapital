@@ -5,7 +5,8 @@
   import { live } from '../lib/data/live.svelte';
   import { t, ui, errText, locale } from '../lib/state/ui.svelte';
   import { ctx } from '../lib/state/ctx';
-  import { addHands, moveHand, recordContribution, recordPayout, reverseTransaction } from '../lib/data/repo';
+  import { addHands, closeGroup, isClosed, moveHand, recordContribution, recordPayout, reverseTransaction } from '../lib/data/repo';
+  import CloseButton from '../lib/ui/CloseButton.svelte';
   import { reversedIds } from '../lib/domain/ledger';
   import { contributedHands, currentCycle, dueDate, paidCycles, pot } from '../lib/domain/sabotay';
   import { formatMoney } from '../lib/domain/money';
@@ -68,6 +69,7 @@
     ask = { title: t('tk_undo'), body: `${name(tx.client_id)} · ${t(`tx_${tx.type}` as Key)} · ${money(Math.abs(tx.effect_cents))}`, run: async () => { await guarded(() => reverseTransaction(ctx(), tx.id), true); } };
   }
   async function move(h: SabotayHand, dir: -1 | 1) { try { await moveHand(ctx(), id, h.id, dir); } catch (x) { ui.say(errText(x)); } }
+  async function closeIt() { if (await guarded(async () => { await closeGroup(ctx(), id); }, true)) ui.say(t('closed_ok')); }
   async function confirmAsk() { const a = ask; ask = null; if (a) await a.run(); }
   async function submitAdd(e: SubmitEvent) {
     e.preventDefault();
@@ -81,11 +83,11 @@
 {:else}
   <div style="display:flex;justify-content:space-between;align-items:center"><button class="link" onclick={() => router.go('/sabotay')}>‹ {t('back')}</button><button class="btn sm" onclick={() => (editOpen = true)}><Icon name="edit" size={16} /> {t('edit')}</button></div>
   <section class="hero-card" style="margin-top:6px">
-    <b>{g.name}<span class="badge">{freqLabel(g.frequency, g.frequency_days)}</span></b>
+    <b>{g.name}{#if isClosed(g, today)}<span class="badge off">{t('closed')}</span>{/if}<span class="badge">{freqLabel(g.frequency, g.frequency_days)}</span></b>
     <div class="lbl">{t('sb_pot')}</div><div class="big"><CountUp value={pot(g, n)} currency={g.currency} /></div>
     <div class="lbl" style="margin:8px 0 0">{t('sb_organizer')}: {auth.workspace?.business_name} · {money(g.amount_cents)} / {t('sb_hand').toLowerCase()} · {n} {t('sb_hands').toLowerCase()} · {t('fee_short')}: {feeText(g, g.currency, 'sb')}{#if fees}&nbsp;·&nbsp;{t('fee_earned')}: {money(fees)}{/if}{#if g.end_date}&nbsp;·&nbsp;{t('tk_end').split(' (')[0]}: {formatDate(g.end_date)}{/if}</div>
   </section>
-  {#if g.end_date && today > g.end_date}<div class="banner warn" style="margin-top:12px">{t('tk_ended')}</div>{/if}
+  {#if g.end_date && today > g.end_date}<div class="banner warn" style="margin-top:12px">{t('closed_banner', { d: formatDate(g.end_date) })}</div>{/if}
   {#if g.rules}<div class="card" style="padding:14px;margin-top:12px"><b>{t('tk_rules').split(' (')[0]}</b><RulesView text={g.rules} /></div>{/if}
 
   {#if n && cycle && receiver}
@@ -133,6 +135,7 @@
       {/each}
     </div>
   {:else}<div class="empty">{t('no_tx')}</div>{/if}
+  {#if !isClosed(g, today)}<CloseButton label={t('close_sb')} disabled={busy} onconfirm={closeIt} />{/if}
 {/if}
 
 {#if g}<EditInfo open={editOpen} kind="sb" item={g} onclose={() => (editOpen = false)} />{/if}

@@ -5,7 +5,8 @@
   import { live } from '../lib/data/live.svelte';
   import { t, ui, errText, locale } from '../lib/state/ui.svelte';
   import { ctx } from '../lib/state/ctx';
-  import { addMember, recordDeposit, recordWithdrawal, reverseTransaction } from '../lib/data/repo';
+  import { addMember, closeSession, isClosed, recordDeposit, recordWithdrawal, reverseTransaction } from '../lib/data/repo';
+  import CloseButton from '../lib/ui/CloseButton.svelte';
   import { activeDeposits, balance, reversedIds } from '../lib/domain/ledger';
   import { expectedDeposit, isLate, nextDueDate } from '../lib/domain/tikane';
   import { formatMoney, parseAmountToCents } from '../lib/domain/money';
@@ -56,6 +57,7 @@
   function undo(tx: Transaction) {
     ask = { title: t('tk_undo'), body: `${name(tx.client_id)} · ${t(`tx_${tx.type}` as Key)} · ${formatMoney(Math.abs(tx.effect_cents), tx.currency, locale())}`, run: async () => { await guarded(() => reverseTransaction(ctx(), tx.id), true); } };
   }
+  async function closeIt() { if (await guarded(async () => { await closeSession(ctx(), id); }, true)) ui.say(t('closed_ok')); }
   async function confirmAsk() { const a = ask; ask = null; if (a) await a.run(); }
   async function submitAdd(e: SubmitEvent) { e.preventDefault(); if (!pick) return; if (await guarded(() => addMember(ctx(), id, pick))) { addOpen = false; pick = ''; } }
   async function submitWd(e: SubmitEvent) {
@@ -70,11 +72,11 @@
 {:else}
   <div style="display:flex;justify-content:space-between;align-items:center"><button class="link" onclick={() => router.go('/tikane')}>‹ {t('back')}</button><button class="btn sm" onclick={() => (editOpen = true)}><Icon name="edit" size={16} /> {t('edit')}</button></div>
   <section class="hero-card" style="margin-top:6px">
-    <b>{s.name}<span class="badge">{s.kind === 'fixed' ? t('tk_fixed') : t('tk_increasing')}</span></b>
+    <b>{s.name}{#if isClosed(s, today)}<span class="badge off">{t('closed')}</span>{/if}<span class="badge">{s.kind === 'fixed' ? t('tk_fixed') : t('tk_increasing')}</span></b>
     <div class="lbl">{t('tk_total')}</div><div class="big"><CountUp value={total} currency={s.currency} /></div>
     <div class="lbl" style="margin:8px 0 0">{s.kind === 'fixed' ? t('tk_fixed_d') : t('tk_inc_d')} · {s.deposits_target} {t('deposits').toLowerCase()} · {t('fee_short')}: {feeText(s, s.currency, 'tk')}{#if fees}&nbsp;·&nbsp;{t('fee_earned')}: {formatMoney(fees, s.currency, locale())}{/if}{#if s.end_date}&nbsp;·&nbsp;{t('tk_end').split(' (')[0]}: {formatDate(s.end_date)}{/if}</div>
   </section>
-  {#if s.end_date && today > s.end_date}<div class="banner warn" style="margin-top:12px">{t('tk_ended')}</div>{/if}
+  {#if s.end_date && today > s.end_date}<div class="banner warn" style="margin-top:12px">{t('closed_banner', { d: formatDate(s.end_date) })}</div>{/if}
   {#if s.rules}<div class="card" style="padding:14px;margin-top:12px"><b>{t('tk_rules').split(' (')[0]}</b><RulesView text={s.rules} /></div>{/if}
 
   <div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px"><h2 style="margin:0">{t('tk_members')} ({rows.length})</h2><button class="btn primary sm" onclick={() => { err = ''; addOpen = true; }}>+ {t('tk_add_member')}</button></div>
@@ -104,6 +106,7 @@
       {/each}
     </div>
   {:else}<div class="empty">{t('no_tx')}</div>{/if}
+  {#if !isClosed(s, today)}<CloseButton label={t('close_tk')} disabled={busy} onconfirm={closeIt} />{/if}
 {/if}
 
 {#if s}<EditInfo open={editOpen} kind="tk" item={s} onclose={() => (editOpen = false)} />{/if}

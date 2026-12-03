@@ -1,6 +1,6 @@
 import type { Key } from './ht';
 export const fr: Record<Key, string> = {
-  app_name: 'Biznis Nimerik Kapital', hero_title: 'Votre argent, plus clair.', hero_lead: 'Gérez vos Ti Kanè et Sabotay avec des registres ordonnés, des calculs exacts et des reçus professionnels.',
+  app_name: 'Biznis Nimerik Kapital', hero_title: 'Chaque gourde comptée. Chaque reçu prouvé.', hero_lead: 'Vos Ti Kanè et Sabotay gérés en toute sécurité et transparence : chaque transaction enregistrée, chaque reçu vérifiable. Vos membres vous font confiance, sans aucun doute.',
   email: 'E-mail', password: 'Mot de passe', signin: 'Connexion', signup: 'Créer un compte', business_name: 'Nom de votre entreprise', create_account: 'Créer mon compte', have_account: 'Vous avez déjà un compte ?', no_account: 'Pas encore de compte ?',
   signout: 'Se déconnecter', loading: 'Chargement…', save: 'Enregistrer', cancel: 'Annuler', confirm: 'Confirmer', back: 'Retour', add: 'Ajouter', close: 'Fermer', none: 'Aucun',
   onb_title: 'Comment s’appelle votre entreprise ?', onb_help: 'Ce nom apparaîtra sur tous les reçus.',
@@ -293,5 +293,16 @@ export const fr: Record<Key, string> = {
   ad_admin_email: 'E-mail d’un compte existant',
   ad_admin_help: 'La personne doit d’abord créer son compte. Le dernier admin ne peut pas être retiré.',
   e_last_admin: 'Impossible de retirer le dernier admin.',
-  biz_address_ph: 'Ex. : 25, rue Lamartinière, Bois-Verna, Port-au-Prince'
+  biz_address_ph: 'Ex. : 25, rue Lamartinière, Bois-Verna, Port-au-Prince',
+  close_tk: 'Clôturer le Ti Kanè', close_sb: 'Clôturer le Sabotay', close_again: 'Appuyez encore pour confirmer', closed: 'Clôturé',
+  close_help: 'Appuyez 2 fois pour clôturer. Plus aucun dépôt/cotisation ne sera accepté. Les retraits et paiements du pot restent possibles. Vous pouvez rouvrir via « Modifier » (effacez la date de fin).',
+  closed_banner: 'Clôturé depuis le {d}. Plus de nouveaux dépôts.', closed_ok: 'Clôturé.',
+  ab_tagline: 'Gestion des Ti Kanè et Sabotay pour les entreprises en Haïti.', ab_version: 'Version',
+  ab_what: 'Ce que fait l’application', ab_what_1: 'Ti Kanè : dépôts fixes ou progressifs, retraits, solde de chaque membre.', ab_what_2: 'Sabotay : ordre des mains, cotisations par tour, paiement du pot.', ab_what_3: 'Reçus avec code QR, rapports PDF/Excel, statistiques, calendrier.',
+  ab_safe: 'Sécurité', ab_safe_1: 'Chaque transaction a un reçu vérifiable. Rien n’est effacé : on contre-passe.', ab_safe_2: 'Code PIN ou empreinte pour les actions sensibles. Données sauvegardées sur le serveur et sur votre téléphone (hors ligne avec les forfaits payants).',
+  ab_plans: 'Forfaits', ab_plans_1: 'Free : 15 jours d’essai gratuit. Basic : page client + statistiques. Plus : page client premium.',
+  ab_contact: 'Contact & support', ab_rights: 'Tous droits réservés.',
+  adm_business_mode: 'Vous êtes dans votre app entreprise en tant qu’admin.', adm_back_panel: 'Retour au panneau de contrôle',
+  e_signups_closed: 'Les nouvelles inscriptions sont fermées pour le moment. Contactez Biznis Nimerik.', e_upload_failed: 'La photo n’a pas pu être envoyée. Vérifiez votre connexion et réessayez.',
+  bl_copy: 'Copier', bl_copied: 'Numéro copié', bl_contact: 'Contacter le support', bl_pick_method: 'Choisissez un moyen de paiement.'
 };

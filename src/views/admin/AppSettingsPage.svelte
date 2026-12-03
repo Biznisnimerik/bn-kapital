@@ -1,0 +1,52 @@
+<script lang="ts">
+  import { ui } from '../../lib/state/ui.svelte';
+  import { appSettings } from '../../lib/state/settings.svelte';
+  import { a } from './i18n';
+  import { rpc, errMsg, dateTime } from './lib.svelte';
+
+  let f = $state({ ...appSettings.value }), busy = $state(false), err = $state('');
+  void appSettings.load().then(() => (f = { ...appSettings.value }));
+  async function save(e: SubmitEvent) {
+    e.preventDefault(); err = '';
+    if (!(f.trial_days >= 1 && f.trial_days <= 90)) { err = a('st_trial') + ': 1–90'; return; }
+    if (f.support_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.support_email.trim())) { err = a('st_email') + ' ?'; return; }
+    busy = true;
+    try {
+      await rpc('admin_update_settings', { p_announcement: f.announcement, p_level: f.announcement_level, p_trial_days: Number(f.trial_days), p_signups_open: f.signups_open,
+        p_support_phone: f.support_phone, p_support_whatsapp: f.support_whatsapp, p_support_email: f.support_email });
+      await appSettings.load(); f = { ...appSettings.value }; ui.say(a('saved'));
+    } catch (x) { err = errMsg(x); } finally { busy = false; }
+  }
+</script>
+
+<form onsubmit={save} novalidate>
+  <div class="cols" style="margin-top:0">
+    <section class="apanel c7">
+      <h2>{a('st_announce')}</h2>
+      <p class="panel-help">{a('st_announce_help')}</p>
+      <label class="fld"><span>{a('st_announce')}</span><textarea bind:value={f.announcement} maxlength="300"></textarea><small>{f.announcement.length}/300</small></label>
+      <div class="fld"><span>{a('st_level')}</span>
+        <div class="seg2" role="group"><button type="button" aria-pressed={f.announcement_level === 'info'} onclick={() => (f.announcement_level = 'info')}>{a('st_info')}</button>
+          <button type="button" aria-pressed={f.announcement_level === 'warn'} onclick={() => (f.announcement_level = 'warn')}>{a('st_warn')}</button></div></div>
+      {#if f.announcement.trim()}<div class="fld"><span>{a('st_preview')}</span><div class="preview-banner" class:warn={f.announcement_level === 'warn'}>{f.announcement}</div></div>{/if}
+    </section>
+    <section class="apanel c5">
+      <h2>{a('st_access')}</h2>
+      <label class="chk"><input type="checkbox" bind:checked={f.signups_open} /><span><b>{a('st_signups')}</b><small>{a('st_signups_help')}</small></span></label>
+      <label class="fld"><span>{a('st_trial')}</span><input type="number" min="1" max="90" bind:value={f.trial_days} /><small>{a('st_trial_help')}</small></label>
+    </section>
+    <section class="apanel c12">
+      <h2>{a('st_support')}</h2>
+      <div class="grid2">
+        <label class="fld"><span>{a('st_phone')}</span><input type="tel" bind:value={f.support_phone} maxlength="30" placeholder="+509 …" /></label>
+        <label class="fld"><span>{a('st_whatsapp')}</span><input type="tel" bind:value={f.support_whatsapp} maxlength="30" placeholder="509…" /></label>
+        <label class="fld"><span>{a('st_email')}</span><input type="email" bind:value={f.support_email} maxlength="120" /></label>
+      </div>
+    </section>
+  </div>
+  <div class="err2" role="alert">{err}</div>
+  <div class="actions" style="justify-content:space-between;align-items:center">
+    <small style="color:var(--a-mute)">{#if appSettings.value.updated_at}{a('st_last', { when: dateTime(appSettings.value.updated_at) })}{/if}</small>
+    <button class="abtn pri" disabled={busy}>{a('st_save')}</button>
+  </div>
+</form>

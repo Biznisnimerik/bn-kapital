@@ -22,7 +22,7 @@ async function as(uid, fn, headers = '{"x-forwarded-for":"1.2.3.4"}') {
 await db.exec(`
   create role anon nologin; create role authenticated nologin;
   create schema auth;
-  create table auth.users (id uuid primary key, email text);
+  create table auth.users (id uuid primary key, email text, last_sign_in_at timestamptz);
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema auth, public to anon, authenticated;
   grant execute on function auth.uid() to anon, authenticated;
@@ -223,6 +223,47 @@ ok((await err(() => as(ADM, () => q("select admin_remove_admin($1)", [ADM]))))?.
 ok((await err(() => as(U1, () => q("select admin_add_admin('x@y.z')"))))?.includes('forbidden'), 'a business owner cannot make themselves admin');
 const wsl = await as(ADM, () => q("select * from admin_workspaces('')"));
 ok(wsl.length >= 3 && 'owner_email' in wsl[0] && 'suspended' in wsl[0], 'admin sees every business with owner contact');
+
+console.log('\n== 15. admin control panel: statistics, settings, plans, journal');
+const st = (await as(ADM, () => q('select admin_stats() j')))[0].j;
+ok(st.businesses >= 3 && st.months.length === 12 && st.days.length === 30, `stats: ${st.businesses} businesses, 12 months + 30 days series`);
+ok(st.transactions > 0 && Number(st.volume.HTG) > 0 && st.active_methods === 1, `stats: ${st.transactions} transactions, volume HTG ${st.volume.HTG}, ${st.active_methods} payment method`);
+ok((await err(() => as(U1, () => q('select admin_stats()'))))?.includes('forbidden'), 'a business owner cannot read platform statistics');
+const page = await as(ADM, () => q(`select * from admin_workspaces('', 'all', 'tx', 2, 0)`));
+ok(page.length === 2 && Number(page[0].total_count) >= 3 && Number(page[0].transactions) >= Number(page[1].transactions), 'businesses list: paging + total + sort by activity');
+const paid = await as(ADM, () => q(`select * from admin_workspaces('', 'paid', 'new', 50, 0)`));
+ok(paid.every((x) => x.plan !== 'free'), `status filter "paid" returns only paid plans (${paid.length})`);
+const det = (await as(ADM, () => q('select admin_workspace_detail($1) j', [w1.id])))[0].j;
+ok(det.clients >= 2 && det.payments.length >= 1 && !('receipt_seq' in det.workspace), 'business detail: counts, payments, no internal counters');
+ok((await err(() => as(U2, () => q('select admin_workspace_detail($1)', [w1.id]))))?.includes('forbidden'), 'another business cannot open a business detail');
+await as(ADM, () => q(`select admin_set_workspace_message($1, 'Peman ou a an reta')`, [w1.id]));
+ok((await as(U1, () => q('select admin_message from workspaces where owner_id = auth.uid()')))[0].admin_message === 'Peman ou a an reta', 'the business sees the message the admin wrote to it');
+ok((await err(() => as(U1, () => q(`update workspaces set admin_message = null where owner_id = auth.uid()`)))) != null, 'a business cannot erase the admin message');
+await as(ADM, () => q(`select admin_set_note($1, 'Rele l lendi')`, [w1.id]));
+ok((await err(() => as(U1, () => q('select * from admin_notes')))) != null, 'private admin notes are not readable by businesses');
+ok((await err(() => as(U1, () => q(`select admin_set_note($1, 'x')`, [w1.id]))))?.includes('forbidden'), 'a business cannot write admin notes');
+await as(ADM, () => q(`select admin_update_settings('Antretyen dimanch 6è', 'warn', 30, true, '+509 3700 0000', '50937000000', 'support@biznimerik.com')`));
+const set = (await as(null, () => q('select * from app_settings')))[0];
+ok(set.announcement === 'Antretyen dimanch 6è' && set.trial_days === 30, 'the announcement and support contacts are readable by every visitor');
+ok((await err(() => as(U1, () => q(`update app_settings set announcement = 'hack'`)))) != null, 'a business cannot change the app settings');
+ok((await err(() => as(U1, () => q(`select admin_update_settings('x','info',90,true,'','','')`))))?.includes('forbidden'), 'a business cannot call the settings editor');
+const U5 = '55555555-5555-5555-5555-555555555555'; await q(`insert into auth.users values ($1)`, [U5]);
+const w5 = (await as(U5, () => q(`select * from create_workspace('Ti Boutik')`)))[0];
+const td = (Date.parse(w5.trial_ends_at) - Date.now()) / 864e5;
+ok(td > 29.9 && td < 30.1, `new sign-ups get the trial length chosen by the admin (${td.toFixed(1)} d)`);
+await as(ADM, () => q(`select admin_update_settings('', 'info', 15, false, '', '', '')`));
+const U6 = '66666666-6666-6666-6666-666666666666'; await q(`insert into auth.users values ($1)`, [U6]);
+ok((await err(() => as(U6, () => q(`select create_workspace('Fèmen')`))))?.includes('signups_closed'), 'closed sign-ups refuse new businesses');
+await as(ADM, () => q(`select admin_update_settings('', 'info', 15, true, '', '', '')`));
+await as(ADM, () => q(`select admin_update_plan('basic', 'Basic', 300, 4, 4, true, true)`));
+ok((await q(`select price_htg from plans where code = 'basic'`))[0].price_htg === 300, 'admin changes the Basic price');
+ok((await err(() => as(ADM, () => q(`select admin_update_plan('plus', 'Plus', 0, 5, 5, true, true)`))))?.includes('invalid_input'), 'a paid plan cannot be set to 0 HTG');
+ok((await err(() => as(U1, () => q(`select admin_update_plan('plus', 'Plus', 1, 99, 99, true, true)`))))?.includes('forbidden'), 'a business cannot change plan prices');
+const pays = await as(ADM, () => q(`select * from admin_payments('all', 50)`));
+ok(pays.length >= 3 && pays[0].business_name, 'payments list carries the business name');
+const jr = await as(ADM, () => q('select * from admin_audit(100, null)'));
+ok(['PLAN', 'SETTINGS', 'METHOD'].every((a) => jr.some((x) => x.action === a)), 'journal records plan, settings and payment-number changes');
+ok((await err(() => as(U1, () => q('select * from admin_audit(10, null)'))))?.includes('forbidden'), 'a business cannot read the admin journal');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

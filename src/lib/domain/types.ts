@@ -6,7 +6,8 @@ export interface Fee { fee_kind?: FeeKind; fee_value?: number }
 export type TxType = 'deposit' | 'withdrawal' | 'contribution' | 'payout' | 'reversal';
 
 export interface Workspace { id: string; owner_id: string; business_name: string; plan: PlanCode; trial_ends_at: string; plan_expires_at: string | null; receipt_seq: number; created_at: string;
-  /** printed in the receipt header */ phone?: string | null; address?: string | null; /** set by the platform admin: read-only */ suspended?: boolean }
+  /** printed in the receipt header */ phone?: string | null; address?: string | null; /** set by the platform admin: read-only */ suspended?: boolean;
+  /** message from the platform admin to this business (shown in a banner) */ admin_message?: string | null }
 export interface PlanRow { code: PlanCode; name: string; price_htg: number; max_tikane_month: number; max_sabotay_month: number; offline_enabled: boolean; participant_links: boolean }
 export interface Client { id: string; workspace_id: string; name: string; phone: string | null; note: string | null; status: 'active' | 'suspended'; created_at: string; address?: string | null }
 export interface TikaneSession {

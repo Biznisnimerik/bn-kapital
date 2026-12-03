@@ -12,8 +12,14 @@ class Auth {
   db = $state.raw<BnkDB | null>(null);
   ready = $state(false);
   needsWorkspace = $state(false);
+  /** why creating the business right after sign-up failed (shown on the Onboarding page, which retries) */
+  workspaceError = $state<unknown>(null);
   /** signed in through a password-reset link: must choose a new password first */
   recovery = $state(false);
+  /** platform admin (Biznis Nimerik): opens the control panel, never the business app (no business needed) */
+  isAdmin = $state(false);
+  /** an admin who ALSO owns a business switched to that business app */
+  businessMode = $state(false);
 
   async init() {
     const { data } = await supabase.auth.getSession(); // waits until supabase-js has exchanged ?code=
@@ -28,9 +34,20 @@ class Auth {
   async apply(s: Session | null) {
     this.session = s; this.needsWorkspace = false;
     lock.attach(s?.user.id ?? null);
-    if (!s) { sync.stop(); this.workspace = null; this.plan = null; this.db = null; return; }
+    if (!s) { sync.stop(); this.workspace = null; this.plan = null; this.db = null; this.isAdmin = false; this.businessMode = false; return; }
     this.db = openDb(s.user.id);
+    await this.checkAdmin();
     await this.loadWorkspace(s);
+  }
+  /** server decides (platform_admins table); remembered on this device so the panel still opens offline */
+  async checkAdmin() {
+    const db = this.db as BnkDB;
+    try {
+      const { data, error } = await supabase.rpc('is_platform_admin');
+      if (error) throw error;
+      this.isAdmin = data === true;
+      await db.meta.put({ key: 'isAdmin', value: this.isAdmin });
+    } catch { this.isAdmin = (await db.meta.get('isAdmin'))?.value === true; }
   }
   async loadWorkspace(s: Session) {
     const db = this.db as BnkDB;
@@ -38,8 +55,14 @@ class Auth {
       const { data, error } = await supabase.from('workspaces').select('*').eq('owner_id', s.user.id).maybeSingle();
       if (error) throw error;
       if (!data) {
+        if (this.isAdmin) return;                       // an admin account is not a business: straight to the control panel
         const md = s.user.user_metadata ?? {}, biz = (md.business_name as string | undefined)?.trim();
-        if (biz) { await this.createWorkspace(biz, md.phone as string | undefined, md.address as string | undefined); return; }
+        if (biz) {
+          // a failure here is NOT 'offline': show the Onboarding form (pre-filled) with the reason, so the user can retry
+          try { await this.createWorkspace(biz, md.phone as string | undefined, md.address as string | undefined); }
+          catch (x) { this.workspaceError = x; this.needsWorkspace = true; }
+          return;
+        }
         this.needsWorkspace = true; return;
       }
       this.workspace = data as Workspace;
@@ -56,8 +79,16 @@ class Auth {
     if (this.workspace) sync.start(db);
   }
   async createWorkspace(name: string, phone?: string, address?: string) {
-    const { error } = await supabase.rpc('create_workspace', { p_business_name: name.trim(), p_phone: phone?.trim() || null, p_address: address?.trim() || null });
+    const p_phone = phone?.trim() || null, p_address = address?.trim() || null;
+    let { error } = await supabase.rpc('create_workspace', { p_business_name: name.trim(), p_phone, p_address });
+    // database without the business-profile migration yet: older create_workspace(name) + profile update
+    if (error?.code === 'PGRST202') {
+      ({ error } = await supabase.rpc('create_workspace', { p_business_name: name.trim() }));
+      if (!error && (p_phone || p_address) && this.session)
+        await supabase.from('workspaces').update({ phone: p_phone, address: p_address }).eq('owner_id', this.session.user.id);
+    }
     if (error) throw error;
+    this.workspaceError = null; this.needsWorkspace = false;
     if (this.session) await this.loadWorkspace(this.session);
   }
   async signIn(email: string, password: string) {
@@ -94,6 +125,6 @@ class Auth {
     this.workspace = { ...ws, ...row };
     if (this.db) await this.db.meta.put({ key: 'workspace', value: this.workspace });
   }
-  async signOut() { this.recovery = false; await supabase.auth.signOut(); }
+  async signOut() { this.recovery = false; this.businessMode = false; await supabase.auth.signOut(); }
 }
 export const auth = new Auth();

@@ -281,3 +281,14 @@ ol.rules{margin:8px 0 0;padding-left:22px;font-size:13.5px;line-height:1.5;color
 @keyframes wgloss{0%,70%{transform:translateX(-140px) rotate(20deg)}100%{transform:translateX(280px) rotate(20deg)}}
 @media(prefers-reduced-motion:reduce){.wallet-art *{animation:none!important}}
 .wallet-art .grain{mix-blend-mode:overlay;opacity:.55}
+
+/* close a Ti Kane / Sabotay (two taps) */
+.closebox{padding:14px;margin-top:22px}.closebox p{margin:8px 0 0;font-size:13px}
+.btn.danger{color:var(--err);border:1.5px solid var(--err);background:transparent}
+.btn.danger.armed{background:var(--err);color:#fff;animation:armpulse .9s ease-in-out infinite alternate}
+@keyframes armpulse{from{filter:brightness(1)}to{filter:brightness(1.18)}}
+@media (prefers-reduced-motion:reduce){.btn.danger.armed{animation:none}}
+/* settings > about */
+.about{padding:14px}.about ul{margin:6px 0 12px;padding-left:18px;color:var(--mute);font-size:14px}.about li+li{margin-top:4px}
+.about p{margin:6px 0 12px}.about .small{font-size:12px;margin-bottom:0}
+.ab-head{display:flex;gap:12px;align-items:center;margin-bottom:14px}.ab-head img{border-radius:12px;flex:none}

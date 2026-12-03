@@ -173,3 +173,11 @@ describe('calendar', () => {
     expect(groupByDate(ev).get('2026-12-01')?.length).toBe(1);
   });
 });
+
+describe('French money format', () => {
+  it('groups thousands with a space the app font can draw (no U+202F)', () => {
+    const s = formatMoney(8440000, 'HTG', 'fr');
+    expect(s).not.toMatch(/ /);
+    expect(s.replace(/ /g, ' ')).toBe('84 400,00 HTG');
+  });
+});

@@ -3,7 +3,10 @@
   import { t, errText } from '../lib/state/ui.svelte';
   import LangSwitch from '../lib/ui/LangSwitch.svelte';
   // first Google sign-in: business name now, phone and location optional (they can be added later in Settings)
-  let name = $state(''), phone = $state(''), address = $state(''), busy = $state(false), err = $state('');
+  // pre-filled with what was typed at sign-up (e-mail accounts), so a failed first attempt is just one tap to retry
+  const md = (auth.session?.user.user_metadata ?? {}) as Record<string, string | undefined>;
+  let name = $state(md.business_name ?? ''), phone = $state(md.phone ?? ''), address = $state(md.address ?? ''), busy = $state(false);
+  let err = $state(auth.workspaceError ? errText(auth.workspaceError) : '');
   async function submit(e: SubmitEvent) {
     e.preventDefault(); err = '';
     if (name.trim().length < 2) { err = t('e_invalid_name'); return; }

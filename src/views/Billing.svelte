@@ -7,17 +7,18 @@
   import type { PlanRow } from '../lib/domain/types';
   import { compressImage } from '../lib/ui/image';
   import Icon from '../lib/ui/Icon.svelte';
+  import { appSettings } from '../lib/state/settings.svelte';
   import type { Key } from '../lib/i18n';
 
   /** Subscription: the business sends MonCash/NatCash to the platform number, then enters the transaction ID; an admin confirms. */
   type Method = { code: 'moncash' | 'natcash'; label: string; account_number: string; account_name: string; instructions: string };
   type Req = { id: string; plan: string; months: number; amount_htg: number; method: string; transaction_ref: string; status: 'pending' | 'approved' | 'rejected'; admin_note: string | null; created_at: string };
-  let plans = $state<PlanRow[]>([]), methods = $state<Method[]>([]), reqs = $state<Req[]>([]), loaded = $state(false);
+  let plans = $state<PlanRow[]>([]), methods = $state<Method[]>([]), reqs = $state<Req[]>([]), loaded = $state(false), loadErr = $state('');
   let f = $state({ plan: 'basic', months: 1, method: '', phone: '', ref: '' }), err = $state(''), busy = $state(false);
   const ws = $derived(auth.workspace);
   const price = $derived(plans.find((p) => p.code === f.plan)?.price_htg ?? 0);
   const method = $derived(methods.find((m) => m.code === f.method));
-  const htg = (n: number) => new Intl.NumberFormat(locale(), { maximumFractionDigits: 0 }).format(n) + ' HTG';
+  const htg = (n: number) => new Intl.NumberFormat(locale(), { maximumFractionDigits: 0 }).format(n).replace(/ /g, ' ') + ' HTG';
 
   // proof photo (screenshot of the MonCash / NatCash confirmation): compressed on the phone, then private upload
   let proof = $state<Blob | null>(null), preview = $state(''), proofBusy = $state(false);
@@ -33,13 +34,15 @@
   $effect(() => () => { if (preview) URL.revokeObjectURL(preview); });
 
   async function load() {
+    loadErr = '';
     const [p, m, r] = await Promise.all([
       supabase.from('plans').select('*').order('price_htg'),
       supabase.from('payment_methods').select('code, label, account_number, account_name, instructions').eq('active', true).order('sort'),
       supabase.from('payment_requests').select('id, plan, months, amount_htg, method, transaction_ref, status, admin_note, created_at').order('created_at', { ascending: false }).limit(20)
     ]);
+    if (p.error || m.error) { loadErr = errText(p.error ?? m.error); console.error('billing load', p.error ?? m.error); }
     plans = (p.data ?? []) as PlanRow[]; methods = (m.data ?? []) as Method[]; reqs = (r.data ?? []) as Req[];
-    if (!f.method && methods[0]) f.method = methods[0].code;
+    if (!methods.some((x) => x.code === f.method)) f.method = methods[0]?.code ?? '';
     if (!loaded && (ws?.plan === 'basic' || ws?.plan === 'plus')) f.plan = ws.plan;   // renewing is the common case
     loaded = true;
   }
@@ -47,7 +50,8 @@
 
   async function submit(e: SubmitEvent) {
     e.preventDefault(); err = '';
-    if (!method) { err = t('bl_no_methods'); return; }
+    if (!methods.length) { err = t('bl_no_methods'); return; }
+    if (!method) { err = t('bl_pick_method'); return; }
     if (!/^[\d\s+()-]{8,20}$/.test(f.phone.trim())) { err = t('bl_e_phone'); return; }
     if (!/^[A-Za-z0-9-]{4,40}$/.test(f.ref.trim())) { err = t('bl_e_ref'); return; }
     if (!proof || !ws) { err = t('e_proof_required'); return; }
@@ -55,11 +59,14 @@
     try {
       const path = `${ws.id}/${crypto.randomUUID()}.jpg`;
       const up = await supabase.storage.from('payment-proofs').upload(path, proof, { contentType: 'image/jpeg', upsert: false });
-      if (up.error) throw up.error;
+      if (up.error) { console.error('proof upload', up.error); throw new Error(/fetch|network/i.test(up.error.message) ? up.error.message : 'upload_failed'); }
       const { error } = await supabase.rpc('submit_payment', { p_plan: f.plan, p_months: f.months, p_method: f.method, p_phone: f.phone.trim(), p_ref: f.ref.trim(), p_proof: path });
-      if (error) throw error;
+      if (error) { console.error('submit_payment', error); throw error; }
       ui.say(t('bl_sent')); f.ref = ''; proof = null; if (preview) URL.revokeObjectURL(preview); preview = ''; await load();
     } catch (x) { err = errText(x); } finally { busy = false; }
+  }
+  async function copyNumber(n: string) {
+    try { await navigator.clipboard.writeText(n.replace(/s/g, '')); ui.say(t('bl_copied')); } catch { /* clipboard blocked: the number stays visible */ }
   }
   const features = (p: PlanRow) => [t('pf_tk', { n: p.max_tikane_month }), t('pf_sb', { n: p.max_sabotay_month }), p.offline_enabled ? t('pf_offline') : t('pf_online'), ...(p.participant_links ? [p.code === 'plus' ? t('pf_links_premium') : t('pf_links')] : []), ...(p.code !== 'free' ? [t('pf_stats')] : [])];
 </script>
@@ -78,6 +85,7 @@
 
   {#if !ui.online}<div class="banner warn" style="margin-top:12px">{t('needs_online')}</div>
   {:else if !loaded}<div class="empty">{t('loading')}</div>
+  {:else if loadErr && !plans.length}<div class="banner warn" style="margin-top:12px">{loadErr} <button type="button" class="link" onclick={load}>{t('retry')}</button></div>
   {:else}
     <div class="plans">
       {#each plans.filter((p) => p.code !== 'free') as p (p.code)}
@@ -96,12 +104,13 @@
       </div>
       {#if method}
         <ol class="steps">
-          <li>{t('bl_step1', { amount: htg(price * f.months), method: method.label })} <b class="num">{method.account_number}</b>{#if method.account_name} ({method.account_name}){/if}</li>
+          <li>{t('bl_step1', { amount: htg(price * f.months), method: method.label })} <b class="num">{method.account_number}</b>{#if method.account_name} ({method.account_name}){/if}
+            <button type="button" class="btn sm" style="margin-left:6px;min-height:34px;padding:6px 10px" onclick={() => copyNumber(method!.account_number)}><Icon name="copy" size={14} /> {t('bl_copy')}</button></li>
           <li>{t('bl_step2')}</li>
           <li>{t('bl_step3')}</li>
         </ol>
         {#if method.instructions}<div class="banner" style="white-space:pre-wrap">{method.instructions}</div>{/if}
-      {:else}<div class="banner warn">{t('bl_no_methods')}</div>{/if}
+      {:else}<div class="banner warn">{t('bl_no_methods')}{#if appSettings.whatsappLink} <a href={appSettings.whatsappLink} target="_blank" rel="noopener">WhatsApp</a>{/if}{#if appSettings.value.support_email} · <a href={`mailto:${appSettings.value.support_email}`}>{appSettings.value.support_email}</a>{/if}</div>{/if}
       <label class="field"><span>{t('bl_phone')}</span><input type="tel" inputmode="tel" bind:value={f.phone} maxlength="20" autocomplete="tel" /></label>
       <label class="field"><span>{t('bl_ref')}</span><input bind:value={f.ref} maxlength="40" autocapitalize="characters" /></label>
       <div class="field"><span>{t('bl_proof')}</span>
@@ -112,7 +121,7 @@
         </label>
       </div>
       <div class="err" role="alert">{err}</div>
-      <button class="btn primary block" disabled={busy || !method || proofBusy}>{busy ? t('loading') : t('bl_submit', { amount: htg(price * f.months) })}</button>
+      <button class="btn primary block" disabled={busy || proofBusy}>{busy ? t('loading') : t('bl_submit', { amount: htg(price * f.months) })}</button>
     </form>
 
     {#if reqs.length}

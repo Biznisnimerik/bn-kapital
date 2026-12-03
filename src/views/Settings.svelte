@@ -4,9 +4,9 @@
   import { auth } from '../lib/state/auth.svelte';
   import { sync } from '../lib/state/sync.svelte';
   import { lock, validPin, bioSupported } from '../lib/state/lock.svelte';
-  import { supabase } from '../lib/supabase';
   import { t, ui, errText } from '../lib/state/ui.svelte';
   import { trialDaysLeft } from '../lib/domain/plans';
+  import { appSettings } from '../lib/state/settings.svelte';
   import LangSwitch from '../lib/ui/LangSwitch.svelte';
   import Dialog from '../lib/ui/Dialog.svelte';
   import type { Theme } from '../lib/state/ui.svelte';
@@ -25,11 +25,8 @@
     try { await auth.updateProfile(prof); ui.say(t('saved')); } catch (x) { profErr = errText(x); } finally { profBusy = false; }
   }
 
-  let canBio = $state(false), isAdmin = $state(false);
-  onMount(async () => {
-    canBio = await bioSupported();
-    if (ui.online) { const { data } = await supabase.rpc('is_platform_admin'); isAdmin = data === true; }
-  });
+  let canBio = $state(false);
+  onMount(async () => { canBio = await bioSupported(); });
 
   // PIN setup: current (when changing / removing), new, repeat
   let pinOpen = $state<'set' | 'remove' | null>(null), cur = $state(''), p1 = $state(''), p2 = $state(''), err = $state(''), busy = $state(false);
@@ -65,7 +62,7 @@
   <div class="field"><span>{t('plan')}</span>
     <a class="card setlink" href="#/billing"><b>{(ws?.plan ?? '').toUpperCase()}</b><span class="muted">{ws && ws.plan === 'free' ? t('trial_left', { n: trialDaysLeft(ws) }) : t('bl_manage')}</span><Icon name="chevron" /></a></div>
   <div class="field"><span>{t('nav_reports')}</span><a class="card setlink" href="#/reports"><b>PDF · Excel</b><span class="muted">{t('rp_hint')}</span><Icon name="chevron" /></a></div>
-  {#if isAdmin}<div class="field"><span>{t('nav_admin')}</span><a class="card setlink" href="#/admin"><b>{t('nav_admin')}</b><span class="muted">{t('ad_hint')}</span><Icon name="chevron" /></a></div>{/if}
+  {#if auth.isAdmin}<div class="field"><span>{t('nav_admin')}</span><a class="card setlink" href="#/admin" onclick={() => (auth.businessMode = false)}><b>{t('nav_admin')}</b><span class="muted">{t('ad_hint')}</span><Icon name="chevron" /></a></div>{/if}
 
   <h2>{t('sec_title')}</h2>
   <div class="card" style="padding:14px">
@@ -85,7 +82,18 @@
       <div class="bar"><button class="btn sm" disabled={sync.syncing || !ui.online} onclick={sync.kick}>{sync.syncing ? t('loading') : t('sync_now')}</button></div>
     </div></div>
   <h2>{t('about')}</h2>
-  <p class="muted">{t('developed_by')} · <a href="https://www.biznimerik.com" target="_blank" rel="noopener">www.biznimerik.com</a> · <a href="#/verify">{t('vf_title')}</a></p>
+  <div class="card about">
+    <div class="ab-head"><img src="/logo.png" alt="" width="52" height="52" /><div><b>{t('app_name')}</b><div class="muted">{t('ab_tagline')}</div><div class="muted">{t('ab_version')} {__APP_VERSION__}</div></div></div>
+    <b>{t('ab_what')}</b>
+    <ul><li>{t('ab_what_1')}</li><li>{t('ab_what_2')}</li><li>{t('ab_what_3')}</li></ul>
+    <b>{t('ab_safe')}</b>
+    <ul><li>{t('ab_safe_1')}</li><li>{t('ab_safe_2')}</li></ul>
+    <b>{t('ab_plans')}</b>
+    <p class="muted">{t('ab_plans_1')} <a href="#/billing">{t('bl_manage')}</a></p>
+    <b>{t('ab_contact')}</b>
+    <p class="muted"><a href="https://www.biznimerik.com" target="_blank" rel="noopener">www.biznimerik.com</a> · <a href={`mailto:${appSettings.value.support_email || 'biznimerik@gmail.com'}`}>{appSettings.value.support_email || 'biznimerik@gmail.com'}</a>{#if appSettings.whatsappLink} · <a href={appSettings.whatsappLink} target="_blank" rel="noopener">WhatsApp {appSettings.value.support_whatsapp}</a>{/if}{#if appSettings.value.support_phone} · <a href={`tel:${appSettings.value.support_phone.replace(/s/g, '')}`}>{appSettings.value.support_phone}</a>{/if} · <a href="#/verify">{t('vf_title')}</a></p>
+    <p class="muted small">{t('developed_by')} · © {new Date().getFullYear()} Biznis Nimerik. {t('ab_rights')}</p>
+  </div>
   <button class="btn block" style="margin-top:14px" onclick={() => auth.signOut()}>{t('signout')}</button>
 </div>
 

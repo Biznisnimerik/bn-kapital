@@ -8,5 +8,6 @@ export function parseAmountToCents(input: string): number | null {
   return cents > 0 ? cents : null;
 }
 export function formatMoney(cents: number, currency: Currency, locale = 'en'): string {
-  return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(cents / 100);
+  // French groups thousands with U+202F (narrow no-break space), which the app font lacks: "84400,00" instead of "84 400,00"
+  return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(cents / 100).replace(/ /g, ' ');
 }

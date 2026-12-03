@@ -19,7 +19,8 @@
   import Calendar from './views/Calendar.svelte';
   import Reports from './views/Reports.svelte';
   import Billing from './views/Billing.svelte';
-  import Admin from './views/Admin.svelte';
+  import AdminConsole from './views/admin/AdminConsole.svelte';
+  import { appSettings } from './lib/state/settings.svelte';
   import Portal from './views/Portal.svelte';
   import Verify from './views/Verify.svelte';
   import Splash from './lib/ui/Splash.svelte';
@@ -32,6 +33,8 @@
   onMount(() => {
     ui.applyTheme(); document.documentElement.lang = ui.lang;
     lock.onLockout = () => { ui.say(t('pin_lockout')); void auth.signOut(); };
+    void appSettings.load();
+    addEventListener('online', () => void appSettings.load());
     void auth.init(); setTimeout(() => (splashDone = true), isPublic ? 0 : 2000);
   });
 </script>
@@ -47,6 +50,10 @@
   <LockScreen />
 {:else if auth.recovery}
   <NewPassword />
+{:else if auth.isAdmin && !(auth.businessMode && auth.workspace)}
+  <!-- platform admin: a separate control panel, never the business app -->
+  <AdminConsole />
+  <PinPrompt />
 {:else if auth.needsWorkspace}
   <Onboarding />
 {:else if auth.workspace}
@@ -60,7 +67,6 @@
     {:else if seg0 === 'calendar'}<Calendar />
     {:else if seg0 === 'reports'}<Reports />
     {:else if seg0 === 'billing'}<Billing />
-    {:else if seg0 === 'admin'}<Admin />
     {:else if seg0 === 'settings'}<Settings />
     {:else}<Home />{/if}
   </Shell>

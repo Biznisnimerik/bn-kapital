@@ -1,6 +1,6 @@
 import type { Key } from './ht';
 export const en: Record<Key, string> = {
-  app_name: 'Biznis Nimerik Kapital', hero_title: 'Your money, made clear.', hero_lead: 'Run your Ti Kanè and Sabotay groups with organized records, exact calculations and professional receipts.',
+  app_name: 'Biznis Nimerik Kapital', hero_title: 'Every gourde counted. Every receipt proven.', hero_lead: 'Your Ti Kanè and Sabotay run with security and transparency: every transaction recorded, every receipt verifiable. Your members trust you, without a doubt.',
   email: 'Email', password: 'Password', signin: 'Sign in', signup: 'Create account', business_name: 'Your business name', create_account: 'Create my account', have_account: 'Already have an account?', no_account: 'No account yet?',
   signout: 'Sign out', loading: 'Loading…', save: 'Save', cancel: 'Cancel', confirm: 'Confirm', back: 'Back', add: 'Add', close: 'Close', none: 'None',
   onb_title: 'What is your business called?', onb_help: 'This name appears on every receipt.',
@@ -293,5 +293,16 @@ export const en: Record<Key, string> = {
   ad_admin_email: 'E-mail of an existing account',
   ad_admin_help: 'The person must create an account first. The last admin cannot be removed.',
   e_last_admin: 'The last admin cannot be removed.',
-  biz_address_ph: 'E.g. 25 Rue Lamartinière, Bois-Verna, Port-au-Prince'
+  biz_address_ph: 'E.g. 25 Rue Lamartinière, Bois-Verna, Port-au-Prince',
+  close_tk: 'Close this Ti Kanè', close_sb: 'Close this Sabotay', close_again: 'Tap again to confirm', closed: 'Closed',
+  close_help: 'Tap twice to close. No more deposits/contributions will be accepted. Withdrawals and pot payouts remain possible. You can reopen it from “Edit” (clear the end date).',
+  closed_banner: 'Closed since {d}. No new deposits.', closed_ok: 'Closed.',
+  ab_tagline: 'Ti Kanè and Sabotay management for businesses in Haiti.', ab_version: 'Version',
+  ab_what: 'What the app does', ab_what_1: 'Ti Kanè: fixed or increasing deposits, withdrawals, each member’s balance.', ab_what_2: 'Sabotay: hand order, contributions per round, pot payout.', ab_what_3: 'Receipts with QR code, PDF/Excel reports, statistics, calendar.',
+  ab_safe: 'Security', ab_safe_1: 'Every transaction has a verifiable receipt. Nothing is deleted: it is reversed.', ab_safe_2: 'PIN or fingerprint for sensitive actions. Data is saved on the server and on your phone (offline with paid plans).',
+  ab_plans: 'Plans', ab_plans_1: 'Free: 15-day free trial. Basic: client page + statistics. Plus: premium client page.',
+  ab_contact: 'Contact & support', ab_rights: 'All rights reserved.',
+  adm_business_mode: 'You are in your business app as an admin.', adm_back_panel: 'Back to the control panel',
+  e_signups_closed: 'New sign-ups are closed for now. Contact Biznis Nimerik.', e_upload_failed: 'The photo could not be uploaded. Check your connection and try again.',
+  bl_copy: 'Copy', bl_copied: 'Number copied', bl_contact: 'Contact support', bl_pick_method: 'Choose a payment method.'
 };
