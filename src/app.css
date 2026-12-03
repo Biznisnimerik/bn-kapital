@@ -292,3 +292,19 @@ ol.rules{margin:8px 0 0;padding-left:22px;font-size:13.5px;line-height:1.5;color
 .about{padding:14px}.about ul{margin:6px 0 12px;padding-left:18px;color:var(--mute);font-size:14px}.about li+li{margin-top:4px}
 .about p{margin:6px 0 12px}.about .small{font-size:12px;margin-bottom:0}
 .ab-head{display:flex;gap:12px;align-items:center;margin-bottom:14px}.ab-head img{border-radius:12px;flex:none}
+
+/* bank-slip receipt (matches the shared PNG) */
+.slip{position:relative;background:#fbfaf5;color:#12261d;padding:22px 18px 16px;border-top:6px solid #1b3c31;box-shadow:0 1px 0 #c9a646 inset,0 0 0 1px #dfe5e0;
+  background-image:repeating-linear-gradient(45deg,rgba(27,60,49,.035) 0 1px,transparent 1px 12px)}
+.slip .rh{margin-bottom:12px;padding-bottom:12px;border-bottom:3px double #1b3c31}
+.slip .rh b{color:#1b3c31;font-size:20px;font-weight:800}.slip .rh small{display:block;color:#5d6f65;font-size:12.5px;margin-top:2px}
+.slip .rtitle{display:block;margin-top:10px;font-size:12px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:#12261d}
+.slip .rno{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:#5d6f65;margin-top:2px}
+.ramount{margin:4px 0 10px;padding:12px 14px;text-align:center;background:#eef4ef;border:1.5px solid #1b3c31;border-left-width:6px}
+.ramount span{display:block;font-size:11.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#5d6f65}
+.ramount b{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:28px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
+.slip .rrow{border-bottom-color:#cfd8d1}.slip .rrow span{color:#5d6f65;font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;align-self:center}
+.slip .rrow b{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;color:#12261d}
+.slip .rcopy{margin-top:14px;text-align:center;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#1b3c31}
+.slip .rthanks{border-top-color:#cfd8d1}.slip .rthanks a{color:#5d6f65}
+:root[data-theme="dark"] .slip{box-shadow:none}

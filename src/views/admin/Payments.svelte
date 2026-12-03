@@ -3,6 +3,7 @@
   import { supabase } from '../../lib/supabase';
   import { ui } from '../../lib/state/ui.svelte';
   import { a, type AKey } from './i18n';
+  import AIcon from './AIcon.svelte';
   import { rpc, errMsg, htg, date, dateTime, rel, exportCsv, adminData } from './lib.svelte';
 
   type Pay = { id: string; workspace_id: string; business_name: string; owner_email: string | null; plan: string; months: number; amount_htg: number; method: string;
@@ -45,10 +46,10 @@
     {#each filters as [k, l] (k)}<button type="button" aria-pressed={status === k} onclick={() => (status = k)}>{a(l)}{#if k === 'pending' && adminData.stats?.pending_payments}<span class="n">{adminData.stats.pending_payments}</span>{/if}</button>{/each}
   </div>
   <span class="grow"></span>
-  <button type="button" class="abtn sm" onclick={csv} disabled={!rows.length}>{a('p_export')}</button>
+  <button type="button" class="abtn sm" onclick={csv} disabled={!rows.length}><AIcon name="download" size={16} />{a('p_export')}</button>
 </div>
 
-{#if err}<div class="al bad">{err} <button type="button" class="abtn sm" onclick={load}>{a('retry')}</button></div>{/if}
+{#if err}<div class="al bad">{err} <button type="button" class="abtn sm" onclick={load}><AIcon name="refresh" size={16} />{a('retry')}</button></div>{/if}
 <div class="tbl-wrap">
   {#if loading}<div class="empty2">{a('loading')}</div>
   {:else if !rows.length}<div class="empty2">{a('p_none')}</div>
@@ -65,7 +66,7 @@
             <td data-label={a('p_ref')} class="nw"><b>{r.transaction_ref}</b></td>
             <td data-label={a('p_date')} class="nw" title={dateTime(r.created_at)}>{date(r.created_at)}<br /><small style="color:var(--a-mute)">{rel(r.created_at)}</small></td>
             <td data-label={a('p_status')}><span class="pill2 {tone(r.status)}">{a(`p_${r.status}` as AKey)}</span></td>
-            <td class="r"><button type="button" class="abtn sm" class:pri={r.status === 'pending'} onclick={(e) => { e.stopPropagation(); void open(r); }}>{r.status === 'pending' ? a('p_open') : a('p_proof')}</button></td>
+            <td class="r"><button type="button" class="abtn sm" class:pri={r.status === 'pending'} onclick={(e) => { e.stopPropagation(); void open(r); }}><AIcon name="eye" size={16} />{r.status === 'pending' ? a('p_open') : a('p_proof')}</button></td>
           </tr>
         {/each}
       </tbody>
@@ -97,11 +98,11 @@
       </div>
     </div>
     <div class="df">
-      <button type="button" class="abtn" onclick={close}>{a('close')}</button>
+      <button type="button" class="abtn" onclick={close}><AIcon name="x" size={16} />{a('close')}</button>
       {#if cur.status === 'pending'}
-        {#if rejecting}<button type="button" class="abtn bad solid" disabled={busy} onclick={() => review(false)}>{a('p_reject')}</button>
-        {:else}<button type="button" class="abtn bad" disabled={busy} onclick={() => (rejecting = true)}>{a('p_reject')}</button>
-          <button type="button" class="abtn pri" disabled={busy} onclick={() => review(true)}>{a('p_approve')}</button>{/if}
+        {#if rejecting}<button type="button" class="abtn bad solid" disabled={busy} onclick={() => review(false)}><AIcon name="x" size={16} />{a('p_reject')}</button>
+        {:else}<button type="button" class="abtn bad" disabled={busy} onclick={() => (rejecting = true)}><AIcon name="x" size={16} />{a('p_reject')}</button>
+          <button type="button" class="abtn pri" disabled={busy} onclick={() => review(true)}><AIcon name="check" size={16} />{a('p_approve')}</button>{/if}
       {/if}
     </div>
   {/if}

@@ -37,6 +37,7 @@
   const rev = $derived(reversedIds(txs.value));
   const receiver = $derived(cycle ? hands.value[cycle - 1] : undefined);
   const today = haitiToday();
+  const closed = $derived(!!g && isClosed(g, today));
   const name = (cid: string) => clients.value.find((c) => c.id === cid)?.name ?? '';
   function label(h: SabotayHand) {
     const own = hands.value.filter((x) => x.client_id === h.client_id);
@@ -81,13 +82,13 @@
 {#if !g}
   <div class="empty">{t('e_not_found')}</div>
 {:else}
-  <div style="display:flex;justify-content:space-between;align-items:center"><button class="link" onclick={() => router.go('/sabotay')}>‹ {t('back')}</button><button class="btn sm" onclick={() => (editOpen = true)}><Icon name="edit" size={16} /> {t('edit')}</button></div>
+  <div style="display:flex;justify-content:space-between;align-items:center"><button class="link" onclick={() => router.go('/sabotay')}>‹ {t('back')}</button>{#if !closed}<button class="btn sm" onclick={() => (editOpen = true)}><Icon name="edit" size={16} /> {t('edit')}</button>{/if}</div>
   <section class="hero-card" style="margin-top:6px">
-    <b>{g.name}{#if isClosed(g, today)}<span class="badge off">{t('closed')}</span>{/if}<span class="badge">{freqLabel(g.frequency, g.frequency_days)}</span></b>
+    <b>{g.name}{#if closed}<span class="badge off">{t('closed')}</span>{/if}<span class="badge">{freqLabel(g.frequency, g.frequency_days)}</span></b>
     <div class="lbl">{t('sb_pot')}</div><div class="big"><CountUp value={pot(g, n)} currency={g.currency} /></div>
     <div class="lbl" style="margin:8px 0 0">{t('sb_organizer')}: {auth.workspace?.business_name} · {money(g.amount_cents)} / {t('sb_hand').toLowerCase()} · {n} {t('sb_hands').toLowerCase()} · {t('fee_short')}: {feeText(g, g.currency, 'sb')}{#if fees}&nbsp;·&nbsp;{t('fee_earned')}: {money(fees)}{/if}{#if g.end_date}&nbsp;·&nbsp;{t('tk_end').split(' (')[0]}: {formatDate(g.end_date)}{/if}</div>
   </section>
-  {#if g.end_date && today > g.end_date}<div class="banner warn" style="margin-top:12px">{t('closed_banner', { d: formatDate(g.end_date) })}</div>{/if}
+  {#if closed && g.end_date}<div class="banner warn" style="margin-top:12px">{t('closed_banner', { d: formatDate(g.end_date) })}</div>{/if}
   {#if g.rules}<div class="card" style="padding:14px;margin-top:12px"><b>{t('tk_rules').split(' (')[0]}</b><RulesView text={g.rules} /></div>{/if}
 
   {#if n && cycle && receiver}
@@ -101,7 +102,7 @@
     </div>
   {:else if n}<div class="banner" style="margin-top:12px;color:var(--ok)">{t('sb_done')}</div>{/if}
 
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px"><h2 style="margin:0">{t('sb_order')}</h2><button class="btn primary sm" onclick={() => { err = ''; addOpen = true; }}>+ {t('sb_add_hands')}</button></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px"><h2 style="margin:0">{t('sb_order')}</h2>{#if !closed}<button class="btn primary sm" onclick={() => { err = ''; addOpen = true; }}>+ {t('sb_add_hands')}</button>{/if}</div>
   {#if n}
     {#each hands.value as h, i (h.id)}
       <div class="card" style="padding:12px 14px;margin-top:10px">
@@ -109,10 +110,10 @@
           <div style="min-width:0"><b>{i + 1}. {label(h)}</b>
             <div class="muted">{#if paid.has(h.position)}✓ {t('sb_received')}{:else if cycle === h.position}{t('sb_receives')}{:else}&nbsp;{/if}</div></div>
           <div style="display:flex;gap:6px;align-items:center">
-            {#if cycle && i >= paidCount}
+            {#if cycle && i >= paidCount && !closed}
               {#if collected.has(h.id)}<span class="badge">{t('sb_paid')}</span>{:else}<button class="btn primary sm" disabled={busy} onclick={() => collect(h)}>{t('sb_collect')} {money(g.amount_cents)}</button>{/if}
             {/if}
-            {#if i >= paidCount}
+            {#if i >= paidCount && !closed}
               <button class="btn sm" aria-label={t('sb_up')} disabled={i <= paidCount} onclick={() => move(h, -1)}>↑</button>
               <button class="btn sm" aria-label={t('sb_down')} disabled={i === n - 1} onclick={() => move(h, 1)}>↓</button>
             {/if}
@@ -129,16 +130,16 @@
         <div class="row">
           <div class="ic" class:o={tx.type === 'payout'} class:r={tx.type === 'reversal'}>{tx.effect_cents < 0 ? '↑' : '↓'}</div>
           <div class="mid"><b>{name(tx.client_id)}</b><span>{t(`tx_${tx.type}` as Key)} · {t('sb_round')} {tx.cycle} · {formatDate(haitiToday(Date.parse(tx.occurred_at)))}{#if tx.sync === 'pending'}<span class="tag">{t('pending')}</span>{:else if tx.sync === 'failed'}<span class="tag" style="color:var(--err)">{t('failed')}</span>{/if}
-            <br /><button class="link" onclick={() => (ui.receiptRef = tx.client_ref ?? tx.id)}>{t('receipt')}</button>{#if tx.type !== 'reversal' && !rev.has(tx.id) && tx.sync !== 'failed'}&nbsp;·&nbsp;<button class="link" onclick={() => undo(tx)}>{t('tk_undo')}</button>{/if}</span></div>
+            <br /><button class="link" onclick={() => (ui.receiptRef = tx.client_ref ?? tx.id)}>{t('receipt')}</button>{#if !closed && tx.type !== 'reversal' && !rev.has(tx.id) && tx.sync !== 'failed'}&nbsp;·&nbsp;<button class="link" onclick={() => undo(tx)}>{t('tk_undo')}</button>{/if}</span></div>
           <div class="amt" class:pos={tx.effect_cents > 0}>{tx.effect_cents < 0 ? '−' : '+'}{money(Math.abs(tx.effect_cents))}</div>
         </div>
       {/each}
     </div>
   {:else}<div class="empty">{t('no_tx')}</div>{/if}
-  {#if !isClosed(g, today)}<CloseButton label={t('close_sb')} disabled={busy} onconfirm={closeIt} />{/if}
+  {#if !closed}<CloseButton label={t('close_sb')} disabled={busy} onconfirm={closeIt} />{/if}
 {/if}
 
-{#if g}<EditInfo open={editOpen} kind="sb" item={g} onclose={() => (editOpen = false)} />{/if}
+{#if g && !closed}<EditInfo open={editOpen} kind="sb" item={g} onclose={() => (editOpen = false)} />{/if}
 <Dialog open={!!ask} title={ask?.title} onclose={() => (ask = null)}>
   <p class="muted">{ask?.body}</p>
   <div class="bar"><button class="btn" onclick={() => (ask = null)}>{t('cancel')}</button><button class="btn primary" onclick={confirmAsk}>{t('confirm')}</button></div>

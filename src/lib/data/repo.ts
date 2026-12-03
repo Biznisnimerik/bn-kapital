@@ -6,7 +6,7 @@ import type { FeeKind } from '../domain/types';
 import { checkDeposit, checkWithdrawal } from '../domain/tikane';
 import { addPeriod, haitiToday } from '../domain/dates';
 
-export type RepoErrorCode = RuleError | 'invalid_name' | 'duplicate_name' | 'offline_not_in_plan' | 'not_found' | 'already_member' | 'invalid_input';
+export type RepoErrorCode = RuleError | 'invalid_name' | 'duplicate_name' | 'offline_not_in_plan' | 'not_found' | 'already_member' | 'invalid_input' | 'account_closed';
 export class RepoError extends Error { constructor(public code: RepoErrorCode) { super(code); } }
 
 export interface Ctx {
@@ -14,7 +14,7 @@ export interface Ctx {
   /** is the workspace writable now (trial / plan)? */ writable: () => boolean;
   isOnline: () => boolean; offlineAllowed: boolean; kick: () => void; now?: () => number;
 }
-const uuid = (): string => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
+import { uuid } from '../uuid';
 const nowMs = (c: Ctx) => (c.now ? c.now() : Date.now());
 
 function guard(c: Ctx): void {
@@ -118,6 +118,7 @@ export async function reverseTransaction(c: Ctx, txId: string): Promise<Transact
   const r = checkReversal(orig, all);
   if (!r.ok) throw new RepoError(r.error);
   const o = orig as Transaction;
+  await assertOpen(c, o.session_id, o.group_id);
   return writeTx(c, { ...blank, client_id: o.client_id, type: 'reversal', currency: o.currency, amount_cents: o.amount_cents, effect_cents: -o.effect_cents, session_id: o.session_id,
     group_id: o.group_id, hand_id: o.hand_id, cycle: o.cycle, reverses_id: o.id, occurred_at: new Date(nowMs(c)).toISOString(),
     balance_after_cents: o.session_id ? balance(all, o.session_id, o.client_id) - o.effect_cents : null, progress_done: null, progress_total: null, note: null },
@@ -158,6 +159,7 @@ export async function addHands(c: Ctx, groupId: string, clientId: string, count:
 
 export async function moveHand(c: Ctx, groupId: string, handId: string, dir: -1 | 1): Promise<void> {
   guard(c);
+  await assertOpen(c, null, groupId);
   const [hands, txs] = await Promise.all([c.db.hands.where('group_id').equals(groupId).toArray(), c.db.transactions.where('group_id').equals(groupId).toArray()]);
   const r = checkMoveHand({ hands, txs, groupId, handId, dir });
   if (!r.ok) throw new RepoError(r.error);
@@ -204,10 +206,15 @@ function checkEdit(e: InfoEdit, start: string): void {
   // the day before the start is allowed: that is how a Ti Kanè / Sabotay opened today gets closed today
   if (e.end_date && e.end_date < addPeriod(start, -1, 'daily')) throw new RepoError('invalid_input');
 }
-/** Closing = end date set to yesterday (Haiti): from today no deposit / contribution / new member is accepted,
- *  on the phone and on the server (same end_date rule). Withdrawals and pot payouts stay possible. Reopen by clearing the end date. */
+/** Closing = end date set to yesterday (Haiti). Once closed (today > end date) the account is FINAL, on the phone and on the server:
+ *  no deposit / contribution / new member / hand, no edit of name, rules or dates (no reopening), no reversal, no reordering.
+ *  Only money owed can still leave: Ti Kane withdrawals and Sabotay pot payouts. */
 export const closingDate = (c: Ctx): string => addPeriod(haitiToday(nowMs(c)), -1, 'daily');
 export const isClosed = (x: { end_date: string | null }, today: string): boolean => !!x.end_date && today > x.end_date;
+async function assertOpen(c: Ctx, sessionId: string | null, groupId: string | null): Promise<void> {
+  const x = sessionId ? await c.db.sessions.get(sessionId) : groupId ? await c.db.groups.get(groupId) : undefined;
+  if (x && isClosed(x, haitiToday(nowMs(c)))) throw new RepoError('account_closed');
+}
 export async function closeSession(c: Ctx, id: string): Promise<TikaneSession> {
   const cur = await c.db.sessions.get(id); if (!cur) throw new RepoError('not_found');
   const end = closingDate(c);
@@ -221,6 +228,7 @@ export async function closeGroup(c: Ctx, id: string): Promise<SabotayGroup> {
 export async function updateSessionInfo(c: Ctx, id: string, e: InfoEdit): Promise<TikaneSession> {
   guard(c);
   const cur = await c.db.sessions.get(id); if (!cur) throw new RepoError('not_found');
+  if (isClosed(cur, haitiToday(nowMs(c)))) throw new RepoError('account_closed');
   checkEdit(e, cur.start_date);
   if (cur.withdrawal_policy === 'date' && !e.withdrawal_date) throw new RepoError('invalid_input');
   const row: TikaneSession = { ...cur, name: e.name.trim(), rules: e.rules.trim(), end_date: e.end_date || null, withdrawal_date: cur.withdrawal_policy === 'date' ? (e.withdrawal_date ?? cur.withdrawal_date) : null };
@@ -231,6 +239,7 @@ export async function updateSessionInfo(c: Ctx, id: string, e: InfoEdit): Promis
 export async function updateGroupInfo(c: Ctx, id: string, e: InfoEdit): Promise<SabotayGroup> {
   guard(c);
   const cur = await c.db.groups.get(id); if (!cur) throw new RepoError('not_found');
+  if (isClosed(cur, haitiToday(nowMs(c)))) throw new RepoError('account_closed');
   checkEdit(e, cur.start_date);
   const row: SabotayGroup = { ...cur, name: e.name.trim(), rules: e.rules.trim(), end_date: e.end_date || null };
   await c.db.transaction('rw', c.db.groups, c.db.outbox, async () => { await c.db.groups.put(row); await queueUpsert(c, 'sabotay_groups', row); });

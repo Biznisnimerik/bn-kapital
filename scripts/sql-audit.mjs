@@ -265,5 +265,28 @@ const jr = await as(ADM, () => q('select * from admin_audit(100, null)'));
 ok(['PLAN', 'SETTINGS', 'METHOD'].every((a) => jr.some((x) => x.action === a)), 'journal records plan, settings and payment-number changes');
 ok((await err(() => as(U1, () => q('select * from admin_audit(10, null)'))))?.includes('forbidden'), 'a business cannot read the admin journal');
 
+console.log('\n== 16. a closed Ti Kane / Sabotay is final');
+await q(`update workspaces set plan = 'plus', plan_expires_at = now() + interval '30 days', suspended = false where id = $1`, [w1.id]);
+const S9 = 'a9999999-0000-0000-0000-000000000001', G9 = 'b9999999-0000-0000-0000-000000000001';
+const H9 = ['d9999999-0000-0000-0000-000000000001', 'd9999999-0000-0000-0000-000000000002'];
+await as(U1, () => q(`insert into tikane_sessions (id, workspace_id, name, kind, base_cents, currency, deposits_target, frequency, start_date) values ($1,$2,'Kanè fini','fixed',10000,'HTG',3,'daily', haiti_today() - 5)`, [S9, w1.id]));
+await as(U1, () => q(`insert into tikane_members (workspace_id, session_id, client_id) values ($1,$2,$3)`, [w1.id, S9, C1]));
+const d9 = (await rt({ p_type: 'deposit', p_client_id: C1, p_session_id: S9 }))[0];
+await as(U1, () => q(`insert into sabotay_groups (id, workspace_id, name, amount_cents, currency, frequency, start_date) values ($1,$2,'Sòl fini',10000,'HTG','weekly', haiti_today() - 5)`, [G9, w1.id]));
+await as(U1, () => q(`select sabotay_add_hands($1,$2,1,null,array[$3]::uuid[])`, [G9, C1, H9[0]]));
+await as(U1, () => q(`select sabotay_add_hands($1,$2,1,null,array[$3]::uuid[])`, [G9, C2, H9[1]]));
+const c9 = (await rt({ p_type: 'contribution', p_client_id: C1, p_group_id: G9, p_hand_id: H9[0] }))[0];
+ok(!(await err(() => as(U1, () => q(`update tikane_sessions set end_date = haiti_today() - 1 where id = $1`, [S9])))), 'an open Ti Kane can be closed');
+await as(U1, () => q(`update sabotay_groups set end_date = haiti_today() - 1 where id = $1`, [G9]));
+ok((await err(() => as(U1, () => q(`update tikane_sessions set end_date = null where id = $1`, [S9]))))?.includes('account_closed'), 'a closed Ti Kane cannot be reopened');
+ok((await err(() => as(U1, () => q(`update tikane_sessions set name = 'Lòt', rules = 'x' where id = $1`, [S9]))))?.includes('account_closed'), 'a closed Ti Kane cannot be renamed or get new rules');
+ok((await err(() => as(U1, () => q(`update sabotay_groups set end_date = haiti_today() + 30 where id = $1`, [G9]))))?.includes('account_closed'), 'a closed Sabotay cannot be reopened');
+ok(!(await err(() => as(U1, () => q(`insert into tikane_sessions (id, workspace_id, name, kind, base_cents, currency, deposits_target, frequency, start_date, end_date) select id, workspace_id, name, kind, base_cents, currency, deposits_target, frequency, start_date, end_date from tikane_sessions where id = $1 on conflict (id) do update set name = excluded.name, end_date = excluded.end_date`, [S9])))), 'offline replay of the same closed row is harmless');
+ok((await err(() => rt({ p_type: 'reversal', p_client_id: C1, p_reverses_id: d9.id })))?.includes('account_closed'), 'no reversal in a closed Ti Kane');
+ok((await err(() => rt({ p_type: 'reversal', p_client_id: C1, p_reverses_id: c9.id })))?.includes('account_closed'), 'no reversal in a closed Sabotay');
+ok((await err(() => as(U1, () => q(`select sabotay_move_hand($1, 1)`, [H9[1]]))))?.includes('account_closed'), 'hands of a closed Sabotay cannot be reordered');
+ok((await err(() => rt({ p_type: 'deposit', p_client_id: C1, p_session_id: S9 })))?.includes('session_ended'), 'no deposit in a closed Ti Kane');
+ok(!(await err(() => rt({ p_type: 'withdrawal', p_client_id: C1, p_session_id: S9, p_amount_cents: 10000 }))), 'money owed can still be withdrawn from a closed Ti Kane');
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { BnkDB } from './db';
 import { pull, OVERLAP_MS } from './sync';
-import { addClient, addHands, addMember, createGroup, createSession, recordContribution, recordDeposit, recordPayout, recordWithdrawal, reverseTransaction, updateSessionInfo, closeSession, closeGroup, isClosed, RepoError, type Ctx } from './repo';
+import { addClient, addHands, addMember, createGroup, createSession, recordContribution, recordDeposit, recordPayout, recordWithdrawal, reverseTransaction, updateSessionInfo, closeSession, closeGroup, isClosed, moveHand, RepoError, type Ctx } from './repo';
 import { lock } from '../state/lock.svelte';
 
 let n = 0; let db: BnkDB; let ctx: Ctx;
@@ -29,6 +29,25 @@ describe('closing a Ti Kane / Sabotay', () => {
     expect((await closeSession(ctx, t.id)).end_date).toBe('2026-11-09');
     const g = await createGroup(ctx, { name: 'Sòl', amount_cents: 10000, currency: 'HTG', frequency: 'weekly', frequency_days: null, start_date: '2026-11-12', end_date: null, rules: '' });
     expect((await closeGroup(ctx, g.id)).end_date).toBe('2026-11-11');
+  });
+  it('a closed account is final: no edit, no reopening, no reversal, no reordering', async () => {
+    const rose = await addClient(ctx, { name: 'Rose Pierre' }), jean = await addClient(ctx, { name: 'Jean Baptiste' });
+    const s = await createSession(ctx, { ...base, name: 'Kanè' });
+    await addMember(ctx, s.id, rose.id); const d = await recordDeposit(ctx, s.id, rose.id);
+    await closeSession(ctx, s.id);
+    expect(await code(updateSessionInfo(ctx, s.id, { name: 'Kanè', rules: '', end_date: null }))).toBe('account_closed');
+    expect(await code(updateSessionInfo(ctx, s.id, { name: 'Lòt non', rules: '', end_date: '2026-11-09' }))).toBe('account_closed');
+    expect(await code(closeSession(ctx, s.id))).toBe('account_closed');
+    expect(await code(reverseTransaction(ctx, d.id))).toBe('account_closed');
+    const g = await createGroup(ctx, { name: 'Sòl', amount_cents: 10000, currency: 'HTG', frequency: 'weekly', frequency_days: null, start_date: '2026-11-01', end_date: null, rules: '' });
+    await addHands(ctx, g.id, rose.id, 1); await addHands(ctx, g.id, jean.id, 1);
+    const hands = await db.hands.where('group_id').equals(g.id).sortBy('position');
+    const ctb = await recordContribution(ctx, g.id, hands[0].id);
+    await closeGroup(ctx, g.id);
+    expect(await code(moveHand(ctx, g.id, hands[1].id, -1))).toBe('account_closed');
+    expect(await code(reverseTransaction(ctx, ctb.id))).toBe('account_closed');
+    // money owed still leaves: withdrawal from the closed Ti Kane
+    expect((await recordWithdrawal(ctx, s.id, rose.id, 10000)).balance_after_cents).toBe(0);
   });
 });
 

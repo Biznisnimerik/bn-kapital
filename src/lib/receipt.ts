@@ -33,52 +33,105 @@ export function receiptRows(tx: Transaction, o: { person: string; account: strin
 export interface ReceiptHead { business: string; phone?: string | null; address?: string | null }
 export const headLine = (h: ReceiptHead): string => [h.phone, h.address].filter(Boolean).join(' · ');
 
-/** Bank-style receipt image. `qr` = verification link (absent while the receipt is provisional/offline). */
+/** Bank-slip receipt image (like a teller receipt): issuer header, title + number, the amount in a framed box,
+ *  label/value lines in a monospace column, verification QR, two signature lines, "customer copy", torn bottom edge.
+ *  `highlight` = label of the amount row. `qr` = verification link (absent while the receipt is provisional/offline). */
 export function drawReceipt(head: ReceiptHead, rows: Row[], provisional: boolean, highlight: string, qr: string | null = null): HTMLCanvasElement {
-  const contact = headLine(head), HEAD = contact ? 200 : 170, QR = qr ? 250 : 0;
-  const W = 720, RH = 62, H = HEAD + 80 + rows.length * RH + (provisional ? 90 : 40) + QR + 76;
+  const contact = headLine(head);
+  const amountRow = rows.find(([l]) => l === highlight);
+  const no = rows[0]?.[1] ?? '';
+  const lines = rows.slice(1).filter(([l]) => l !== highlight);
+  const W = 720, PAD = 48, RH = 50;
+  const HEAD = contact ? 236 : 206, BOX = amountRow ? 150 : 0, QR = qr ? 250 : 0, SIGN = 120, FOOT = 150, TEAR = 18;
+  const H = HEAD + BOX + 24 + lines.length * RH + (provisional ? 64 : 16) + QR + SIGN + FOOT + TEAR;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d') as CanvasRenderingContext2D, F = 'system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+  const g = c.getContext('2d') as CanvasRenderingContext2D;
+  const F = 'system-ui,-apple-system,Segoe UI,Roboto,sans-serif', M = 'ui-monospace,SFMono-Regular,Menlo,Consolas,"Roboto Mono",monospace';
+  const INK = '#12261d', MUTE = '#5d6f65', FOREST = '#1b3c31', GOLD = '#c9a646', RULE = '#cfd8d1';
   const fit = (x: string, w: number) => { while (x.length > 3 && g.measureText(x).width > w) x = x.slice(0, -2); return x; };
-  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#1b3c31'; g.fillRect(0, 0, W, HEAD);
-  g.fillStyle = '#fff'; g.font = `700 36px ${F}`; g.fillText(fit(head.business || '—', W - 80), 40, 76);
-  if (contact) { g.fillStyle = '#f2e3a8'; g.font = `600 19px ${F}`; g.fillText(fit(contact, W - 80), 40, 108); }
-  const y0 = contact ? 30 : 0;
-  g.fillStyle = '#d5e9d0'; g.font = `600 20px ${F}`; g.fillText(t('receipt').toUpperCase(), 40, 118 + y0);
-  g.font = `500 20px ${F}`; g.fillText(rows[0]?.[1] ?? '', 40, 146 + y0);
-  g.setLineDash([8, 8]); g.strokeStyle = '#c9d3cb'; g.lineWidth = 2; let y = HEAD + 30;
-  rows.slice(1).forEach(([label, value]) => {
-    const big = label === highlight;
-    g.fillStyle = '#5d6f65'; g.font = `500 20px ${F}`; g.textAlign = 'left'; g.fillText(fit(label, 240), 40, y);
-    g.fillStyle = '#12261d'; g.font = `${big ? '800 34px' : '700 22px'} ${F}`; g.textAlign = 'right'; g.fillText(fit(value, W - 340), W - 40, y + (big ? 4 : 0));
-    g.beginPath(); g.moveTo(40, y + 22); g.lineTo(W - 40, y + 22); g.stroke(); y += RH;
-  });
-  g.textAlign = 'left'; g.setLineDash([]);
-  if (provisional) { g.fillStyle = '#9a6200'; g.font = `600 18px ${F}`; g.fillText(fit(t('provisional'), W - 80), 40, y + 20); y += 50; }
-  if (qr) {
-    // scan-to-verify: any phone camera opens the check page with this receipt filled in
-    const size = 190, qx = (W - size) / 2, qy = y + 10;
-    drawQr(g, qr, qx, qy, size);
-    g.textAlign = 'center'; g.fillStyle = '#5d6f65'; g.font = `600 16px ${F}`; g.fillText(t('r_scan'), W / 2, qy + size + 26); g.textAlign = 'left';
+  const hr = (y: number, dash = false, color = RULE, w = 2) => { g.setLineDash(dash ? [6, 6] : []); g.strokeStyle = color; g.lineWidth = w; g.beginPath(); g.moveTo(PAD, y); g.lineTo(W - PAD, y); g.stroke(); g.setLineDash([]); };
+  const center = (txt: string, y: number, font: string, color: string, max = W - 2 * PAD) => { g.font = font; g.fillStyle = color; g.textAlign = 'center'; g.fillText(fit(txt, max), W / 2, y); g.textAlign = 'left'; };
+
+  // paper + faint security pattern
+  g.fillStyle = '#fbfaf5'; g.fillRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(27,60,49,.035)'; g.lineWidth = 1;
+  for (let x = -H; x < W; x += 14) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + H, H); g.stroke(); }
+  // top band
+  g.fillStyle = FOREST; g.fillRect(0, 0, W, 14); g.fillStyle = GOLD; g.fillRect(0, 14, W, 4);
+
+  // issuer
+  center(head.business || '—', 78, `800 34px ${F}`, FOREST);
+  let y = 78;
+  if (contact) { y += 32; center(contact, y, `500 19px ${F}`, MUTE); }
+  y += 28; hr(y, false, FOREST, 3); hr(y + 6, false, FOREST, 1);
+  // title + receipt number
+  y += 46; g.save(); g.font = `700 20px ${F}`; (g as unknown as { letterSpacing: string }).letterSpacing = '4px'; center(t('r_title').toUpperCase(), y, `700 20px ${F}`, INK); g.restore();
+  y += 34; center(`${t('r_no')} ${no}`, y, `600 22px ${M}`, MUTE);
+  y = HEAD;
+
+  // amount box
+  if (amountRow) {
+    const bx = PAD, by = y, bw = W - 2 * PAD, bh = BOX - 22;
+    g.fillStyle = '#eef4ef'; g.fillRect(bx, by, bw, bh);
+    g.strokeStyle = FOREST; g.lineWidth = 2; g.strokeRect(bx, by, bw, bh);
+    g.fillStyle = FOREST; g.fillRect(bx, by, 8, bh);
+    center(amountRow[0].toUpperCase(), by + 40, `700 18px ${F}`, MUTE);
+    center(amountRow[1], by + 96, `800 46px ${M}`, INK, bw - 40);
+    y += BOX;
   }
-  // signature of the platform: thank-you line + website, centred under a thin gold rule
-  g.fillStyle = '#e9d9a0'; g.fillRect(W / 2 - 40, H - 104, 80, 3);
-  g.textAlign = 'center';
-  g.fillStyle = '#1b3c31'; g.font = `700 18px ${F}`;
-  // wrap the thank-you sentence on at most two centred lines (long in French)
+
+  // detail lines
+  y += 8;
+  for (const [label, value] of lines) {
+    y += RH - 16;
+    g.textAlign = 'left'; g.fillStyle = MUTE; g.font = `600 17px ${F}`; g.fillText(fit(label.toUpperCase(), 280), PAD, y);
+    g.textAlign = 'right'; g.fillStyle = INK; g.font = `700 21px ${M}`; g.fillText(fit(value, W - 2 * PAD - 300), W - PAD, y);
+    g.textAlign = 'left'; hr(y + 14, true); y += 16;
+  }
+  if (provisional) {
+    y += 16; g.fillStyle = '#fff4dc'; g.fillRect(PAD, y, W - 2 * PAD, 40); g.strokeStyle = '#d9a440'; g.lineWidth = 1.5; g.strokeRect(PAD, y, W - 2 * PAD, 40);
+    center(t('provisional'), y + 27, `600 17px ${F}`, '#8a5a00'); y += 48;
+  } else y += 16;
+
+  if (qr) {
+    const size = 180, qx = (W - size) / 2, qy = y + 14;
+    g.fillStyle = '#fff'; g.fillRect(qx - 10, qy - 10, size + 20, size + 20); g.strokeStyle = RULE; g.lineWidth = 2; g.strokeRect(qx - 10, qy - 10, size + 20, size + 20);
+    drawQr(g, qr, qx, qy, size);
+    center(t('r_scan'), qy + size + 40, `600 16px ${F}`, MUTE);
+    y += QR;
+  }
+
+  // signatures
+  const sy = y + 70, half = (W - 2 * PAD - 40) / 2;
+  g.strokeStyle = INK; g.lineWidth = 1.5;
+  for (const [i, lbl] of [t('r_sign_agent'), t('r_sign_client')].entries()) {
+    const x0 = PAD + i * (half + 40);
+    g.beginPath(); g.moveTo(x0, sy); g.lineTo(x0 + half, sy); g.stroke();
+    g.fillStyle = MUTE; g.font = `500 15px ${F}`; g.textAlign = 'center'; g.fillText(fit(lbl, half), x0 + half / 2, sy + 24); g.textAlign = 'left';
+  }
+  y += SIGN;
+
+  // footer: customer copy, thanks, website
+  hr(y, false, FOREST, 1);
+  center(t('r_copy').toUpperCase(), y + 30, `700 15px ${F}`, FOREST);
+  g.font = `600 17px ${F}`;
   const thanks = t('r_thanks'), words = thanks.split(' ');
-  let lines = [thanks];
-  if (g.measureText(thanks).width > W - 100) {          // balanced break: two lines of similar length
+  let tl = [thanks];
+  if (g.measureText(thanks).width > W - 2 * PAD) {                // balanced break on two lines
     let best = 1, diff = Infinity;
     for (let i = 1; i < words.length; i++) {
       const d = Math.abs(g.measureText(words.slice(0, i).join(' ')).width - g.measureText(words.slice(i).join(' ')).width);
       if (d < diff) { diff = d; best = i; }
     }
-    lines = [words.slice(0, best).join(' '), words.slice(best).join(' ')];
+    tl = [words.slice(0, best).join(' '), words.slice(best).join(' ')];
   }
-  lines.slice(0, 2).forEach((l, i, a) => g.fillText(fit(l, W - 80), W / 2, H - 50 - (a.length - 1 - i) * 24));
-  g.fillStyle = '#5d6f65'; g.font = `600 16px ${F}`; g.fillText('www.biznimerik.com', W / 2, H - 22);
-  g.textAlign = 'left';
+  tl.slice(0, 2).forEach((l, i) => center(l, y + 64 + i * 24, `600 17px ${F}`, INK));
+  center('www.biznimerik.com', y + 64 + tl.length * 24 + 10, `600 15px ${F}`, MUTE);
+
+  // torn bottom edge
+  g.fillStyle = '#e9ece8'; g.beginPath(); g.moveTo(0, H);
+  for (let x = 0; x <= W; x += 24) { g.lineTo(x, H - TEAR + 4); g.lineTo(x + 12, H - 4); }
+  g.lineTo(W, H); g.closePath(); g.fill();
   return c;
 }
 

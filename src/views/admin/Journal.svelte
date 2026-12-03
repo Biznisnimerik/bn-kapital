@@ -1,5 +1,6 @@
 <script lang="ts">
   import { a, type AKey } from './i18n';
+  import AIcon from './AIcon.svelte';
   import { rpc, errMsg, dateTime, date } from './lib.svelte';
 
   type Row = { at: string; actor_email: string | null; action: string; entity: string; entity_id: string | null; business_name: string | null; old_data: Record<string, unknown> | null; new_data: Record<string, unknown> | null };
@@ -57,6 +58,6 @@
         {/each}
       </tbody>
     </table>
-    {#if !done}<div class="tbl-foot"><span style="flex:1"></span><button type="button" class="abtn sm" disabled={loading} onclick={() => load(true)}>{a('j_more')}</button></div>{/if}
+    {#if !done}<div class="tbl-foot"><span style="flex:1"></span><button type="button" class="abtn sm" disabled={loading} onclick={() => load(true)}><AIcon name="more" size={16} />{a('j_more')}</button></div>{/if}
   {/if}
 </div>

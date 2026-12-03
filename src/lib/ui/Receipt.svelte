@@ -22,6 +22,7 @@
     person: clients.value.find((c) => c.id === tx.value?.client_id)?.name ?? '',
     account: tx.value.session_id ? sessions.value.find((s) => s.id === tx.value?.session_id)?.name ?? null
       : tx.value.group_id ? `${groups.value.find((g) => g.id === tx.value?.group_id)?.name ?? ''} · ${t('sb_round')} ${tx.value.cycle ?? ''}` : null, locale: locale() }) : []);
+  const amount = $derived(tx.value ? rows.find(([l]) => l === t(`tx_${tx.value!.type}` as Key)) : undefined);
   const close = () => (ui.receiptRef = null);
   async function share() {
     if (!tx.value) return;
@@ -30,11 +31,16 @@
 </script>
 
 <Dialog open={!!ui.receiptRef && !!tx.value} onclose={close}>
-  <div class="rh"><b>{head.business}</b>{#if headLine(head)}<small>{headLine(head)}</small>{/if}<span>{t('receipt')}</span></div>
-  {#each rows as [label, value]}<div class="rrow" class:hl={tx.value && label === t(`tx_${tx.value.type}` as Key)} class:code={label === t('r_code')}><span>{label}</span><b>{value}</b></div>{/each}
-  {#if tx.value && tx.value.sync !== 'synced'}<div class="banner warn" style="margin-top:12px">{tx.value.sync === 'failed' ? t('failed') : t('provisional')}</div>{/if}
-  {#if qr}<figure class="rqr"><svg viewBox="0 0 {qr.size} {qr.size}" role="img" aria-label={t('r_scan')}><rect width={qr.size} height={qr.size} fill="#fff" /><path d={qr.d} fill="#12261d" /></svg><figcaption>{t('r_scan')}</figcaption></figure>{/if}
-  <div class="rthanks"><b>{t('r_thanks')}</b><a href="https://www.biznimerik.com" target="_blank" rel="noopener">www.biznimerik.com</a></div>
+  <div class="slip">
+    <div class="rh"><b>{head.business}</b>{#if headLine(head)}<small>{headLine(head)}</small>{/if}
+      <span class="rtitle">{t('r_title')}</span><span class="rno">{t('r_no')} <span>{rows[0]?.[1] ?? ''}</span></span></div>
+    {#if amount}<div class="ramount"><span>{amount[0]}</span><b>{amount[1]}</b></div>{/if}
+    {#each rows.slice(1).filter((r) => r !== amount) as [label, value]}<div class="rrow" class:code={label === t('r_code')}><span>{label}</span><b>{value}</b></div>{/each}
+    {#if tx.value && tx.value.sync !== 'synced'}<div class="banner warn" style="margin-top:12px">{tx.value.sync === 'failed' ? t('failed') : t('provisional')}</div>{/if}
+    {#if qr}<figure class="rqr"><svg viewBox="0 0 {qr.size} {qr.size}" role="img" aria-label={t('r_scan')}><rect width={qr.size} height={qr.size} fill="#fff" /><path d={qr.d} fill="#12261d" /></svg><figcaption>{t('r_scan')}</figcaption></figure>{/if}
+    <div class="rcopy">{t('r_copy')}</div>
+    <div class="rthanks"><b>{t('r_thanks')}</b><a href="https://www.biznimerik.com" target="_blank" rel="noopener">www.biznimerik.com</a></div>
+  </div>
   <div class="bar"><button class="btn primary" onclick={share}>{t('share_image')}</button></div>
   <button class="btn block" style="margin-top:10px" onclick={close}>{t('close')}</button>
 </Dialog>

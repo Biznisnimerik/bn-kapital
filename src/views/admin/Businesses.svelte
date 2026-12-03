@@ -2,6 +2,7 @@
   import { untrack } from 'svelte';
   import { router } from '../../lib/router.svelte';
   import { a, type AKey } from './i18n';
+  import AIcon from './AIcon.svelte';
   import { rpc, errMsg, htg, num, date, rel, exportCsv, wsStatus, type WsStatus } from './lib.svelte';
 
   type Row = { id: string; business_name: string; phone: string | null; address: string | null; owner_email: string | null; plan: string; trial_ends_at: string;
@@ -39,7 +40,7 @@
   <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--a-mute)">{a('b_sort')}
     <select bind:value={sort} style="width:auto">{#each sorts as [k, l] (k)}<option value={k}>{a(l)}</option>{/each}</select></label>
   <span class="grow"></span>
-  <button type="button" class="abtn sm" onclick={csv} disabled={!rows.length}>{a('b_export')}</button>
+  <button type="button" class="abtn sm" onclick={csv} disabled={!rows.length}><AIcon name="download" size={16} />{a('b_export')}</button>
 </div>
 <div class="toolbar2"><div class="seg2" role="group">{#each filters as [k, l] (k)}<button type="button" aria-pressed={status === k} onclick={() => (status = k)}>{a(l)}</button>{/each}</div></div>
 

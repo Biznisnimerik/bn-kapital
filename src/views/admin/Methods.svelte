@@ -2,6 +2,7 @@
   import { supabase } from '../../lib/supabase';
   import { ui } from '../../lib/state/ui.svelte';
   import { a } from './i18n';
+  import AIcon from './AIcon.svelte';
   import { rpc, errMsg, adminData } from './lib.svelte';
 
   type Method = { code: string; label: string; account_number: string; account_name: string; instructions: string; active: boolean };
@@ -24,14 +25,14 @@
 <div class="cols" style="margin-top:0">
   {#each methods as m (m.code)}
     <form class="apanel c6" onsubmit={(e) => { e.preventDefault(); void save(m); }}>
-      <div class="ph"><span>{m.label}</span><span class="sp"></span><span class="pill2 {m.active ? 'ok' : 'mute'}">{m.active ? a('m_on') : a('m_off')}</span></div>
+      <div class="ph"><i class="kic"><AIcon name="phone" size={15} /></i><span>{m.label}</span><span class="sp"></span><span class="pill2 {m.active ? 'ok' : 'mute'}">{m.active ? a('m_on') : a('m_off')}</span></div>
       <div class="grid2">
         <label class="fld"><span>{a('m_number')}</span><input bind:value={m.account_number} inputmode="tel" maxlength="30" placeholder="509 …" /></label>
         <label class="fld"><span>{a('m_name')}</span><input bind:value={m.account_name} maxlength="60" /></label>
       </div>
       <label class="fld"><span>{a('m_instr')}</span><textarea bind:value={m.instructions} maxlength="500" placeholder={a('m_instr_ph')}></textarea></label>
       <label class="chk"><input type="checkbox" bind:checked={m.active} /><b>{a('m_active')}</b></label>
-      <div class="actions"><button class="abtn pri" disabled={busy === m.code}>{a('m_save')}</button></div>
+      <div class="actions"><button class="abtn pri" disabled={busy === m.code}><AIcon name="save" size={16} />{a('m_save')}</button></div>
     </form>
   {/each}
 </div>

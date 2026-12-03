@@ -7,6 +7,7 @@
   import type { PlanRow } from '../lib/domain/types';
   import { compressImage } from '../lib/ui/image';
   import Icon from '../lib/ui/Icon.svelte';
+  import { uuid } from '../lib/uuid';
   import { appSettings } from '../lib/state/settings.svelte';
   import type { Key } from '../lib/i18n';
 
@@ -57,7 +58,7 @@
     if (!proof || !ws) { err = t('e_proof_required'); return; }
     busy = true;
     try {
-      const path = `${ws.id}/${crypto.randomUUID()}.jpg`;
+      const path = `${ws.id}/${uuid()}.jpg`;
       const up = await supabase.storage.from('payment-proofs').upload(path, proof, { contentType: 'image/jpeg', upsert: false });
       if (up.error) { console.error('proof upload', up.error); throw new Error(/fetch|network/i.test(up.error.message) ? up.error.message : 'upload_failed'); }
       const { error } = await supabase.rpc('submit_payment', { p_plan: f.plan, p_months: f.months, p_method: f.method, p_phone: f.phone.trim(), p_ref: f.ref.trim(), p_proof: path });
@@ -66,7 +67,7 @@
     } catch (x) { err = errText(x); } finally { busy = false; }
   }
   async function copyNumber(n: string) {
-    try { await navigator.clipboard.writeText(n.replace(/s/g, '')); ui.say(t('bl_copied')); } catch { /* clipboard blocked: the number stays visible */ }
+    try { await navigator.clipboard.writeText(n.replace(/\s/g, '')); ui.say(t('bl_copied')); } catch { /* clipboard blocked: the number stays visible */ }
   }
   const features = (p: PlanRow) => [t('pf_tk', { n: p.max_tikane_month }), t('pf_sb', { n: p.max_sabotay_month }), p.offline_enabled ? t('pf_offline') : t('pf_online'), ...(p.participant_links ? [p.code === 'plus' ? t('pf_links_premium') : t('pf_links')] : []), ...(p.code !== 'free' ? [t('pf_stats')] : [])];
 </script>

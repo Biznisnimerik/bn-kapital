@@ -2,6 +2,7 @@
   import { ui } from '../../lib/state/ui.svelte';
   import { auth } from '../../lib/state/auth.svelte';
   import { a } from './i18n';
+  import AIcon from './AIcon.svelte';
   import { rpc, errMsg } from './lib.svelte';
 
   let admins = $state<{ user_id: string; email: string | null }[]>([]), email = $state(''), busy = $state(false), err = $state(''), armed = $state<string | null>(null);
@@ -34,5 +35,5 @@
 </div>
 <form class="toolbar2" style="margin-top:14px;max-width:720px" onsubmit={add}>
   <input class="grow" type="email" bind:value={email} placeholder={a('a_email')} aria-label={a('a_email')} autocomplete="off" />
-  <button class="abtn pri" disabled={busy}>{a('a_add')}</button>
+  <button class="abtn pri" disabled={busy}><AIcon name="plus" size={16} />{a('a_add')}</button>
 </form>

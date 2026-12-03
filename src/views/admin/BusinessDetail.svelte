@@ -2,6 +2,7 @@
   import { untrack } from 'svelte';
   import { ui } from '../../lib/state/ui.svelte';
   import { a, type AKey } from './i18n';
+  import AIcon from './AIcon.svelte';
   import { rpc, errMsg, htg, num, cents, date, dateTime, rel, iso10, plusDays, endOfDay, wsStatus, adminData, type WsStatus } from './lib.svelte';
 
   let { id }: { id: string } = $props();
@@ -58,7 +59,7 @@
 </script>
 
 <a class="back" href="#/admin/businesses">← {a('d_back')}</a>
-{#if err}<div class="al bad">{err} <button type="button" class="abtn sm" onclick={load}>{a('retry')}</button></div>
+{#if err}<div class="al bad">{err} <button type="button" class="abtn sm" onclick={load}><AIcon name="refresh" size={16} />{a('retry')}</button></div>
 {:else if !d}<div class="empty2">{a('loading')}</div>
 {:else}
   {@const w = d.workspace}
@@ -71,22 +72,22 @@
         <span>{a('d_created')} {date(w.created_at)}</span><span>· {a('d_last_login')} {rel(d.last_sign_in_at)}</span></div>
     </div>
     <div class="quick">
-      {#if d.owner_email}<a class="abtn sm" href="mailto:{d.owner_email}">{a('d_email')}</a>{/if}
-      {#if w.phone}<a class="abtn sm" href="tel:{w.phone.replace(/\s/g, '')}">{a('d_call')}</a>{/if}
-      {#if wa(w.phone)}<a class="abtn sm" href={wa(w.phone)} target="_blank" rel="noopener">{a('d_whatsapp')}</a>{/if}
+      {#if d.owner_email}<a class="abtn sm" href="mailto:{d.owner_email}"><AIcon name="mail" size={16} />{a('d_email')}</a>{/if}
+      {#if w.phone}<a class="abtn sm" href="tel:{w.phone.replace(/\s/g, '')}"><AIcon name="call" size={16} />{a('d_call')}</a>{/if}
+      {#if wa(w.phone)}<a class="abtn sm" href={wa(w.phone)} target="_blank" rel="noopener"><AIcon name="chat" size={16} />{a('d_whatsapp')}</a>{/if}
     </div>
   </div>
 
   <div class="kgrid">
-    <div class="kpi2"><span class="l">{a('k_clients')}</span><span class="v">{num(d.clients)}</span><span class="s">{num(d.tikane)} Ti Kanè · {num(d.sabotay)} Sabotay</span></div>
-    <div class="kpi2"><span class="l">{a('k_tx')}</span><span class="v">{num(d.transactions)}</span><span class="s">{num(d.tx_30d)} {a('d_tx30')} · {rel(d.last_activity)}</span></div>
-    <div class="kpi2"><span class="l">{a('d_volume')}</span><span class="v" style="font-size:18px">{money(d.volume)}</span></div>
-    <div class="kpi2"><span class="l">{a('d_fees')}</span><span class="v" style="font-size:18px">{money(d.fees)}</span></div>
+    <div class="kpi2"><span class="l"><i class="kic"><AIcon name="users" size={15} /></i>{a('k_clients')}</span><span class="v">{num(d.clients)}</span><span class="s">{num(d.tikane)} Ti Kanè · {num(d.sabotay)} Sabotay</span></div>
+    <div class="kpi2"><span class="l"><i class="kic"><AIcon name="swap" size={15} /></i>{a('k_tx')}</span><span class="v">{num(d.transactions)}</span><span class="s">{num(d.tx_30d)} {a('d_tx30')} · {rel(d.last_activity)}</span></div>
+    <div class="kpi2"><span class="l"><i class="kic"><AIcon name="wallet" size={15} /></i>{a('d_volume')}</span><span class="v" style="font-size:18px">{money(d.volume)}</span></div>
+    <div class="kpi2"><span class="l"><i class="kic"><AIcon name="coins" size={15} /></i>{a('d_fees')}</span><span class="v" style="font-size:18px">{money(d.fees)}</span></div>
   </div>
 
   <div class="cols">
     <section class="apanel c6">
-      <h2>{a('d_sub')}</h2>
+      <h2><AIcon name="badge" size={17} />{a('d_sub')}</h2>
       <div class="grid2">
         <label class="fld"><span>{a('d_plan')}</span><select bind:value={sub.plan}><option value="free">Free</option><option value="basic">Basic</option><option value="plus">Plus</option></select></label>
         {#if sub.plan !== 'free'}<label class="fld"><span>{a('d_expires')}</span><input type="date" bind:value={sub.expires} /></label>
@@ -94,7 +95,7 @@
       </div>
       <div class="fld"><span>{a('d_quick')}</span>
         <div class="quick" style="margin:0">{#each [7, 30, 90, 365] as n (n)}<button type="button" class="abtn sm" onclick={() => { if (sub.plan === 'free') sub.trial = plusDays(sub.trial ? endOfDay(sub.trial) : null, n); else sub.expires = plusDays(sub.expires ? endOfDay(sub.expires) : null, n); }}>+{n} {a('days')}</button>{/each}</div></div>
-      <div class="actions"><button type="button" class="abtn pri" disabled={busy || (sub.plan !== 'free' && !sub.expires)} onclick={() => saveSub()}>{a('d_save_sub')}</button></div>
+      <div class="actions"><button type="button" class="abtn pri" disabled={busy || (sub.plan !== 'free' && !sub.expires)} onclick={() => saveSub()}><AIcon name="save" size={16} />{a('d_save_sub')}</button></div>
       <hr style="border:0;border-top:1px solid var(--a-line);margin:16px 0" />
       <p class="panel-help" style="margin:0 0 10px">{a('d_suspend_help')}</p>
       {#if w.suspended}<button type="button" class="abtn pri" disabled={busy} onclick={toggleSuspend}>{a('d_unsuspend')}</button>
@@ -103,22 +104,22 @@
     </section>
 
     <section class="apanel c6">
-      <h2>{a('d_contact')}</h2>
+      <h2><AIcon name="chat" size={17} />{a('d_contact')}</h2>
       <div class="hrow2"><span>{a('b_owner')}</span><b>{d.owner_email ?? '—'}</b></div>
       <div class="hrow2"><span>{a('st_phone')}</span><b>{w.phone ?? '—'}</b></div>
       <div class="hrow2"><span>{a('d_address')}</span><b>{w.address ?? '—'}</b></div>
       <div class="hrow2"><span>ID</span><b style="font-size:11.5px;font-weight:600">{w.id}</b></div>
       <label class="fld"><span>{a('d_message')}</span><textarea bind:value={message} maxlength="300" placeholder={a('d_message_ph')}></textarea><small>{a('d_message_help')}</small></label>
       <div class="actions">
-        {#if w.admin_message}<button type="button" class="abtn" disabled={busy} onclick={() => act('admin_set_workspace_message', { p_ws: id, p_message: '' })}>{a('d_clear')}</button>{/if}
-        <button type="button" class="abtn pri" disabled={busy || message.trim() === (w.admin_message ?? '')} onclick={() => act('admin_set_workspace_message', { p_ws: id, p_message: message })}>{a('d_send')}</button>
+        {#if w.admin_message}<button type="button" class="abtn" disabled={busy} onclick={() => act('admin_set_workspace_message', { p_ws: id, p_message: '' })}><AIcon name="x" size={16} />{a('d_clear')}</button>{/if}
+        <button type="button" class="abtn pri" disabled={busy || message.trim() === (w.admin_message ?? '')} onclick={() => act('admin_set_workspace_message', { p_ws: id, p_message: message })}><AIcon name="chat" size={16} />{a('d_send')}</button>
       </div>
       <label class="fld"><span>{a('d_note')}</span><textarea bind:value={note} maxlength="2000" placeholder={a('d_note_ph')}></textarea></label>
-      <div class="actions"><button type="button" class="abtn" disabled={busy || note === (d.note ?? '')} onclick={() => act('admin_set_note', { p_ws: id, p_note: note })}>{a('d_save_note')}</button></div>
+      <div class="actions"><button type="button" class="abtn" disabled={busy || note === (d.note ?? '')} onclick={() => act('admin_set_note', { p_ws: id, p_note: note })}><AIcon name="save" size={16} />{a('d_save_note')}</button></div>
     </section>
 
     <section class="apanel c6">
-      <h2>{a('d_payments')}</h2>
+      <h2><AIcon name="wallet" size={17} />{a('d_payments')}</h2>
       {#if d.payments.length}
         <ul class="tl">{#each d.payments as p (p.id)}
           <li><span class="pill2 {ptone(p.status)}" style="float:right">{a(`p_${p.status}` as AKey)}</span>
@@ -130,7 +131,7 @@
     </section>
 
     <section class="apanel c6">
-      <h2>{a('d_history')}</h2>
+      <h2><AIcon name="history" size={17} />{a('d_history')}</h2>
       {#if d.history.length}
         <ul class="tl">{#each d.history as h, i (i)}
           <li><b>{a(label(h))}</b> <small>{dateTime(h.at)} · {h.actor ?? a('d_system')}</small>
