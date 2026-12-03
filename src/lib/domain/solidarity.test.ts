@@ -109,7 +109,7 @@ describe('modules', () => {
     expect(canChoose(ws({ modules: null }), basic, ['solidarite']).ok).toBe(true);
     expect(canChoose(ws({ modules: ['solidarite'] }), basic, ['solidarite', 'tikane'])).toEqual({ ok: false, error: 'modules_limit' });
     expect(canChoose(ws({ plan: 'free' }), null, ['tikane', 'sabotay', 'solidarite']).ok).toBe(true);
-    expect(canChoose(ws(), basic, ['epay'])).toEqual({ ok: false, error: 'invalid_input' });
+    expect(canChoose(ws(), basic, ['ekonomi'])).toEqual({ ok: false, error: 'invalid_input' });
     expect(canChoose(ws({ modules: ['tikane', 'sabotay'] }), basic, ['tikane', 'sabotay']).ok).toBe(true);
   });
 });

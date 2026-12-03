@@ -27,6 +27,8 @@
   import SolidariteDetail from './views/SolidariteDetail.svelte';
   import KrediList from './views/KrediList.svelte';
   import KrediDetail from './views/KrediDetail.svelte';
+  import EpayList from './views/EpayList.svelte';
+  import EpayDetail from './views/EpayDetail.svelte';
   import Verify from './views/Verify.svelte';
   import Splash from './lib/ui/Splash.svelte';
   import LockScreen from './lib/ui/LockScreen.svelte';
@@ -70,6 +72,8 @@
     {:else if seg0 === 'kes' && seg1}<SolidariteDetail id={seg1} />
     {:else if seg0 === 'kredi' && seg1}<KrediDetail id={seg1} />
     {:else if seg0 === 'kredi'}<KrediList />
+    {:else if seg0 === 'epay' && seg1}<EpayDetail id={seg1} />
+    {:else if seg0 === 'epay'}<EpayList />
     {:else if seg0 === 'kes'}<SolidariteList />
     {:else if seg0 === 'modules'}<ModulePicker embedded ondone={() => router.go('/')} />
     {:else if seg0 === 'people'}<People />

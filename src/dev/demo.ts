@@ -121,6 +121,15 @@ export async function startDemo(): Promise<void> {
   };
   await mkLoan('demo-l1', 2, 2000000, 300, 6, 60, 3);                                     // 20 000 HTG, on time
   await mkLoan('demo-l2', 3, 1000000, 350, 6, 75, 1);                                     // 10 000 HTG, 2 installments late
+  // Epay: two savings accounts with a few months of history and last month's interest
+  const mkSav = async (id: string, no: string, who: number, rate: number, moves: [number, number][]) => {
+    await db.savAccounts.put({ id, workspace_id: 'demo', client_id: people[who].id, account_no: no, currency: 'HTG', rate_bp: rate, min_interest_cents: 100000, status: 'active', note: 'Epay pou lekòl timoun yo', opened_at: new Date(real - 70 * DAY).toISOString(), closed_at: null, created_at: new Date(real - 70 * DAY).toISOString() });
+    let b = 0;
+    for (const [k, [daysAgo, amt]] of moves.entries()) { b += amt; const at3 = new Date(real - daysAgo * DAY).toISOString();
+      await db.transactions.put({ id: `${id}-${k}`, workspace_id: 'demo', client_id: people[who].id, type: amt > 0 ? 'sav_in' : 'sav_out', currency: 'HTG', amount_cents: Math.abs(amt), effect_cents: amt, fee_cents: 0, session_id: null, group_id: null, hand_id: null, cycle: null, reverses_id: null, sav_account_id: id, note: null, occurred_at: at3, created_at: at3, client_ref: null, receipt_no: 'x', verify_code: null, balance_after_cents: b, progress_done: null, progress_total: null, sync: 'synced' }); }
+  };
+  await mkSav('demo-s1', 'EP-000001', 0, 400, [[68, 500000], [50, 300000], [35, 300000], [20, -200000], [5, 250000]]);
+  await mkSav('demo-s2', 'EP-000002', 5, 0, [[40, 150000], [10, 100000]]);
   await mkLoan('demo-l3', 4, 500000, 250, 3, 100, 3, { status: 'paid', closed_at: new Date(real - 40 * DAY).toISOString() });  // paid off
 
   clock = real;
@@ -137,7 +146,7 @@ export async function startDemo(): Promise<void> {
     auth.db = db;
     auth.session = { user: { id: 'demo' } } as never;
     auth.workspace = { id: 'demo', owner_id: 'demo', business_name: 'Kay Maryz Sèvis', phone: '+509 3700 1234', address: 'Delmas 33, Pòtoprens', plan: 'plus',
-      modules: new URLSearchParams(location.search).has('new') ? null : ['tikane', 'sabotay', 'solidarite', 'kredi'],   // &new = module menu of a new business
+      modules: new URLSearchParams(location.search).has('new') ? null : ['tikane', 'sabotay', 'solidarite', 'kredi', 'epay'],   // &new = module menu of a new business
       trial_ends_at: new Date().toISOString(), plan_expires_at: new Date(Date.now() + 40 * DAY).toISOString(), receipt_seq: 0, created_at: '' };
     auth.plan = { code: 'plus', name: 'Plus', price_htg: 600, max_modules: 6, max_tikane_month: 5, max_sabotay_month: 5, offline_enabled: true, participant_links: true };
     lock.attach('demo');

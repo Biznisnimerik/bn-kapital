@@ -30,6 +30,9 @@ export function checkReversal(orig: Transaction | undefined, all: Transaction[])
   if (orig.type === 'sol_aid') return { ok: false, error: 'aid_cannot_be_reversed' };
   // Mikwo-kredi: a disbursement is undone by cancelling the loan; only the last repayment can be reversed
   if (orig.type === 'loan_out') return { ok: false, error: 'cancel_loan_instead' };
+  // Epay: credited interest is final; a deposit cannot be reversed below zero
+  if (orig.type === 'sav_int') return { ok: false, error: 'interest_cannot_be_reversed' };
+  if (orig.sav_account_id && all.filter((t) => t.sav_account_id === orig.sav_account_id).reduce((a, t) => a + t.effect_cents, 0) - orig.effect_cents < 0) return { ok: false, error: 'balance_too_low' };
   if (orig.type === 'loan_in' && all.some((t) => t.loan_id === orig.loan_id && t.type === 'loan_in' && !rev.has(t.id) && t.id !== orig.id && t.occurred_at > orig.occurred_at)) return { ok: false, error: 'reverse_last_payment_first' };
   if (orig.type === 'sol_in' && orig.fund_id && all.filter((t) => t.fund_id === orig.fund_id).reduce((a, t) => a + t.effect_cents, 0) - orig.effect_cents < 0) return { ok: false, error: 'balance_too_low' };
   return { ok: true };

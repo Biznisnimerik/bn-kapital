@@ -327,7 +327,7 @@ await as(ADM, () => q(`select admin_review_payment($1, false, 'Tès')`, [usd.id]
 
 console.log('\n== 17. modules chosen by the business');
 ok(!(await err(() => as(U1, () => q(`select set_modules(array['tikane','sabotay','solidarite'])`)))), 'Plus business turns on Kes Solidarite next to Ti Kane and Sabotay');
-ok((await err(() => as(U1, () => q(`select set_modules(array['epay'])`))))?.includes('invalid_input'), 'a module that does not exist yet cannot be chosen');
+ok((await err(() => as(U1, () => q(`select set_modules(array['ekonomi'])`))))?.includes('invalid_input'), 'a module that does not exist yet cannot be chosen');
 ok((await err(() => as(U1, () => q(`update workspaces set modules = array['tikane'] where owner_id = auth.uid()`)))) != null, 'modules cannot be changed by a direct update');
 const w2 = (await q(`select id from workspaces where business_name = 'Lakay Jean'`))[0];
 await q(`update workspaces set plan = 'basic', plan_expires_at = now() + interval '30 days', suspended = false where id = $1`, [w2.id]);
@@ -485,6 +485,58 @@ ok((await err(() => L(`select loan_write_off($1, '')`, [LN5])))?.includes('reaso
 ok((await L(`select * from loan_write_off($1, 'Moun nan kite peyi a')`, [LN5]))[0].status === 'written_off', 'a write-off closes the loan as a loss');
 ok((await as(U2, () => q(`select count(*)::int n from loans`)))[0].n === 0, 'another business sees none of these loans');
 ok((await err(() => as(U2, () => q(`select loan_pay($1, 100)`, [LN5]))))?.includes('not_found'), 'another business cannot record a repayment');
+
+console.log('\n== 21. Epay: savings accounts, deposits, withdrawals, monthly interest, closing');
+await as(U1, () => q(`select set_modules(array['tikane','sabotay','solidarite','kredi','epay'])`));
+const E = (sql, p = []) => as(U1, () => q(sql, p));
+const SA1 = 'ea000000-0000-0000-0000-000000000001', SA2 = 'ea000000-0000-0000-0000-000000000002';
+const a1 = (await E(`select * from sav_open($1,$2,'HTG',600,100000,'Epay lekòl')`, [SA1, C3]))[0];
+ok(/^EP-\d{6}$/.test(a1.account_no), `the server gives the account number (${a1.account_no})`);
+ok((await err(() => as(U2, () => q(`select sav_open($1,$2,'HTG',0,0)`, ['ea000000-0000-0000-0000-000000000009', C3])))) != null, 'a business without the module cannot open savings accounts');
+ok((await err(() => E(`select sav_open($1,$2,'HTG',2500,0)`, ['ea000000-0000-0000-0000-000000000008', C3])))?.includes('invalid_input'), 'a yearly rate above 20 % is refused');
+const SREF = 'eb000000-0000-0000-0000-000000000001';
+const sd1 = (await E(`select * from sav_move($1,'sav_in',500000,$2)`, [SA1, SREF]))[0];
+const sd1b = (await E(`select * from sav_move($1,'sav_in',500000,$2)`, [SA1, SREF]))[0];
+ok(sd1.id === sd1b.id && Number(sd1.balance_after_cents) === 500000 && sd1.receipt_no.startsWith('BNK-'), 'deposit with a receipt; an offline replay counts once');
+const sw1 = (await E(`select * from sav_move($1,'sav_out',200000)`, [SA1]))[0];
+ok(Number(sw1.balance_after_cents) === 300000, 'withdrawal: 5 000 - 2 000 = 3 000 HTG');
+ok((await err(() => E(`select sav_move($1,'sav_out',300001)`, [SA1])))?.includes('insufficient_balance'), 'never more than the balance');
+ok((await err(() => rt({ p_type: 'reversal', p_client_id: C3, p_reverses_id: sd1.id })))?.includes('balance_too_low'), 'a deposit cannot be reversed if the money already left');
+ok(!(await err(() => rt({ p_type: 'reversal', p_client_id: C3, p_reverses_id: sw1.id }))), 'a mistaken withdrawal can be reversed');
+ok(Number((await q(`select sav_balance($1) b`, [SA1]))[0].b) === 500000, 'balance back to 5 000 HTG after the reversal');
+// interest of last month: account opened on day 1, 10 000 HTG on day 1, + 10 000 HTG on day 16
+await E(`select sav_open($1,$2,'HTG',600,100000)`, [SA2, C4]);
+const pm = (await q(`select to_char(haiti_month(now() - interval '1 month'), 'YYYY-MM') m`))[0].m;
+await q(`update sav_accounts set opened_at = (($1 || '-01')::date)::timestamp at time zone 'America/Port-au-Prince' where id = $2`, [pm, SA2]);
+const ins = (day, amt, no) => q(`insert into transactions (workspace_id, client_id, type, currency, amount_cents, effect_cents, fee_cents, sav_account_id, occurred_at, created_by, receipt_seq, receipt_no, verify_code)
+  values ($1,$2,'sav_in','HTG',$3,$3,0,$4, (($5 || '-' || $6)::date + time '12:00')::timestamp at time zone 'America/Port-au-Prince', $7, 900000 + $8::int, 'TEST-' || $8, 'ABCDEFGH')`, [w1.id, C4, amt, SA2, pm, day, U1, String(no)]);
+await ins('01', 1000000, 1); await ins('16', 1000000, 2);
+const pmDays = new Date(Number(pm.slice(0, 4)), Number(pm.slice(5, 7)), 0).getDate();
+const avgExp = Math.round((15 * 1000000 + (pmDays - 15) * 2000000) / pmDays), intExp = Math.round(avgExp * 600 / 10000 * pmDays / 365);
+ok((await err(() => E(`select sav_post_interest(to_char(haiti_month(now()), 'YYYY-MM'))`)))?.includes('month_not_finished'), 'interest only for a finished month');
+const n1 = (await E(`select sav_post_interest($1) n`, [pm]))[0].n;
+const ir = (await q(`select avg_cents::bigint a, amount_cents::bigint i from sav_interest where account_id = $1 and month = $2`, [SA2, pm]))[0];
+ok(Number(ir.a) === avgExp && Number(ir.i) === intExp, `interest on the average daily balance: avg ${avgExp / 100} HTG x 6 % x ${pmDays}/365 = ${intExp / 100} HTG`);
+ok((await E(`select sav_post_interest($1) n`, [pm]))[0].n === 0 && n1 >= 1, 'the same month is never credited twice');
+const itx = (await q(`select * from transactions where sav_account_id = $1 and type = 'sav_int'`, [SA2]))[0];
+ok((await err(() => rt({ p_type: 'reversal', p_client_id: C4, p_reverses_id: itx.id })))?.includes('interest_cannot_be_reversed'), 'credited interest is never reversed');
+// minimum balance for interest
+const SA3 = 'ea000000-0000-0000-0000-000000000003';
+await E(`select sav_open($1,$2,'HTG',600,5000000)`, [SA3, C3]);
+await q(`update sav_accounts set opened_at = (($1 || '-01')::date)::timestamp at time zone 'America/Port-au-Prince' where id = $2`, [pm, SA3]);
+await q(`insert into transactions (workspace_id, client_id, type, currency, amount_cents, effect_cents, fee_cents, sav_account_id, occurred_at, created_by, receipt_seq, receipt_no, verify_code)
+  values ($1,$2,'sav_in','HTG',100000,100000,0,$3, (($4 || '-02')::date + time '12:00')::timestamp at time zone 'America/Port-au-Prince', $5, 900003, 'TEST-3', 'ABCDEFGH')`, [w1.id, C3, SA3, pm, U1]);
+await q(`delete from sav_interest where account_id = $1`, [SA3]);
+await E(`select sav_post_interest($1)`, [pm]);
+ok(Number((await q(`select amount_cents::bigint i from sav_interest where account_id = $1`, [SA3]))[0].i) === 0, 'no interest when the average is below the minimum of the account');
+// closing
+ok((await err(() => E(`select sav_close($1)`, [SA1])))?.includes('balance_not_zero'), 'an account with money cannot be closed');
+await E(`select sav_move($1,'sav_out',500000)`, [SA1]);
+ok((await E(`select * from sav_close($1)`, [SA1]))[0].status === 'closed', 'empty account closed');
+ok((await err(() => E(`select sav_move($1,'sav_in',100)`, [SA1])))?.includes('account_closed'), 'a closed account is final');
+ok((await as(U2, () => q(`select count(*)::int n from sav_accounts`)))[0].n === 0, 'another business sees none of these accounts');
+ok((await err(() => as(U2, () => q(`select sav_move($1,'sav_in',100)`, [SA2]))))?.includes('not_found'), 'another business cannot deposit into them');
+ok((await err(() => E(`insert into sav_accounts (workspace_id, client_id, account_no, currency, created_by) values ($1,$2,'EP-999999','HTG',auth.uid())`, [w1.id, C3]))) != null, 'an account cannot be written directly');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

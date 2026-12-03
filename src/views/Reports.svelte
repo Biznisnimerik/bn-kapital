@@ -27,7 +27,8 @@
   const period = $derived<Period>(mode === 'month' ? monthBounds(today) : mode === 'last' ? monthBounds(today, 1) : mode === 'all' ? { from: null, to: null }
     : { from: isValidDate(from) ? from : null, to: isValidDate(to) ? to : null });
   const funds = live(() => auth.db!.funds.toArray(), [] as { id: string; name: string }[]);
-  const r: Report = $derived(buildReport({ period, clientId: person || null, clients: clients.value, sessions: sessions.value, members: members.value, groups: groups.value, hands: hands.value, txs: txs.value, funds: funds.value }));
+  const savs = live(() => auth.db!.savAccounts.toArray(), [] as { id: string; account_no: string }[]);
+  const r: Report = $derived(buildReport({ period, clientId: person || null, clients: clients.value, sessions: sessions.value, members: members.value, groups: groups.value, hands: hands.value, txs: txs.value, funds: funds.value, savs: savs.value }));
   const curs = $derived((['HTG', 'USD'] as Currency[]).filter((c) => r.totals[c].count > 0 || c === 'HTG'));
   const m = (c: number, cur: Currency) => formatMoney(c, cur, locale());
   const periodText = $derived(period.from || period.to ? `${period.from ? formatDate(period.from) : '…'} → ${period.to ? formatDate(period.to) : '…'}` : t('rp_all'));

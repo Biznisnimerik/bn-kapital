@@ -6,13 +6,15 @@ export const MODULES: { code: ModuleCode; ready: boolean }[] = [
   { code: 'sabotay', ready: true },
   { code: 'solidarite', ready: true },
   { code: 'kredi', ready: true },
-  { code: 'epay', ready: false },
+  { code: 'epay', ready: true },
   { code: 'ekonomi', ready: false }
 ];
 export const AVAILABLE: ModuleCode[] = MODULES.filter((m) => m.ready).map((m) => m.code);
 
 /** Businesses created before the menu existed run Ti Kane + Sabotay. */
 export const modulesOf = (ws: Workspace | null | undefined): ModuleCode[] => ws?.modules ?? ['tikane', 'sabotay'];
+/** The calendar sits in the bottom bar only while it is not crowded (more than 3 modules: it moves to a link on the home page). */
+export const calendarInNav = (ws: Workspace | null | undefined): boolean => modulesOf(ws).length <= 3;
 export const hasModule = (ws: Workspace | null | undefined, m: ModuleCode): boolean => modulesOf(ws).includes(m);
 
 /** Same rule as SQL set_modules(): trial = every module, paid plan = its limit; keeping (or reducing) what is already on is always allowed. */

@@ -16,6 +16,7 @@
   const sessions = live(() => auth.db?.sessions.toArray() ?? [], [] as TikaneSession[]);
   const groups = live(() => auth.db?.groups.toArray() ?? [], [] as SabotayGroup[]);
   const funds = live(() => auth.db?.funds.toArray() ?? [], [] as SolFund[]);
+  const savs = live(() => auth.db?.savAccounts.toArray() ?? [], [] as { id: string; account_no: string }[]);
   const head = $derived({ business: auth.workspace?.business_name ?? '', phone: auth.workspace?.phone, address: auth.workspace?.address });
   // QR only once the server has confirmed the receipt (it then has its verification code)
   const qr = $derived(tx.value?.verify_code && tx.value.sync === 'synced' ? qrSvgPath(verifyUrl(tx.value.receipt_no, tx.value.verify_code)) : null);
@@ -24,7 +25,8 @@
     account: tx.value.session_id ? sessions.value.find((s) => s.id === tx.value?.session_id)?.name ?? null
       : tx.value.group_id ? `${groups.value.find((g) => g.id === tx.value?.group_id)?.name ?? ''} · ${t('sb_round')} ${tx.value.cycle ?? ''}`
       : tx.value.fund_id ? funds.value.find((f) => f.id === tx.value?.fund_id)?.name ?? null
-      : tx.value.loan_id ? t('mod_kredi') : null, locale: locale() }) : []);
+      : tx.value.loan_id ? t('mod_kredi')
+      : tx.value.sav_account_id ? `${t('nav_epay')} ${savs.value.find((s) => s.id === tx.value?.sav_account_id)?.account_no ?? ''}` : null, locale: locale() }) : []);
   const amount = $derived(tx.value ? rows.find(([l]) => l === t(`tx_${tx.value!.type}` as Key)) : undefined);
   const close = () => (ui.receiptRef = null);
   async function share() {

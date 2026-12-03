@@ -81,7 +81,8 @@ export async function pull(sb: SupabaseClient, db: BnkDB): Promise<{ skipped: bo
   for (const [table, store] of small) await pullTable(sb, db, table, store);
   // Kès Solidarite: tables exist only once the 20261203090000 migration ran (an older server is skipped, never an error)
   const sol: Array<[string, { bulkPut: (rows: never[]) => Promise<unknown> }]> = [['sol_funds', db.funds], ['sol_members', db.solMembers], ['sol_requests', db.solRequests], ['sol_votes', db.solVotes],
-    ['loans', db.loans], ['loan_installments', db.installments], ['loan_penalties', db.penalties]];
+    ['loans', db.loans], ['loan_installments', db.installments], ['loan_penalties', db.penalties],
+    ['sav_accounts', db.savAccounts], ['sav_interest', db.savInterest]];
   for (const [table, store] of sol) {
     try { await pullTable(sb, db, table, store); }
     catch (e) { if (!missingTable(e)) throw e; }

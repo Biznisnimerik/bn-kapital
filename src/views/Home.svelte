@@ -7,6 +7,7 @@
   import { formatMoney } from '../lib/domain/money';
   import { haitiParts, formatDate, haitiToday } from '../lib/domain/dates';
   import CountUp from '../lib/ui/CountUp.svelte';
+  import { calendarInNav, hasModule } from '../lib/domain/modules';
   import type { Client, Currency, Transaction } from '../lib/domain/types';
   import type { Key } from '../lib/i18n';
   const txs = live(() => auth.db!.transactions.toArray(), [] as Transaction[]);
@@ -35,6 +36,7 @@
     </div>
   </section>
   <a class="card setlink meta" href="#/reports" style="margin-top:12px"><b>{t('nav_reports')}</b><span class="muted">{t('rp_hint')}</span><Icon name="chevron" /></a>
+  {#if !calendarInNav(auth.workspace) && (hasModule(auth.workspace, 'tikane') || hasModule(auth.workspace, 'sabotay'))}<a class="card setlink meta" href="#/calendar" style="margin-top:10px"><b>{t('nav_calendar')}</b><span class="muted">{t('cal_tz')}</span><Icon name="chevron" /></a>{/if}
   <h2>{t('recent')}</h2>
   {#if recent.length}
     <div class="list">

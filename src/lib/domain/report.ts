@@ -20,7 +20,7 @@ const inPeriod = (d: string, p: Period) => (!p.from || d >= p.from) && (!p.to ||
  * Business report for a period (optionally one person). Period totals count only entries that were NOT reversed;
  * balances are "as of now" (the whole ledger), like a bank statement.
  */
-export function buildReport(a: { period: Period; clientId?: string | null; clients: Client[]; sessions: TikaneSession[]; members: TikaneMember[]; groups: SabotayGroup[]; hands: SabotayHand[]; txs: Transaction[]; /** Kès Solidarite names (optional) */ funds?: { id: string; name: string }[] }): Report {
+export function buildReport(a: { period: Period; clientId?: string | null; clients: Client[]; sessions: TikaneSession[]; members: TikaneMember[]; groups: SabotayGroup[]; hands: SabotayHand[]; txs: Transaction[]; /** Kès Solidarite names (optional) */ funds?: { id: string; name: string }[]; /** Epay account numbers (optional) */ savs?: { id: string; account_no: string }[] }): Report {
   const rev = reversedIds(a.txs);
   const name = (id: string) => a.clients.find((c) => c.id === id)?.name ?? '';
   const mine = (t: Transaction) => !a.clientId || t.client_id === a.clientId;
@@ -65,7 +65,8 @@ export function buildReport(a: { period: Period; clientId?: string | null; clien
 
   const account = (t: Transaction) => t.session_id ? a.sessions.find((s) => s.id === t.session_id)?.name ?? ''
     : t.group_id ? `${a.groups.find((g) => g.id === t.group_id)?.name ?? ''}${t.cycle ? ` #${t.cycle}` : ''}`
-    : t.fund_id ? a.funds?.find((f) => f.id === t.fund_id)?.name ?? '' : '';
+    : t.fund_id ? a.funds?.find((f) => f.id === t.fund_id)?.name ?? ''
+    : t.sav_account_id ? a.savs?.find((s) => s.id === t.sav_account_id)?.account_no ?? '' : '';
   const txs: TxRow[] = [...period].sort((x, y) => x.occurred_at.localeCompare(y.occurred_at)).map((t) => ({
     date: txDate(t), receipt: t.receipt_no, person: name(t.client_id), account: account(t), type: t.type, currency: t.currency,
     amount: t.amount_cents, fee: t.fee_cents ?? 0, effect: t.effect_cents, reversed: rev.has(t.id) }));

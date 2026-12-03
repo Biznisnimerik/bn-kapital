@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import type { Installment, Loan, LoanPenalty } from '../domain/loans';
+import type { SavAccount, SavInterest } from '../domain/savings';
 import type { Client, SabotayGroup, SabotayHand, SolFund, SolMember, SolRequest, SolVote, TikaneMember, TikaneSession, Transaction } from '../domain/types';
 
 export interface OutboxItem {
@@ -23,6 +24,8 @@ export class BnkDB extends Dexie {
   loans!: Table<Loan, string>;
   installments!: Table<Installment, string>;
   penalties!: Table<LoanPenalty, string>;
+  savAccounts!: Table<SavAccount, string>;
+  savInterest!: Table<SavInterest, string>;
   outbox!: Table<OutboxItem, number>;
   meta!: Table<{ key: string; value: unknown }, string>;
   constructor(name: string) {
@@ -54,6 +57,12 @@ export class BnkDB extends Dexie {
       installments: 'id, loan_id',
       penalties: 'id, loan_id',
       transactions: 'id, client_id, session_id, group_id, fund_id, loan_id, occurred_at, client_ref, sync'
+    });
+    // Epay
+    this.version(5).stores({
+      savAccounts: 'id, client_id, status',
+      savInterest: 'id, account_id',
+      transactions: 'id, client_id, session_id, group_id, fund_id, loan_id, sav_account_id, occurred_at, client_ref, sync'
     });
   }
 }
