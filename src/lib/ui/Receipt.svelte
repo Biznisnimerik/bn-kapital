@@ -23,7 +23,8 @@
     person: clients.value.find((c) => c.id === tx.value?.client_id)?.name ?? '',
     account: tx.value.session_id ? sessions.value.find((s) => s.id === tx.value?.session_id)?.name ?? null
       : tx.value.group_id ? `${groups.value.find((g) => g.id === tx.value?.group_id)?.name ?? ''} · ${t('sb_round')} ${tx.value.cycle ?? ''}`
-      : tx.value.fund_id ? funds.value.find((f) => f.id === tx.value?.fund_id)?.name ?? null : null, locale: locale() }) : []);
+      : tx.value.fund_id ? funds.value.find((f) => f.id === tx.value?.fund_id)?.name ?? null
+      : tx.value.loan_id ? t('mod_kredi') : null, locale: locale() }) : []);
   const amount = $derived(tx.value ? rows.find(([l]) => l === t(`tx_${tx.value!.type}` as Key)) : undefined);
   const close = () => (ui.receiptRef = null);
   async function share() {

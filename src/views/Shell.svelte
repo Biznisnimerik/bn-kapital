@@ -19,6 +19,7 @@
     { href: '/tikane', key: 'nav_tikane', mod: 'tikane', icon: 'M9 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM15 9.5a6 6 0 1 1-5.5 5.5' },
     { href: '/sabotay', key: 'nav_sabotay', mod: 'sabotay', icon: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2.5 20c0-3 2.5-5 5.5-5s5.5 2 5.5 5M13 20c0-3 2.5-5 5.5-5s3 2 3 5' },
     { href: '/kes', key: 'nav_solidarite', mod: 'solidarite', icon: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10zM8.5 11.5h2l1-2 1.5 4 1-2h1.5' },
+    { href: '/kredi', key: 'nav_kredi', mod: 'kredi', icon: 'M3 7h18v10H3zM3 10.5h18M7 14h3M15 7V5M9 7V5' },
     { href: '/calendar', key: 'nav_calendar', mod: ['tikane', 'sabotay'], icon: 'M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18M8 3v4M16 3v4' },
     { href: '/settings', key: 'nav_settings', icon: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z' }
   ];

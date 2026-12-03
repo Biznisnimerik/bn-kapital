@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie';
+import type { Installment, Loan, LoanPenalty } from '../domain/loans';
 import type { Client, SabotayGroup, SabotayHand, SolFund, SolMember, SolRequest, SolVote, TikaneMember, TikaneSession, Transaction } from '../domain/types';
 
 export interface OutboxItem {
@@ -19,6 +20,9 @@ export class BnkDB extends Dexie {
   solMembers!: Table<SolMember, string>;
   solRequests!: Table<SolRequest, string>;
   solVotes!: Table<SolVote, string>;
+  loans!: Table<Loan, string>;
+  installments!: Table<Installment, string>;
+  penalties!: Table<LoanPenalty, string>;
   outbox!: Table<OutboxItem, number>;
   meta!: Table<{ key: string; value: unknown }, string>;
   constructor(name: string) {
@@ -43,6 +47,13 @@ export class BnkDB extends Dexie {
       solRequests: 'id, fund_id, member_id, status',
       solVotes: 'id, request_id',
       transactions: 'id, client_id, session_id, group_id, fund_id, occurred_at, client_ref, sync'
+    });
+    // Mikwo-kredi
+    this.version(4).stores({
+      loans: 'id, client_id, status',
+      installments: 'id, loan_id',
+      penalties: 'id, loan_id',
+      transactions: 'id, client_id, session_id, group_id, fund_id, loan_id, occurred_at, client_ref, sync'
     });
   }
 }

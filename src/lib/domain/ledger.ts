@@ -6,8 +6,9 @@ export function activeDeposits(txs: Transaction[], sessionId: string, clientId: 
 }
 export const balance = (txs: Transaction[], sessionId: string, clientId: string): number =>
   txs.filter((t) => t.session_id === sessionId && t.client_id === clientId).reduce((a, t) => a + t.effect_cents, 0);
+/** Money held for people (Ti Kane, Sabotay, Kès Solidarite). Loans are the business's own capital: they are shown in Mikwo-kredi, not here. */
 export const totalHeld = (txs: Transaction[], currency: string): number =>
-  txs.filter((t) => t.currency === currency).reduce((a, t) => a + t.effect_cents, 0);
+  txs.filter((t) => t.currency === currency && !t.loan_id).reduce((a, t) => a + t.effect_cents, 0);
 
 import type { RuleError } from './types';
 /** Organizer fees earned (deposits and payouts that were not reversed). */
@@ -27,6 +28,9 @@ export function checkReversal(orig: Transaction | undefined, all: Transaction[])
   if (orig.type === 'deposit' && orig.session_id && balance(all, orig.session_id, orig.client_id) - orig.effect_cents < 0) return { ok: false, error: 'balance_too_low' };
   // Kès Solidarite: help paid out is final; a contribution can be reversed only while the fund still holds it
   if (orig.type === 'sol_aid') return { ok: false, error: 'aid_cannot_be_reversed' };
+  // Mikwo-kredi: a disbursement is undone by cancelling the loan; only the last repayment can be reversed
+  if (orig.type === 'loan_out') return { ok: false, error: 'cancel_loan_instead' };
+  if (orig.type === 'loan_in' && all.some((t) => t.loan_id === orig.loan_id && t.type === 'loan_in' && !rev.has(t.id) && t.id !== orig.id && t.occurred_at > orig.occurred_at)) return { ok: false, error: 'reverse_last_payment_first' };
   if (orig.type === 'sol_in' && orig.fund_id && all.filter((t) => t.fund_id === orig.fund_id).reduce((a, t) => a + t.effect_cents, 0) - orig.effect_cents < 0) return { ok: false, error: 'balance_too_low' };
   return { ok: true };
 }

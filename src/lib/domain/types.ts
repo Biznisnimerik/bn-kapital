@@ -3,7 +3,7 @@ export type PlanCode = 'free' | 'basic' | 'plus';
 export type Frequency = 'daily' | 'weekly' | 'monthly' | 'custom';
 export type FeeKind = 'none' | 'fixed' | 'percent' | 'deposits';
 export interface Fee { fee_kind?: FeeKind; fee_value?: number }
-export type TxType = 'deposit' | 'withdrawal' | 'contribution' | 'payout' | 'reversal' | 'sol_in' | 'sol_aid';
+export type TxType = 'deposit' | 'withdrawal' | 'contribution' | 'payout' | 'reversal' | 'sol_in' | 'sol_aid' | 'loan_out' | 'loan_in';
 /** Modules a business can run (menu after sign-in). Only AVAILABLE_MODULES can be chosen today. */
 export type ModuleCode = 'tikane' | 'sabotay' | 'kredi' | 'epay' | 'ekonomi' | 'solidarite';
 
@@ -26,6 +26,7 @@ export interface Transaction {
   /** organizer fee kept on this deposit / payout (0 when none) */ fee_cents?: number;
   session_id: string | null; group_id: string | null; hand_id: string | null; cycle: number | null; reverses_id: string | null;
   /** Kès Solidarite */ fund_id?: string | null; sol_request_id?: string | null;
+  /** Mikwo-kredi: loan, and how a repayment was split (set by the server) */ loan_id?: string | null; loan_principal_cents?: number | null; loan_interest_cents?: number | null; loan_penalty_cents?: number | null;
   note: string | null; occurred_at: string; created_at: string; client_ref: string | null; receipt_no: string; verify_code: string | null;
   balance_after_cents: number | null; progress_done: number | null; progress_total: number | null;
   /** local-only: pending = not yet confirmed by the server */
@@ -37,7 +38,7 @@ export type RuleError =
   | 'insufficient_balance' | 'invalid_amount' | 'not_a_member' | 'workspace_readonly' | 'quota_exceeded'
   | 'original_not_found' | 'already_reversed' | 'cannot_reverse_a_reversal' | 'balance_too_low'
   | 'contributions_missing' | 'already_paid' | 'group_finished' | 'group_started' | 'group_ended' | 'position_locked'
-  | 'invalid_count' | 'invalid_position' | 'hand_not_found' | 'group_not_found' | 'reverse_payout_first' | 'invalid_fee' | 'aid_cannot_be_reversed';
+  | 'invalid_count' | 'invalid_position' | 'hand_not_found' | 'group_not_found' | 'reverse_payout_first' | 'invalid_fee' | 'aid_cannot_be_reversed' | 'cancel_loan_instead' | 'reverse_last_payment_first';
 
 // ---------------------------------------------------------------- Kès Solidarite
 export type SolEvent = 'deces' | 'maladi' | 'aksidan' | 'dife' | 'katastwof' | 'nesans' | 'lekol' | 'lot';

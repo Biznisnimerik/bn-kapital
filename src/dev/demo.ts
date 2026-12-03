@@ -10,6 +10,8 @@ import { BnkDB } from '../lib/data/db';
 import { haitiToday, addPeriod } from '../lib/domain/dates';
 import { addClient, addHands, addMember, createGroup, createSession, recordContribution, recordDeposit, recordPayout, recordWithdrawal, type Ctx } from '../lib/data/repo';
 import { addSolMember, contribute, createFund } from '../lib/data/solidarity';
+import { schedule, type Loan } from '../lib/domain/loans';
+import type { Client } from '../lib/domain/types';
 
 const DAY = 864e5;
 
@@ -23,7 +25,7 @@ export async function startDemo(): Promise<void> {
   const ctx: Ctx = { db, workspaceId: 'demo', userId: 'demo', writable: () => true, isOnline: () => true, offlineAllowed: true, kick: () => {}, now: () => clock };
   const today = haitiToday(real), ago = (d: number) => addPeriod(today, -d, 'daily');
 
-  const people = [];
+  const people: Client[] = [];
   const list: [string, string, string][] = [
     ['Rose-Merline Pierre-Louis', '+509 3712 4580', 'Delmas 33'], ['Jean Baptiste', '+509 4890 2214', 'Pétion-Ville'],
     ['Marie Ange Dorvil', '+509 3645 7731', 'Carrefour Feuilles'], ['Wilner Joseph', '+509 3198 6642', 'Tabarre 36'],
@@ -98,6 +100,29 @@ export async function startDemo(): Promise<void> {
     { id: 'demo-v2', workspace_id: 'demo', request_id: 'demo-r1', member_id: fm[1].id, approve: true, note: null, created_at: iso(10) },
     { id: 'demo-v3', workspace_id: 'demo', request_id: 'demo-r2', member_id: fm[0].id, approve: true, note: null, created_at: iso(1) }]);
 
+  // Mikwo-kredi (in production the server builds the schedule; here the same function is used locally)
+  const mkLoan = async (id: string, who: number, principal: number, rate: number, n: number, firstDueAgo: number, paidInst: number, extra: Partial<Loan> = {}) => {
+    const l: Loan = { id, workspace_id: 'demo', client_id: people[who].id, guarantor_client_id: null, group_name: null, currency: 'HTG', principal_cents: principal, fee_cents: Math.round(principal * 0.02),
+      rate_bp: rate, method: 'declining', frequency: 'monthly', installments: n, first_due: ago(firstDueAgo), grace_days: 3, late_fee_cents: 25000, purpose: 'Machandiz pou boutik la', capacity_cents: null,
+      status: 'active', closed_at: null, close_note: null, created_at: new Date(real - (firstDueAgo + 30) * DAY).toISOString(), ...extra };
+    const rows = schedule(l).map((x) => ({ ...x, id: `${id}-${x.n}`, workspace_id: 'demo' }));
+    await db.loans.put(l); await db.installments.bulkPut(rows);
+    await db.transactions.put({ id: `${id}-out`, workspace_id: 'demo', client_id: l.client_id, type: 'loan_out', currency: 'HTG', amount_cents: principal, effect_cents: -(principal - l.fee_cents), fee_cents: l.fee_cents,
+      session_id: null, group_id: null, hand_id: null, cycle: null, reverses_id: null, loan_id: id, note: null, occurred_at: l.created_at, created_at: l.created_at, client_ref: null, receipt_no: 'x', verify_code: null,
+      balance_after_cents: rows.reduce((a, x) => a + x.principal_cents + x.interest_cents, 0), progress_done: 0, progress_total: n, sync: 'synced' });
+    let left = rows.reduce((a, x) => a + x.principal_cents + x.interest_cents, 0);
+    for (const x of rows.slice(0, paidInst)) {
+      const amt = x.principal_cents + x.interest_cents; left -= amt;
+      const at2 = new Date(Date.parse(x.due_date + 'T15:00:00Z')).toISOString();
+      await db.transactions.put({ id: `${id}-p${x.n}`, workspace_id: 'demo', client_id: l.client_id, type: 'loan_in', currency: 'HTG', amount_cents: amt, effect_cents: amt, fee_cents: 0, session_id: null, group_id: null,
+        hand_id: null, cycle: null, reverses_id: null, loan_id: id, loan_principal_cents: x.principal_cents, loan_interest_cents: x.interest_cents, loan_penalty_cents: 0, note: null, occurred_at: at2, created_at: at2,
+        client_ref: null, receipt_no: 'x', verify_code: null, balance_after_cents: left, progress_done: x.n, progress_total: n, sync: 'synced' });
+    }
+  };
+  await mkLoan('demo-l1', 2, 2000000, 300, 6, 60, 3);                                     // 20 000 HTG, on time
+  await mkLoan('demo-l2', 3, 1000000, 350, 6, 75, 1);                                     // 10 000 HTG, 2 installments late
+  await mkLoan('demo-l3', 4, 500000, 250, 3, 100, 3, { status: 'paid', closed_at: new Date(real - 40 * DAY).toISOString() });  // paid off
+
   clock = real;
   // server-style receipt numbers + verification codes (so every receipt shows its QR code)
   const all = await db.transactions.orderBy('occurred_at').toArray();
@@ -112,7 +137,7 @@ export async function startDemo(): Promise<void> {
     auth.db = db;
     auth.session = { user: { id: 'demo' } } as never;
     auth.workspace = { id: 'demo', owner_id: 'demo', business_name: 'Kay Maryz Sèvis', phone: '+509 3700 1234', address: 'Delmas 33, Pòtoprens', plan: 'plus',
-      modules: new URLSearchParams(location.search).has('new') ? null : ['tikane', 'sabotay', 'solidarite'],   // &new = module menu of a new business
+      modules: new URLSearchParams(location.search).has('new') ? null : ['tikane', 'sabotay', 'solidarite', 'kredi'],   // &new = module menu of a new business
       trial_ends_at: new Date().toISOString(), plan_expires_at: new Date(Date.now() + 40 * DAY).toISOString(), receipt_seq: 0, created_at: '' };
     auth.plan = { code: 'plus', name: 'Plus', price_htg: 600, max_modules: 6, max_tikane_month: 5, max_sabotay_month: 5, offline_enabled: true, participant_links: true };
     lock.attach('demo');

@@ -323,7 +323,7 @@ await as(ADM, () => q(`select admin_review_payment($1, false, 'Tès')`, [usd.id]
 
 console.log('\n== 17. modules chosen by the business');
 ok(!(await err(() => as(U1, () => q(`select set_modules(array['tikane','sabotay','solidarite'])`)))), 'Plus business turns on Kes Solidarite next to Ti Kane and Sabotay');
-ok((await err(() => as(U1, () => q(`select set_modules(array['kredi'])`))))?.includes('invalid_input'), 'a module that does not exist yet cannot be chosen');
+ok((await err(() => as(U1, () => q(`select set_modules(array['epay'])`))))?.includes('invalid_input'), 'a module that does not exist yet cannot be chosen');
 ok((await err(() => as(U1, () => q(`update workspaces set modules = array['tikane'] where owner_id = auth.uid()`)))) != null, 'modules cannot be changed by a direct update');
 const w2 = (await q(`select id from workspaces where business_name = 'Lakay Jean'`))[0];
 await q(`update workspaces set plan = 'basic', plan_expires_at = now() + interval '30 days', suspended = false where id = $1`, [w2.id]);
@@ -415,6 +415,72 @@ const m5 = (await sol(`insert into sol_members (workspace_id, fund_id, client_id
 ok((await err(() => sol(`select sol_submit_request($1,'deces',haiti_today(),'Lanmò',1000,null,$2)`, [m5.id, w2b.id + '/photo-0001.jpg'])))?.includes('invalid_input'), 'a proof photo from another business folder is refused');
 const withPhoto = (await sol(`select * from sol_submit_request($1,'deces',haiti_today(),'Lanmò',1000,'Akt desè',$2)`, [m5.id, w1.id + '/photo-0001.jpg']))[0];
 ok(withPhoto.proof_path === w1.id + '/photo-0001.jpg', 'a request keeps its proof photo path');
+
+console.log('\n== 20. Mikwo-kredi: schedule, repayments, penalties, reversal, cancel, write-off');
+await as(U1, () => q(`select set_modules(array['tikane','sabotay','solidarite','kredi'])`));
+const L = (sql, p = []) => as(U1, () => q(sql, p));
+const mk = (id, o = {}) => L(`select * from loan_create($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+  [id, o.client ?? C3, o.guar ?? null, o.group ?? null, o.cur ?? 'HTG', o.p ?? 1000000, o.fee ?? 20000, o.rate ?? 300, o.method ?? 'declining', o.freq ?? 'monthly',
+   o.n ?? 6, o.first ?? null, o.grace ?? 3, o.late ?? 25000, o.purpose ?? 'Machandiz', o.cap ?? null]);
+const due = (await q(`select (haiti_today() + 30)::text d`))[0].d;
+const LN1 = 'aa000000-0000-0000-0000-000000000001';
+const ln = (await mk(LN1, { first: due }))[0];
+const sch = await q(`select n, principal_cents::int p, interest_cents::int i from loan_installments where loan_id = $1 order by n`, [LN1]);
+ok(JSON.stringify(sch.map((x) => [x.p, x.i])) === JSON.stringify([[154598, 30000], [159236, 25362], [164013, 20585], [168933, 15665], [174001, 10597], [179219, 5377]]),
+  'declining schedule 10 000 HTG, 3 %/month, 6 months = 1 845.98 HTG per month (same as the app)');
+ok(sch.reduce((a, x) => a + x.p, 0) === 1000000, 'the schedule repays exactly the amount lent');
+const out = (await q(`select * from transactions where loan_id = $1 and type = 'loan_out'`, [LN1]))[0];
+ok(Number(out.effect_cents) === -980000 && Number(out.fee_cents) === 20000 && Number(out.balance_after_cents) === 1107586, 'disbursement receipt: 10 000 lent, 200 opening fee, 9 800 handed over, 11 075.86 to repay');
+ok((await err(() => mk('aa000000-0000-0000-0000-000000000002', { first: due, rate: 1100 })))?.includes('invalid_input'), 'a rate above 10 % per month is refused');
+ok((await err(() => mk('aa000000-0000-0000-0000-000000000002', { first: due, fee: 200000 })))?.includes('invalid_input'), 'an opening fee above 10 % is refused');
+ok((await err(() => mk('aa000000-0000-0000-0000-000000000002', { first: due, guar: C3 })))?.includes('invalid_guarantor'), 'a borrower cannot guarantee their own loan');
+ok((await err(() => mk('aa000000-0000-0000-0000-000000000002', { first: '2020-01-01' })))?.includes('invalid_date'), 'the first due date cannot be in the past');
+ok((await err(() => mk('aa000000-0000-0000-0000-000000000002', { first: due, n: 104, freq: 'monthly' })))?.includes('term_too_long'), 'a loan longer than 3 years is refused');
+ok((await err(() => as(U2, () => q(`select loan_create($1,$2,null,null,'HTG',1000,0,100,'flat','weekly',4,haiti_today()+7,0,0,'',null)`, ['aa000000-0000-0000-0000-000000000003', C3])))) != null, 'a business without the module cannot lend');
+ok((await err(() => L(`insert into loans (workspace_id, client_id, currency, principal_cents, rate_bp, method, frequency, installments, first_due, created_by) values ($1,$2,'HTG',1,0,'flat','weekly',1,haiti_today(),auth.uid())`, [w1.id, C3]))) != null, 'a loan cannot be written directly (no schedule bypass)');
+// repayments
+const REFP = 'ab000000-0000-0000-0000-000000000001';
+const p1 = (await L(`select * from loan_pay($1, 20000, $2)`, [LN1, REFP]))[0];
+const p1b = (await L(`select * from loan_pay($1, 20000, $2)`, [LN1, REFP]))[0];
+ok(p1.id === p1b.id && Number(p1.loan_interest_cents) === 20000 && Number(p1.loan_principal_cents) === 0, 'a partial payment pays interest first; an offline replay counts once');
+const p2 = (await L(`select * from loan_pay($1, 164598)`, [LN1]))[0];
+ok(Number(p2.loan_interest_cents) === 10000 && Number(p2.loan_principal_cents) === 154598 && p2.progress_done === 1, 'the rest of installment 1 (interest then principal); installment 1 is now paid');
+ok((await err(() => rt({ p_type: 'reversal', p_client_id: C3, p_reverses_id: p1.id })))?.includes('reverse_last_payment_first'), 'only the last repayment can be reversed');
+ok(!(await err(() => rt({ p_type: 'reversal', p_client_id: C3, p_reverses_id: p2.id }))), 'the last repayment can be reversed (mistake)');
+ok(Number((await q(`select loan_remaining($1) r`, [LN1]))[0].r) === 1107586 - 20000, 'after the reversal the balance is back');
+ok((await err(() => rt({ p_type: 'reversal', p_client_id: C3, p_reverses_id: out.id })))?.includes('cancel_loan_instead'), 'a disbursement is never reversed by hand');
+ok((await err(() => L(`select loan_pay($1, 99999999)`, [LN1])))?.includes('above_balance'), 'a repayment above what is owed is refused');
+// penalties: make installment 1 late (simulate time)
+ok((await err(() => L(`select loan_add_penalty($1, 1)`, [LN1])))?.includes('not_late'), 'no penalty before the due date + grace days');
+await q(`update loan_installments set due_date = haiti_today() - 10 where loan_id = $1 and n = 1`, [LN1]);
+const pen = (await L(`select * from loan_add_penalty($1, 1)`, [LN1]))[0];
+ok(Number(pen.amount_cents) === 25000, 'a late installment gets the fixed penalty of the loan (250 HTG)');
+ok((await err(() => L(`select loan_add_penalty($1, 1)`, [LN1])))?.includes('already_penalized'), 'only one penalty per installment');
+const p3 = (await L(`select * from loan_pay($1, 30000)`, [LN1]))[0];
+ok(Number(p3.loan_penalty_cents) === 25000 && Number(p3.loan_interest_cents) === 5000, 'a repayment pays the penalty first');
+const rest = Number((await q(`select loan_remaining($1) r`, [LN1]))[0].r);
+const pAll = (await L(`select * from loan_pay($1, $2)`, [LN1, rest]))[0];
+ok(Number(pAll.balance_after_cents) === 0 && (await q(`select status from loans where id = $1`, [LN1]))[0].status === 'paid', 'paying the whole balance closes the loan');
+ok((await err(() => L(`select loan_pay($1, 100)`, [LN1])))?.includes('loan_closed'), 'no repayment on a closed loan');
+const tot = (await q(`select coalesce(sum(loan_principal_cents),0)::bigint p, coalesce(sum(loan_interest_cents),0)::bigint i, coalesce(sum(loan_penalty_cents),0)::bigint pe from transactions t where loan_id = $1 and type = 'loan_in' and not exists (select 1 from transactions x where x.reverses_id = t.id)`, [LN1]))[0];
+ok(Number(tot.p) === 1000000 && Number(tot.i) === 107586 && Number(tot.pe) === 25000, 'totals: principal 10 000 + interest 1 075.86 + penalty 250, nothing lost');
+// flat method, cancel, write-off
+const LN4 = 'aa000000-0000-0000-0000-000000000004';
+await mk(LN4, { method: 'flat', freq: 'weekly', n: 4, p: 400000, fee: 0, rate: 260, first: due });
+const fl = await q(`select interest_cents::int i, principal_cents::int p from loan_installments where loan_id = $1 order by n`, [LN4]);
+ok(fl.every((x) => x.i === 2400 && x.p === 100000), 'flat: same interest on the first amount every week (4 000 HTG × 2.6 % × 12/52 = 24 HTG)');
+ok((await err(() => L(`select loan_cancel($1, 'x')`, [LN4])))?.includes('reason_required'), 'cancelling needs a reason');
+await L(`select loan_cancel($1, 'Erè nan montan an')`, [LN4]);
+const net4 = (await q(`select sum(effect_cents)::bigint s from transactions where loan_id = $1`, [LN4]))[0];
+ok(Number(net4.s) === 0 && (await q(`select status from loans where id = $1`, [LN4]))[0].status === 'cancelled', 'a cancelled loan gives the money back to the cash (net 0)');
+const LN5 = 'aa000000-0000-0000-0000-000000000005';
+await mk(LN5, { first: due, p: 100000, fee: 0 });
+await L(`select loan_pay($1, 1000)`, [LN5]);
+ok((await err(() => L(`select loan_cancel($1, 'Erè nan montan an')`, [LN5])))?.includes('loan_has_payments'), 'a loan with repayments cannot be cancelled');
+ok((await err(() => L(`select loan_write_off($1, '')`, [LN5])))?.includes('reason_required'), 'a write-off needs a reason');
+ok((await L(`select * from loan_write_off($1, 'Moun nan kite peyi a')`, [LN5]))[0].status === 'written_off', 'a write-off closes the loan as a loss');
+ok((await as(U2, () => q(`select count(*)::int n from loans`)))[0].n === 0, 'another business sees none of these loans');
+ok((await err(() => as(U2, () => q(`select loan_pay($1, 100)`, [LN5]))))?.includes('not_found'), 'another business cannot record a repayment');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

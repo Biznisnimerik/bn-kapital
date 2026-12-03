@@ -15,13 +15,20 @@ export function receiptRows(tx: Transaction, o: { person: string; account: strin
   const rows: Row[] = [[t('r_no'), tx.receipt_no], [t('r_date'), `${z2(p.day)}/${z2(p.month)}/${p.year} ${z2(p.hour)}:${z2(p.minute)} (${t('haiti_time')})`]];
   if (o.account) rows.push([t('r_account'), o.account]);
   rows.push([t('r_person'), o.person]);
-  rows.push([t(`tx_${tx.type}` as Key), (tx.effect_cents < 0 ? '− ' : '+ ') + formatMoney(tx.type === 'deposit' ? tx.amount_cents : Math.abs(tx.effect_cents), tx.currency, o.locale)]);
+  // a loan disbursement shows the amount lent, the opening fee kept and the cash handed over; a repayment shows its split
+  rows.push([t(`tx_${tx.type}` as Key), (tx.effect_cents < 0 ? '− ' : '+ ') + formatMoney(tx.type === 'deposit' || tx.type === 'loan_out' ? tx.amount_cents : Math.abs(tx.effect_cents), tx.currency, o.locale)]);
+  if (tx.type === 'loan_out') { rows.push([t('r_loan_fee'), formatMoney(tx.fee_cents ?? 0, tx.currency, o.locale)], [t('r_loan_net'), formatMoney(tx.amount_cents - (tx.fee_cents ?? 0), tx.currency, o.locale)]); }
+  if (tx.type === 'loan_in') {
+    if (tx.loan_penalty_cents) rows.push([t('r_loan_penalty'), formatMoney(tx.loan_penalty_cents, tx.currency, o.locale)]);
+    rows.push([t('r_loan_interest'), formatMoney(tx.loan_interest_cents ?? 0, tx.currency, o.locale)], [t('r_loan_principal'), formatMoney(tx.loan_principal_cents ?? 0, tx.currency, o.locale)]);
+  }
   const fee = tx.fee_cents ?? 0;
   if (fee > 0 && (tx.type === 'deposit' || tx.type === 'payout')) {
     rows.push([t('r_fee'), '− ' + formatMoney(fee, tx.currency, o.locale)]);
     rows.push([tx.type === 'payout' ? t('r_net_paid') : t('r_net'), formatMoney(tx.amount_cents - fee, tx.currency, o.locale)]);
   }
-  if (tx.balance_after_cents != null) rows.push([t('r_balance'), formatMoney(tx.balance_after_cents, tx.currency, o.locale)]);
+  if (tx.balance_after_cents != null) rows.push([tx.loan_id ? t('r_loan_left') : t('r_balance'), formatMoney(tx.balance_after_cents, tx.currency, o.locale)]);
+  if (tx.type === 'loan_in' && tx.progress_done != null && tx.progress_total != null) rows.push([t('r_loan_inst'), `${tx.progress_done} / ${tx.progress_total}`]);
   if (tx.type === 'deposit' && tx.progress_done != null && tx.progress_total != null) rows.push([t('r_dep_no'), `${tx.progress_done} / ${tx.progress_total}`], [t('r_left'), String(tx.progress_total - tx.progress_done)]);
   if (tx.type === 'contribution' && tx.progress_done != null && tx.progress_total != null) rows.push([t('r_ctb_no'), `${tx.progress_done} / ${tx.progress_total}`]);
   if (tx.type === 'payout' && tx.progress_done != null && tx.progress_total != null) rows.push([t('sb_round'), `${tx.progress_done} / ${tx.progress_total}`]);

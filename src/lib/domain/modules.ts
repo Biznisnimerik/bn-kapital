@@ -5,7 +5,7 @@ export const MODULES: { code: ModuleCode; ready: boolean }[] = [
   { code: 'tikane', ready: true },
   { code: 'sabotay', ready: true },
   { code: 'solidarite', ready: true },
-  { code: 'kredi', ready: false },
+  { code: 'kredi', ready: true },
   { code: 'epay', ready: false },
   { code: 'ekonomi', ready: false }
 ];
