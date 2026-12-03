@@ -7,7 +7,8 @@
   import { ctx } from '../lib/state/ctx';
   import { supabase } from '../lib/supabase';
   import { isClosed, reverseTransaction } from '../lib/data/repo';
-  import { addSolMember, cancelRequest, contribute, payRequest, setSolMember, submitRequest, verifyRequest, vote } from '../lib/data/solidarity';
+  import { addSolMember, cancelRequest, contribute, payRequest, proofUrl, setSolMember, submitRequest, verifyRequest, vote } from '../lib/data/solidarity';
+  import { compressImage } from '../lib/ui/image';
   import { arrears, eligibleFrom, fundBalance, isCommittee, memberContributions, solReport, tally, voters, COMMITTEE_ROLES } from '../lib/domain/solidarity';
   import { reversedIds } from '../lib/domain/ledger';
   import { formatMoney, parseAmountToCents } from '../lib/domain/money';
@@ -70,14 +71,23 @@
 
   // ---- requests
   let reqOpen = $state(false), rq = $state({ member: '', event: '' as SolEvent | '', date: today, description: '', amount: '', proof: '' });
-  function newRequest() { err = ''; rq = { member: '', event: f?.events[0] ?? '', date: today, description: '', amount: '', proof: '' }; reqOpen = true; }
+  let photo = $state<Blob | null>(null), photoPreview = $state(''), photoBusy = $state(false);
+  function clearPhoto() { if (photoPreview) URL.revokeObjectURL(photoPreview); photo = null; photoPreview = ''; }
+  $effect(() => () => { if (photoPreview) URL.revokeObjectURL(photoPreview); });
+  async function pickPhoto(e: Event) {
+    const file = (e.currentTarget as HTMLInputElement).files?.[0]; if (!file) return;
+    photoBusy = true; err = '';
+    try { const b = await compressImage(file); clearPhoto(); photo = b; photoPreview = URL.createObjectURL(b); } catch { err = t('bl_e_photo'); } finally { photoBusy = false; }
+  }
+  async function seePhoto(path: string) { try { window.open(await proofUrl(supabase, path), '_blank', 'noopener'); } catch (x) { ui.say(errText(x)); } }
+  function newRequest() { err = ''; clearPhoto(); rq = { member: '', event: f?.events[0] ?? '', date: today, description: '', amount: '', proof: '' }; reqOpen = true; }
   async function submitReq(e: SubmitEvent) {
     e.preventDefault(); err = '';
     const amount = parseAmountToCents(rq.amount);
     if (!rq.member || !rq.event) { err = t('e_invalid_input'); return; }
     if (!isValidDate(rq.date)) { err = t('e_date'); return; }
     if (!amount) { err = t('e_invalid_amount'); return; }
-    if (await guarded(() => submitRequest(ctx(), supabase, { memberId: rq.member, event: rq.event as SolEvent, eventDate: rq.date, description: rq.description, amount, proofNote: rq.proof }))) { reqOpen = false; tab = 'requests'; }
+    if (await guarded(() => submitRequest(ctx(), supabase, { memberId: rq.member, event: rq.event as SolEvent, eventDate: rq.date, description: rq.description, amount, proofNote: rq.proof, photo }))) { reqOpen = false; clearPhoto(); tab = 'requests'; }
   }
   let step = $state<{ kind: 'verify' | 'cancel' | 'vote'; req: SolRequest } | null>(null), note = $state('');
   function openStep(kind: 'verify' | 'cancel' | 'vote', req: SolRequest) { err = ''; note = ''; step = { kind, req }; }
@@ -107,6 +117,46 @@
   let from = $state(today.slice(0, 8) + '01'), to = $state(today);
   const report = $derived(f && isValidDate(from) && isValidDate(to) && from <= to ? solReport(f, txs.value, requests.value, from, to) : null);
   const STATUSES: SolRequest['status'][] = ['submitted', 'verified', 'approved', 'paid', 'rejected', 'cancelled'];
+
+  // ---- export the report (Excel / PDF): same numbers as the screen, period [from, to], every transaction of the fund
+  let exporting = $state(false);
+  const inPeriod = (x: Transaction) => { const d = haitiToday(Date.parse(x.occurred_at)); return d >= from && d <= to; };
+  const fileBase = $derived(`kes-${(f?.name ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${from}_${to}`);
+  async function exportXlsx() {
+    if (!f || !report) return;
+    exporting = true;
+    try {
+      const { buildXlsx } = await import('../lib/export/xlsx');
+      const { deliver } = await import('../lib/export/download');
+      const sheets = [
+        { name: t('sol_report'), columns: [t('sol_report'), t('tk_amount')], rows: [[t('sol_rep_opening'), { m: report.opening }], [t('sol_rep_in'), { m: report.contributions }], [t('sol_rep_rev'), { m: report.reversals }], [t('sol_rep_out'), { m: report.aid }], [t('sol_rep_closing'), { m: report.closing }]] },
+        { name: t('sol_members'), columns: [t('r_person'), t('sol_role'), t('sol_paid_n', { n: '' }).trim(), t('sol_uptodate')], rows: sortedMembers.map((m) => [name(m.client_id), t(`role_${m.role}` as Key), memberContributions(txs.value, id, m.client_id).length, m.status === 'left' ? t('sol_left') : arrears(f!, m, txs.value, today) ? t('sol_late', { n: arrears(f!, m, txs.value, today) }) : t('sol_uptodate')]) },
+        { name: t('sol_requests'), columns: [t('r_date'), t('r_person'), t('sol_event'), t('sol_amount_req'), t('sol_approved_amount'), t('sol_report')], rows: [...requests.value].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((r) => [formatDate(r.created_at.slice(0, 10)), name(r.client_id), t(`ev_${r.event}` as Key), { m: r.amount_requested_cents }, r.amount_approved_cents ? { m: r.amount_approved_cents } : null, t(`st_${r.status}` as Key)]) },
+        { name: t('transactions'), columns: [t('r_date'), t('r_no'), t('r_person'), t('rp_type'), t('tk_amount'), t('r_balance')], widths: [12, 22, 26, 18, 14, 14],
+          rows: txs.value.filter(inPeriod).map((x) => [formatDate(haitiToday(Date.parse(x.occurred_at))), x.receipt_no, name(x.client_id), t(`tx_${x.type}` as Key), { m: x.effect_cents }, x.balance_after_cents != null ? { m: x.balance_after_cents } : null]) }
+      ];
+      if ((await deliver(buildXlsx(sheets), `${fileBase}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')) === 'downloaded') ui.say(t('rp_saved'));
+    } catch (x) { ui.say((x as Error).message === 'open_in_browser' ? t('dl_open_browser') : t('e_generic')); } finally { exporting = false; }
+  }
+  async function exportPdf() {
+    if (!f || !report) return;
+    exporting = true;
+    try {
+      const { buildPdf } = await import('../lib/export/pdf');
+      const { deliver } = await import('../lib/export/download');
+      const blob = await buildPdf({ business: auth.workspace?.business_name ?? '', title: `${t('sol_report')} · ${f.name}`, subtitle: `${formatDate(from)} – ${formatDate(to)}`,
+        kpis: [[t('sol_rep_opening'), money(report.opening)], [t('sol_rep_in'), money(report.contributions)], [t('sol_rep_out'), money(report.aid)], [t('sol_rep_closing'), money(report.closing)]],
+        footer: `${t('rp_generated')} ${formatDate(today)} · ${t('sol_rep_check')} · Biznis Nimerik Kapital`,
+        sections: [
+          ...(report.byEvent.length ? [{ heading: t('sol_rep_by_event'), columns: [t('sol_event'), '#', t('tk_amount')], right: [1, 2], rows: report.byEvent.map((e) => [t(`ev_${e.event}` as Key), String(e.count), money(e.amount)]) }] : []),
+          { heading: t('sol_members'), columns: [t('r_person'), t('sol_role'), '#', t('sol_uptodate')], right: [2],
+            rows: sortedMembers.map((m) => [name(m.client_id), t(`role_${m.role}` as Key), String(memberContributions(txs.value, id, m.client_id).length), m.status === 'left' ? t('sol_left') : arrears(f!, m, txs.value, today) ? t('sol_late', { n: arrears(f!, m, txs.value, today) }) : t('sol_uptodate')]) },
+          { heading: t('transactions'), columns: [t('r_date'), t('r_no'), t('r_person'), t('rp_type'), t('tk_amount')], right: [4],
+            rows: txs.value.filter(inPeriod).map((x) => [formatDate(haitiToday(Date.parse(x.occurred_at))), x.receipt_no, name(x.client_id), t(`tx_${x.type}` as Key), (x.effect_cents < 0 ? '-' : '+') + money(Math.abs(x.effect_cents))]) }
+        ] });
+      if ((await deliver(blob, `${fileBase}.pdf`, 'application/pdf')) === 'downloaded') ui.say(t('rp_saved'));
+    } catch (x) { ui.say((x as Error).message === 'open_in_browser' ? t('dl_open_browser') : t('e_generic')); } finally { exporting = false; }
+  }
 </script>
 
 {#if !f}
@@ -173,7 +223,7 @@
               <li class:on={reached}>{t(`sol_step_${i + 1}` as Key)}</li>
             {/each}
           </ol>
-          {#if r.proof_note}<div class="small"><b>{t('sol_proof_note').split(' (')[0]}:</b> {r.proof_note}</div>{/if}
+          {#if r.proof_note || r.proof_path}<div class="small"><b>{t('sol_proof_note').split(' (')[0]}:</b> {r.proof_note ?? ''}{#if r.proof_path}&nbsp;<button class="link" disabled={!ui.online} onclick={() => seePhoto(r.proof_path!)}>{t('sol_see_photo')}</button>{/if}</div>{/if}
           {#if r.verify_note}<div class="small"><b>{t('sol_verify')}:</b> {r.verify_note}</div>{/if}
           {#if r.status === 'verified' || v.yes + v.no > 0}<div class="small">{t('sol_tally', { yes: v.yes, no: v.no, need: f.approvals_required })}</div>{/if}
           {#if r.decision_note}<div class="small"><b>{t('sol_reason')}:</b> {r.decision_note}</div>{/if}
@@ -212,6 +262,7 @@
         <div class="tot"><span>= {t('sol_rep_closing')}</span><b>{money(report.closing)}</b></div>
         <p class="muted small" style="margin:8px 0 0"><Icon name="check" size={14} /> {t('sol_rep_check')}</p>
       </div>
+      <div class="bar"><button class="btn" disabled={exporting} onclick={exportXlsx}><Icon name="download" size={16} /> Excel</button><button class="btn primary" disabled={exporting} onclick={exportPdf}><Icon name="download" size={16} /> PDF</button></div>
       {#if report.byEvent.length}
         <h2>{t('sol_rep_by_event')}</h2>
         <div class="list">{#each report.byEvent as e (e.event)}<div class="row"><div class="mid"><b>{t(`ev_${e.event}` as Key)}</b><span>{e.count}×</span></div><div class="amt">{money(e.amount)}</div></div>{/each}</div>
@@ -244,10 +295,17 @@
       <label class="field"><span>{t('sol_event_date')}</span><input type="date" bind:value={rq.date} max={today} /></label>
     </div>
     <label class="field"><span>{t('sol_description')}</span><textarea bind:value={rq.description} maxlength="500" rows="2"></textarea></label>
-    <label class="field"><span>{t('sol_amount_req')}{#if f?.max_aid_cents} (max {money(f.max_aid_cents)}){/if}</span><input inputmode="decimal" bind:value={rq.amount} maxlength="12" /></label>
+    <label class="field"><span>{t('sol_amount_req')}{#if f?.max_aid_cents}&nbsp;(max {money(f.max_aid_cents)}){/if}</span><input inputmode="decimal" bind:value={rq.amount} maxlength="12" /></label>
     <label class="field"><span>{t('sol_proof_note')}</span><input bind:value={rq.proof} maxlength="300" placeholder={t('sol_proof_ph')} /></label>
+    <div class="field"><span>{t('sol_photo')}</span>
+      <label class="proof" class:has={!!photoPreview}>
+        <input type="file" accept="image/*" onchange={pickPhoto} disabled={busy} />
+        {#if photoPreview}<img src={photoPreview} alt={t('sol_photo')} /><span class="muted">{t('bl_proof_change')}</span>
+        {:else}<Icon name="download" size={22} /><span>{photoBusy ? t('loading') : t('sol_photo_help')}</span>{/if}
+      </label>
+    </div>
     <div class="err" role="alert">{err}</div>
-    <div class="bar"><button class="btn" type="button" onclick={() => (reqOpen = false)}>{t('cancel')}</button><button class="btn primary" disabled={busy}>{t('save')}</button></div>
+    <div class="bar"><button class="btn" type="button" onclick={() => (reqOpen = false)}>{t('cancel')}</button><button class="btn primary" disabled={busy || photoBusy}>{t('save')}</button></div>
   </form>
 </Dialog>
 
@@ -275,37 +333,39 @@
 </Dialog>
 
 <style>
-  .facts{padding:12px 14px;margin-top:12px;display:flex;flex-direction:column;gap:4px;font-size:13.5px}
+  .facts{padding:12px 14px;margin-top:12px;display:flex;flex-direction:column;gap:6px;font-size:14.5px;line-height:1.5}
   .tabs{display:flex;gap:4px;margin:16px 0 10px;padding:4px;border-radius:16px;background:var(--line);overflow-x:auto}
-  .tabs button{flex:1 0 auto;border:0;background:transparent;color:inherit;font:inherit;font-weight:600;font-size:13.5px;padding:10px 12px;border-radius:12px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .tabs button{flex:1 0 auto;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;font-size:14.5px;padding:10px 12px;border-radius:12px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
   .tabs button[aria-selected=true]{background:var(--card);box-shadow:var(--shadow-1)}
-  .tabs i{font-style:normal;font-size:11px;font-weight:800;background:var(--forest);color:#fff;border-radius:999px;padding:1px 7px}
+  .tabs i{font-style:normal;font-size:12px;font-weight:800;background:var(--forest);color:#fff;border-radius:999px;padding:1px 7px}
   .head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px 12px;margin-bottom:10px;flex-wrap:wrap}
   .head p{flex:1 1 220px;margin:0}
   .head .btn{white-space:nowrap}
-  .small{font-size:12.5px;line-height:1.45}
+  .small{font-size:14px;line-height:1.5}
   .mrow{align-items:flex-start}.mrow.left{opacity:.55}
   .mrow .mid{min-width:0}
+  .mrow .mid b{white-space:normal;overflow:visible;line-height:1.35}   /* a full name, never cut, on a money record */
   .late{color:var(--err);font-style:normal;font-weight:700}.ok{color:var(--ok);font-style:normal;font-weight:700}
   .acts{display:flex!important;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap}
   .acts select{width:auto!important;min-width:130px;min-height:38px;padding:4px 30px 4px 10px;border-radius:10px;font-size:13px;margin:0}
   .req{padding:14px;margin-top:10px}.req.dim{opacity:.7}
   .rtop{display:flex;justify-content:space-between;gap:10px}
   .ramt{display:flex;flex-direction:column;align-items:flex-end;gap:4px;white-space:nowrap}
+  .ramt b{font-size:18px;font-variant-numeric:tabular-nums}
   .flow{display:flex;gap:4px;list-style:none;padding:0;margin:10px 0 8px}
-  .flow li{flex:1;font-size:10.5px;font-weight:600;text-align:center;padding-top:7px;border-top:4px solid var(--line);color:var(--mute)}
+  .flow li{flex:1;font-size:12px;line-height:1.3;font-weight:700;text-align:center;padding-top:7px;border-top:4px solid var(--line);color:var(--mute)}
   .flow li.on{border-color:var(--ok);color:inherit}
-  .st{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--line)}
+  .st{display:inline-block;font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--line)}
   .st-approved,.st-verified{background:var(--sage);color:var(--forest)}
   .st-paid{background:var(--ok);color:#fff}
   .st-rejected,.st-cancelled{color:var(--err)}
   .st-submitted{background:color-mix(in srgb,var(--warn) 22%,transparent)}
-  .rep{padding:16px;display:flex;flex-direction:column;gap:8px;font-variant-numeric:tabular-nums}
+  .rep{padding:16px;display:flex;flex-direction:column;gap:10px;font-size:16px;font-variant-numeric:tabular-nums}
   .rep>div{display:flex;justify-content:space-between;gap:12px}
   .rep .in b{color:var(--ok)}.rep .out b{color:var(--err)}
-  .rep .tot{border-top:2px solid var(--line);padding-top:8px;font-size:17px}
+  .rep .tot{border-top:2px solid var(--line);padding-top:10px;font-size:19px}
   .chipsrow{display:flex;flex-wrap:wrap;gap:6px}
   .vrow{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
-  .vrow span{display:flex;flex-direction:column}.vrow small{color:var(--mute)}
+  .vrow span{display:flex;flex-direction:column;font-size:15px}.vrow small{color:var(--mute);font-size:13px}
   .vrow .no{color:var(--err)}
 </style>

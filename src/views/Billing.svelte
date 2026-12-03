@@ -200,20 +200,20 @@
 </div>
 
 <style>
-  .usd{display:block;margin:-4px 0 4px;font-size:13px;font-weight:700;color:var(--mute);font-variant-numeric:tabular-nums}
-  .ratenote{font-size:12px;margin:8px 2px 0}
+  .usd{display:block;margin:-4px 0 4px;font-size:14px;font-weight:700;color:var(--mute);font-variant-numeric:tabular-nums}
+  .ratenote{font-size:13px;line-height:1.45;margin:8px 2px 0}
   .mpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:0 0 12px}
   .mpick label{position:relative;display:flex;flex-direction:column;gap:2px;padding:12px;border-radius:14px;border:2px solid var(--line);cursor:pointer;min-height:56px}
   .mpick label.on{border-color:var(--ok);box-shadow:var(--shadow-1)}
   .mpick label:focus-within{outline:2px solid var(--ok);outline-offset:2px}
   .mpick input{position:absolute;opacity:0;pointer-events:none}
-  .mpick small{color:var(--mute);font-size:12px}
+  .mpick small{color:var(--mute);font-size:13px}
   .totalrow{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:2px 0 10px}
-  .totalrow b{font-size:22px;font-variant-numeric:tabular-nums}
+  .totalrow b{font-size:24px;font-variant-numeric:tabular-nums}
   .totalrow small{color:var(--mute)}
   /* where to send the money: big, monospace, grouped digits (easy to read aloud at an agent's counter) */
   .payto{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;margin:8px 0 2px;padding:12px 14px;border-radius:16px;border:2px solid var(--ok);background:var(--card)}
-  .payto small{grid-column:1/-1;color:var(--mute);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+  .payto small{grid-column:1/-1;color:var(--mute);font-size:12.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
   .payto .code{font:800 clamp(26px,8vw,34px)/1.15 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.06em;overflow-wrap:anywhere}
   .payto .code.mail{font-size:clamp(17px,5vw,22px);letter-spacing:0}
   .payto .acct{grid-column:1/-1;display:flex;flex-direction:column;font-size:17px;font-weight:700;margin-top:6px}

@@ -468,5 +468,8 @@ export const en: Record<Key, string> = {
   sol_step_1: "Request",
   sol_step_2: "Proof checked",
   sol_step_3: "Committee approved",
-  sol_step_4: "Paid"
+  sol_step_4: "Paid",
+  sol_photo: "Photo of the proof (optional)",
+  sol_photo_help: "Take a photo of the document (death certificate, hospital paper…)",
+  sol_see_photo: "See the photo"
 };

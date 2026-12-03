@@ -103,7 +103,7 @@ async function call<T>(sb: SupabaseClient, fn: string, args: Record<string, unkn
   return data as T;
 }
 
-export interface NewRequest { memberId: string; event: SolEvent; eventDate: string; description: string; amount: number; proofNote: string }
+export interface NewRequest { memberId: string; event: SolEvent; eventDate: string; description: string; amount: number; proofNote: string; /** compressed photo of the proof (optional) */ photo?: Blob | null }
 export async function submitRequest(c: Ctx, sb: SupabaseClient, r: NewRequest): Promise<SolRequest> {
   onlineGuard(c);
   const m = await c.db.solMembers.get(r.memberId); if (!m) throw new RepoError('not_a_member');
@@ -111,7 +111,14 @@ export async function submitRequest(c: Ctx, sb: SupabaseClient, r: NewRequest): 
   if (!f) throw new RepoError('not_found');
   const ok = checkRequest({ fund: f, member: m, members, requests, event: r.event, eventDate: r.eventDate, description: r.description, amount: r.amount, today: haitiToday(nowMs(c)) });
   if (!ok.ok) throw new RepoError(ok.error);
-  const row = await call<SolRequest>(sb, 'sol_submit_request', { p_member: r.memberId, p_event: r.event, p_event_date: r.eventDate, p_description: r.description.trim(), p_amount_cents: r.amount, p_proof_note: r.proofNote.trim() || null });
+  // photo first, into this business's private folder; the server checks the file really exists there
+  let proofPath: string | null = null;
+  if (r.photo) {
+    proofPath = `${c.workspaceId}/${uuid()}.jpg`;
+    const up = await sb.storage.from('sol-proofs').upload(proofPath, r.photo, { contentType: 'image/jpeg', upsert: false });
+    if (up.error) { console.error('sol proof upload', up.error); throw new Error(/fetch|network/i.test(up.error.message) ? up.error.message : 'upload_failed'); }
+  }
+  const row = await call<SolRequest>(sb, 'sol_submit_request', { p_member: r.memberId, p_event: r.event, p_event_date: r.eventDate, p_description: r.description.trim(), p_amount_cents: r.amount, p_proof_note: r.proofNote.trim() || null, p_proof_path: proofPath });
   await c.db.solRequests.put(row);
   return row;
 }
@@ -149,4 +156,11 @@ export async function payRequest(c: Ctx, sb: SupabaseClient, id: string): Promis
     await c.db.solRequests.put({ ...r, status: 'paid', paid_tx_id: tx.id });
   });
   return tx;
+}
+
+/** Short-lived link to look at a proof photo (private bucket). */
+export async function proofUrl(sb: SupabaseClient, path: string): Promise<string> {
+  const { data, error } = await sb.storage.from('sol-proofs').createSignedUrl(path, 300);
+  if (error || !data) throw error ?? new Error('not_found');
+  return data.signedUrl;
 }

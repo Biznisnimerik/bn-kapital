@@ -400,5 +400,21 @@ await sol(`update sol_funds set end_date = haiti_today() - 1 where id = $1`, [F1
 ok((await err(() => sol(`select sol_contribute($1,$2)`, [F1, M.p.id])))?.includes('account_closed'), 'no contribution into a closed fund');
 ok((await err(() => sol(`update sol_funds set end_date = null where id = $1`, [F1])))?.includes('account_closed'), 'a closed fund cannot be reopened');
 
+console.log('\n== 19. the server enforces the module menu; proof photo path');
+// U2 runs only Kes Solidarite (set in section 17)
+const w2b = (await q(`select id from workspaces where business_name = 'Lakay Jean'`))[0];
+ok((await err(() => as(U2, () => q(`insert into tikane_sessions (workspace_id, name, kind, base_cents, currency, deposits_target, frequency) values ($1,'Kanè','fixed',1000,'HTG',3,'daily')`, [w2b.id]))))?.includes('module_off'), 'a business without Ti Kane cannot open a Ti Kane');
+ok((await err(() => as(U2, () => q(`insert into sabotay_groups (workspace_id, name, amount_cents, currency, frequency) values ($1,'Sòl',1000,'HTG','weekly')`, [w2b.id]))))?.includes('module_off'), 'a business without Sabotay cannot open a Sabotay');
+ok(!(await err(() => as(U1, () => q(`insert into tikane_sessions (workspace_id, name, kind, base_cents, currency, deposits_target, frequency, start_date) values ($1,'Kanè 2','fixed',1000,'HTG',3,'daily',haiti_today())`, [w1.id])))), 'a business with Ti Kane still opens one');
+const C5 = 'c1111111-0000-0000-0000-000000000005';
+await sol(`insert into clients (id, workspace_id, name) values ($1,$2,'Pòl Lui')`, [C5, w1.id]);
+const F3 = 'f1111111-0000-0000-0000-000000000003';
+await sol(`insert into sol_funds (id, workspace_id, name, currency, contribution_cents, frequency, start_date, approvals_required) values ($1,$2,'Kès 3','HTG',10000,'monthly',haiti_today(),1)`, [F3, w1.id]);
+await sol(`insert into sol_members (workspace_id, fund_id, client_id, role, joined_on) values ($1,$2,$3,'president',haiti_today())`, [w1.id, F3, C1]);
+const m5 = (await sol(`insert into sol_members (workspace_id, fund_id, client_id, role, joined_on) values ($1,$2,$3,'member',haiti_today()) returning *`, [w1.id, F3, C5]))[0];
+ok((await err(() => sol(`select sol_submit_request($1,'deces',haiti_today(),'Lanmò',1000,null,$2)`, [m5.id, w2b.id + '/photo-0001.jpg'])))?.includes('invalid_input'), 'a proof photo from another business folder is refused');
+const withPhoto = (await sol(`select * from sol_submit_request($1,'deces',haiti_today(),'Lanmò',1000,'Akt desè',$2)`, [m5.id, w1.id + '/photo-0001.jpg']))[0];
+ok(withPhoto.proof_path === w1.id + '/photo-0001.jpg', 'a request keeps its proof photo path');
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

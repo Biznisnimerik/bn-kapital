@@ -467,6 +467,9 @@ export const ht = {
   sol_step_1: "Demann",
   sol_step_2: "Prèv verifye",
   sol_step_3: "Komite dakò",
-  sol_step_4: "Peye"
+  sol_step_4: "Peye",
+  sol_photo: "Foto prèv la (opsyonèl)",
+  sol_photo_help: "Pran yon foto dokiman an (akt desè, papye lopital…)",
+  sol_see_photo: "Wè foto a"
 } as const;
 export type Key = keyof typeof ht;

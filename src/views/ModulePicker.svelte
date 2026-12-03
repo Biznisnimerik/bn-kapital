@@ -66,8 +66,8 @@
   .mic{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--sage,#dcebdf);color:var(--forest,#1e4234)}
   .mcard.on .mic{background:var(--forest,#1e4234);color:#fff}
   .mtxt{display:flex;flex-direction:column;gap:2px;min-width:0}
-  .mtxt b{font-size:15.5px}
-  .mtxt small{color:var(--mute);font-size:12.5px;line-height:1.35}
+  .mtxt b{font-size:16.5px}
+  .mtxt small{color:var(--mute);font-size:13.5px;line-height:1.45}
   .tick{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:2px solid var(--line)}
   .mcard.on .tick{background:var(--ok);border-color:var(--ok)}
   .tick svg{stroke:#fff;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}

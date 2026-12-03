@@ -91,15 +91,15 @@
 </Dialog>
 
 <style>
-  .intro{margin:0 0 4px;font-size:13.5px;line-height:1.5;max-width:70ch}
-  .bal{font-size:24px;font-weight:800;letter-spacing:-.01em;margin-top:8px;font-variant-numeric:tabular-nums}
+  .intro{margin:0 0 4px;font-size:14.5px;line-height:1.55;max-width:70ch}
+  .bal{font-size:26px;font-weight:800;letter-spacing:-.01em;margin-top:8px;font-variant-numeric:tabular-nums}
   .due{color:var(--warn);font-weight:700}
   .emp{display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--mute)}
   .evs{border:0;padding:0;margin:4px 0 10px;display:flex;flex-wrap:wrap;gap:6px}
   .evs legend{font-size:13px;font-weight:600;margin-bottom:6px;padding:0}
-  .ev{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;border:1.5px solid var(--line);font-size:13px;cursor:pointer;min-height:40px}
+  .ev{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;border:1.5px solid var(--line);font-size:14px;cursor:pointer;min-height:40px}
   .ev.on{border-color:var(--ok);background:var(--sage);color:var(--forest)}
   .ev input{position:absolute;opacity:0;pointer-events:none}
   .ev:focus-within{outline:2px solid var(--ok);outline-offset:2px}
-  .hint{font-size:12px;margin:-4px 0 10px}
+  .hint{font-size:13px;margin:-4px 0 10px;line-height:1.45}
 </style>

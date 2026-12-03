@@ -26,7 +26,8 @@
   let mode = $state<'month' | 'last' | 'all' | 'custom'>('month'), from = $state(monthBounds(today).from as string), to = $state(today), person = $state(router.segs[0] === 'reports' ? router.segs[1] ?? '' : ''), busy = $state(false);
   const period = $derived<Period>(mode === 'month' ? monthBounds(today) : mode === 'last' ? monthBounds(today, 1) : mode === 'all' ? { from: null, to: null }
     : { from: isValidDate(from) ? from : null, to: isValidDate(to) ? to : null });
-  const r: Report = $derived(buildReport({ period, clientId: person || null, clients: clients.value, sessions: sessions.value, members: members.value, groups: groups.value, hands: hands.value, txs: txs.value }));
+  const funds = live(() => auth.db!.funds.toArray(), [] as { id: string; name: string }[]);
+  const r: Report = $derived(buildReport({ period, clientId: person || null, clients: clients.value, sessions: sessions.value, members: members.value, groups: groups.value, hands: hands.value, txs: txs.value, funds: funds.value }));
   const curs = $derived((['HTG', 'USD'] as Currency[]).filter((c) => r.totals[c].count > 0 || c === 'HTG'));
   const m = (c: number, cur: Currency) => formatMoney(c, cur, locale());
   const periodText = $derived(period.from || period.to ? `${period.from ? formatDate(period.from) : '…'} → ${period.to ? formatDate(period.to) : '…'}` : t('rp_all'));

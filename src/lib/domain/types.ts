@@ -47,6 +47,6 @@ export interface SolFund { id: string; workspace_id: string; name: string; curre
   start_date: string; end_date: string | null; waiting_days: number; approvals_required: number; max_aid_cents: number | null; events: SolEvent[]; rules: string; created_at: string; updated_at?: string }
 export interface SolMember { id: string; workspace_id: string; fund_id: string; client_id: string; role: SolRole; joined_on: string; status: 'active' | 'left'; created_at: string; updated_at?: string }
 export interface SolRequest { id: string; workspace_id: string; fund_id: string; member_id: string; client_id: string; event: SolEvent; event_date: string; description: string;
-  amount_requested_cents: number; proof_note: string | null; status: SolStatus; verified_at: string | null; verify_note: string | null; amount_approved_cents: number | null;
+  amount_requested_cents: number; proof_note: string | null; proof_path?: string | null; status: SolStatus; verified_at: string | null; verify_note: string | null; amount_approved_cents: number | null;
   decided_at: string | null; decision_note: string | null; paid_tx_id: string | null; created_at: string; updated_at?: string }
 export interface SolVote { id: string; workspace_id: string; request_id: string; member_id: string; approve: boolean; note: string | null; created_at: string; updated_at?: string }

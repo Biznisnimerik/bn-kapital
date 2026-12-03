@@ -468,5 +468,8 @@ export const fr: Record<Key, string> = {
   sol_step_1: "Demande",
   sol_step_2: "Preuve vérifiée",
   sol_step_3: "Comité d’accord",
-  sol_step_4: "Versée"
+  sol_step_4: "Versée",
+  sol_photo: "Photo de la preuve (facultatif)",
+  sol_photo_help: "Photographiez le document (acte de décès, papier d’hôpital…)",
+  sol_see_photo: "Voir la photo"
 };
