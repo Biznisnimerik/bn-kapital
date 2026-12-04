@@ -14,6 +14,8 @@
   import { logoUrl } from '../lib/logo';
   import type { Currency, FeeKind, TxType } from '../lib/domain/types';
   import type { Key } from '../lib/i18n';
+  import Chat, { type ChatItem } from '../lib/ui/Chat.svelte';
+  import { enablePortalPush, pushActive, pushPermission } from '../lib/push';
 
   /** Public, read-only statement for one participant (secret link, no account needed). */
   let { token }: { token: string } = $props();
@@ -43,6 +45,30 @@
     } catch (x) { err = errText(x); phase = 'error'; }
   }
   $effect(() => { void token; void load(); });
+
+  // messages with the business (the client has no account: the personal link is the key)
+  let chat = $state<ChatItem[]>([]), push = $state<'on' | 'off' | 'denied' | 'unsupported'>('off'), pushMsg = $state('');
+  async function loadChat() {
+    const { data: d, error } = await supabase.rpc('portal_messages', { p_token: token });
+    if (!error) chat = ((d ?? []) as Array<{ id: string; mine: boolean; name: string; body: string; at: string }>).map((x) => ({ ...x }));
+  }
+  $effect(() => {
+    if (phase !== 'ok') return;
+    void loadChat();
+    const p = pushPermission();
+    void (async () => { push = p === 'unsupported' ? 'unsupported' : p === 'denied' ? 'denied' : (await pushActive()) ? 'on' : 'off'; })();
+    const id = setInterval(() => { if (document.visibilityState === 'visible') void loadChat(); }, 30_000);
+    return () => clearInterval(id);
+  });
+  async function sendChat(body: string) {
+    const { error } = await supabase.rpc('portal_send', { p_token: token, p_body: body });
+    if (error) throw new Error(errText(error));
+    await loadChat();
+  }
+  async function turnOnPush() {
+    try { await enablePortalPush(token); push = 'on'; pushMsg = t('msg_push_on'); }
+    catch (x) { const m = String((x as Error).message); pushMsg = m.startsWith('push_') ? t(`msg_${m}` as Key) : errText(x); if (m === 'push_denied') push = 'denied'; }
+  }
   const m = (c: number, cur: Currency) => formatMoney(c, cur, locale());
   const today = haitiToday();
   const daysTo = (iso: string) => Math.round((Date.parse(iso) - Date.parse(today)) / 864e5);
@@ -231,6 +257,15 @@
         {:else}<div class="empty">{t('no_tx')}</div>{/each}
       </section>
     {/each}
+
+    <section class="card pub-sec">
+      <div class="pub-head"><b>{t('pt_msg_title', { biz: data.business })}</b>
+        {#if push === 'off'}<button class="btn sm" onclick={turnOnPush}>{t('msg_push_btn')}</button>{/if}</div>
+      <p class="muted" style="margin:0 0 8px">{t('pt_msg_help')}{#if push === 'off'} {t('msg_push_help')}{/if}</p>
+      {#if pushMsg}<div class="banner" role="status" style="margin-bottom:8px">{pushMsg}</div>{/if}
+      <Chat items={chat.map((x) => ({ ...x, mine: x.mine }))} onsend={sendChat} loc={locale()} max={1000}
+        placeholder={t('msg_write')} sendLabel={t('msg_send')} emptyLabel={t('msg_empty')} />
+    </section>
 
     {#if !data.tikane.length && !data.sabotay.length && !data.loans?.length && !data.savings?.length && !data.funds?.length}<div class="empty">{t('pt_empty')}</div>{/if}
     <p class="muted" style="text-align:center;margin:22px 0">{t('pt_private')}</p>

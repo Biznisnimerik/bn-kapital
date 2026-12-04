@@ -1,5 +1,5 @@
 import type { BnkDB } from './db';
-import type { Client, Currency, Frequency, RuleError, TikaneSession, Transaction } from '../domain/types';
+import type { Client, Currency, Frequency, Role, RuleError, TikaneSession, Transaction } from '../domain/types';
 import { balance, activeDeposits, checkReversal, memberFees } from '../domain/ledger';
 import { checkFee } from '../domain/fees';
 import type { FeeKind } from '../domain/types';
@@ -8,18 +8,25 @@ import { addPeriod, haitiToday } from '../domain/dates';
 
 export type RepoErrorCode = RuleError | 'invalid_name' | 'duplicate_name' | 'offline_not_in_plan' | 'not_found' | 'already_member' | 'invalid_input' | 'account_closed'
   | 'member_left' | 'event_not_covered' | 'waiting_period' | 'above_max_aid' | 'request_open' | 'committee_too_small' | 'proof_note_required' | 'wrong_status'
-  | 'invalid_fee' | 'invalid_rate' | 'invalid_date' | 'term_too_long' | 'invalid_guarantor' | 'loan_closed' | 'above_balance' | 'reason_required' | 'balance_not_zero' | 'month_not_finished' | 'goal_locked';
+  | 'invalid_fee' | 'invalid_rate' | 'invalid_date' | 'term_too_long' | 'invalid_guarantor' | 'loan_closed' | 'above_balance' | 'reason_required' | 'balance_not_zero' | 'month_not_finished' | 'goal_locked' | 'role_forbidden';
 export class RepoError extends Error { constructor(public code: RepoErrorCode) { super(code); } }
 
 export interface Ctx {
   db: BnkDB; workspaceId: string; userId: string;
   /** is the workspace writable now (trial / plan)? */ writable: () => boolean;
   isOnline: () => boolean; offlineAllowed: boolean; kick: () => void; now?: () => number;
+  /** team role (absent = owner) */ role?: Role;
+}
+/** Separation of duties, same rules as the database (role_gate): a viewer writes nothing; money out, reversals, rules and closing need a manager or the owner. */
+export function allow(c: Ctx, need: 'write' | 'boss' = 'write'): void {
+  const r = c.role ?? 'owner';
+  if (r === 'viewer' || (need === 'boss' && r === 'agent')) throw new RepoError('role_forbidden');
 }
 import { uuid } from '../uuid';
 const nowMs = (c: Ctx) => (c.now ? c.now() : Date.now());
 
 function guard(c: Ctx): void {
+  allow(c);
   if (!c.writable()) throw new RepoError('workspace_readonly');
   if (!c.isOnline() && !c.offlineAllowed) throw new RepoError('offline_not_in_plan');
 }
@@ -102,6 +109,7 @@ export async function recordDeposit(c: Ctx, sessionId: string, clientId: string)
 }
 
 export async function recordWithdrawal(c: Ctx, sessionId: string, clientId: string, amountCents: number, note = ''): Promise<Transaction> {
+  allow(c, 'boss');
   guard(c);
   const [s, members, txs] = await Promise.all([c.db.sessions.get(sessionId), c.db.members.where('session_id').equals(sessionId).toArray(), c.db.transactions.toArray()]);
   if (!s) throw new RepoError('not_found');
@@ -114,6 +122,7 @@ export async function recordWithdrawal(c: Ctx, sessionId: string, clientId: stri
 }
 
 export async function reverseTransaction(c: Ctx, txId: string): Promise<Transaction> {
+  allow(c, 'boss');
   guard(c);
   const all = await c.db.transactions.toArray();
   const orig = all.find((t) => t.id === txId);
@@ -165,6 +174,7 @@ export async function addHands(c: Ctx, groupId: string, clientId: string, count:
 }
 
 export async function moveHand(c: Ctx, groupId: string, handId: string, dir: -1 | 1): Promise<void> {
+  allow(c, 'boss');
   guard(c);
   await assertOpen(c, null, groupId);
   const [hands, txs] = await Promise.all([c.db.hands.where('group_id').equals(groupId).toArray(), c.db.transactions.where('group_id').equals(groupId).toArray()]);
@@ -195,6 +205,7 @@ export async function recordContribution(c: Ctx, groupId: string, handId: string
 }
 
 export async function recordPayout(c: Ctx, groupId: string): Promise<Transaction> {
+  allow(c, 'boss');
   guard(c);
   const [g, hands, txs] = await Promise.all([c.db.groups.get(groupId), c.db.hands.where('group_id').equals(groupId).toArray(), c.db.transactions.where('group_id').equals(groupId).toArray()]);
   if (!g) throw new RepoError('group_not_found');
@@ -223,16 +234,19 @@ async function assertOpen(c: Ctx, sessionId: string | null, groupId: string | nu
   if (x && isClosed(x, haitiToday(nowMs(c)))) throw new RepoError('account_closed');
 }
 export async function closeSession(c: Ctx, id: string): Promise<TikaneSession> {
+  allow(c, 'boss');
   const cur = await c.db.sessions.get(id); if (!cur) throw new RepoError('not_found');
   const end = closingDate(c);
   return updateSessionInfo(c, id, { name: cur.name, rules: cur.rules, end_date: end < cur.start_date ? addPeriod(cur.start_date, -1, 'daily') : end, withdrawal_date: cur.withdrawal_date });
 }
 export async function closeGroup(c: Ctx, id: string): Promise<SabotayGroup> {
+  allow(c, 'boss');
   const cur = await c.db.groups.get(id); if (!cur) throw new RepoError('not_found');
   const end = closingDate(c);
   return updateGroupInfo(c, id, { name: cur.name, rules: cur.rules, end_date: end < cur.start_date ? addPeriod(cur.start_date, -1, 'daily') : end });
 }
 export async function updateSessionInfo(c: Ctx, id: string, e: InfoEdit): Promise<TikaneSession> {
+  allow(c, 'boss');
   guard(c);
   const cur = await c.db.sessions.get(id); if (!cur) throw new RepoError('not_found');
   if (isClosed(cur, haitiToday(nowMs(c)))) throw new RepoError('account_closed');
@@ -244,6 +258,7 @@ export async function updateSessionInfo(c: Ctx, id: string, e: InfoEdit): Promis
   return row;
 }
 export async function updateGroupInfo(c: Ctx, id: string, e: InfoEdit): Promise<SabotayGroup> {
+  allow(c, 'boss');
   guard(c);
   const cur = await c.db.groups.get(id); if (!cur) throw new RepoError('not_found');
   if (isClosed(cur, haitiToday(nowMs(c)))) throw new RepoError('account_closed');

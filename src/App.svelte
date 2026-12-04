@@ -32,6 +32,8 @@
   import Verify from './views/Verify.svelte';
   import Legal from './views/Legal.svelte';
   import EkonomiList from './views/EkonomiList.svelte';
+  import Team from './views/Team.svelte';
+  import Messages from './views/Messages.svelte';
   import Splash from './lib/ui/Splash.svelte';
   import LockScreen from './lib/ui/LockScreen.svelte';
   import PinPrompt from './lib/ui/PinPrompt.svelte';
@@ -83,7 +85,9 @@
     {:else if seg0 === 'ekonomi' && seg1}<EpayDetail id={seg1} />
     {:else if seg0 === 'ekonomi'}<EkonomiList />
     {:else if seg0 === 'kes'}<SolidariteList />
-    {:else if seg0 === 'modules'}<ModulePicker embedded ondone={() => router.go('/')} />
+    {:else if seg0 === 'modules'}{#if auth.isOwner}<ModulePicker embedded ondone={() => router.go('/')} />{:else}<div class="empty">{t('owner_only')}</div>{/if}
+    {:else if seg0 === 'team'}<Team />
+    {:else if seg0 === 'messages'}<Messages />
     {:else if seg0 === 'people'}<People />
     {:else if seg0 === 'tikane' && seg1}<TiKaneDetail id={seg1} />
     {:else if seg0 === 'tikane'}<TiKaneList />
@@ -91,7 +95,7 @@
     {:else if seg0 === 'sabotay'}<SabotayList />
     {:else if seg0 === 'calendar'}<Calendar />
     {:else if seg0 === 'reports'}<Reports />
-    {:else if seg0 === 'billing'}<Billing />
+    {:else if seg0 === 'billing'}{#if auth.isOwner}<Billing />{:else}<div class="empty">{t('owner_only')}</div>{/if}
     {:else if seg0 === 'settings'}<Settings />
     {:else}<Home />{/if}
   </Shell>

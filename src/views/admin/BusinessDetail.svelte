@@ -113,6 +113,7 @@
       <div class="actions">
         {#if w.admin_message}<button type="button" class="abtn" disabled={busy} onclick={() => act('admin_set_workspace_message', { p_ws: id, p_message: '' })}><AIcon name="x" size={16} />{a('d_clear')}</button>{/if}
         <button type="button" class="abtn pri" disabled={busy || message.trim() === (w.admin_message ?? '')} onclick={() => act('admin_set_workspace_message', { p_ws: id, p_message: message })}><AIcon name="chat" size={16} />{a('d_send')}</button>
+        <a class="abtn" href="#/admin/inbox?ws={id}"><AIcon name="chat" size={16} />{a('in_write_biz')}</a>
       </div>
       <label class="fld"><span>{a('d_note')}</span><textarea bind:value={note} maxlength="2000" placeholder={a('d_note_ph')}></textarea></label>
       <div class="actions"><button type="button" class="abtn" disabled={busy || note === (d.note ?? '')} onclick={() => act('admin_set_note', { p_ws: id, p_note: note })}><AIcon name="save" size={16} />{a('d_save_note')}</button></div>

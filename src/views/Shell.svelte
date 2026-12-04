@@ -8,6 +8,8 @@
   import LangSwitch from '../lib/ui/LangSwitch.svelte';
   import Toast from '../lib/ui/Toast.svelte';
   import Receipt from '../lib/ui/Receipt.svelte';
+  import { inbox } from '../lib/state/inbox.svelte';
+  import { onMount } from 'svelte';
   import type { Key } from '../lib/i18n';
   let { children }: { children: Snippet } = $props();
   import { calendarInNav, hasModule } from '../lib/domain/modules';
@@ -27,7 +29,7 @@
   ];
   const ws0 = $derived(auth.workspace);
   const items = $derived(all.filter((i) => (i.href !== '/calendar' || calendarInNav(ws0)) && (!i.mod || (Array.isArray(i.mod) ? i.mod.some((m) => hasModule(ws0, m)) : hasModule(ws0, i.mod)))));
-  const extra: Record<string, { key: Key; under: string }> = { reports: { key: 'nav_reports', under: '/' }, billing: { key: 'nav_billing', under: '/settings' }, modules: { key: 'mod_settings', under: '/settings' }, calendar: { key: 'nav_calendar', under: '/' } };
+  const extra: Record<string, { key: Key; under: string }> = { reports: { key: 'nav_reports', under: '/' }, billing: { key: 'nav_billing', under: '/settings' }, modules: { key: 'mod_settings', under: '/settings' }, team: { key: 'nav_team', under: '/settings' }, messages: { key: 'nav_messages', under: '/' }, calendar: { key: 'nav_calendar', under: '/' } };
   const sub = $derived(extra[router.segs[0] ?? '']);
   const idx = $derived(Math.max(0, items.findIndex((i) => (sub ? i.href === sub.under : i.href === '/' ? router.path === '/' : router.path.startsWith(i.href)))));
   const title = $derived(sub ? t(sub.key) : t(items[idx].key));
@@ -41,6 +43,8 @@
     const a = el.querySelectorAll('a')[idx] as HTMLElement | undefined; if (!a) return;
     el.scrollTo({ left: a.offsetLeft - (el.clientWidth - a.offsetWidth) / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });
+  onMount(() => { inbox.start(); return () => inbox.stop(); });
+  const unread = $derived(inbox.totalUnread);
   function cycleTheme() { const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; ui.setTheme(dark ? 'light' : 'dark'); }
 </script>
 
@@ -49,7 +53,7 @@
     <header class="top">
       <h1>{title}</h1>
       <div class="brand"><img src="/logo.png" alt="" width="34" height="34" />{ws?.business_name}</div>
-      <div class="tools"><button class="btn sm" type="button" onclick={cycleTheme} aria-label={t('theme')}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button><LangSwitch /></div>
+      <div class="tools"><a class="btn sm mailb" href="#/messages" aria-label={unread ? `${t('nav_messages')} · ${t('msg_unread', { n: unread })}` : t('nav_messages')}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>{#if unread}<span class="mbadge">{unread > 99 ? '99+' : unread}</span>{/if}</a><button class="btn sm" type="button" onclick={cycleTheme} aria-label={t('theme')}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button><LangSwitch /></div>
     </header>
     {#if auth.isAdmin}<div class="banner" role="status">{t('adm_business_mode')} <button type="button" class="link" style="padding:0;min-height:0" onclick={() => { auth.businessMode = false; location.hash = '#/admin'; }}>{t('adm_back_panel')}</button></div>{/if}
     {#if appSettings.value.announcement}<div class="banner" class:warn={appSettings.value.announcement_level === 'warn'} role="status" style="white-space:pre-wrap">{appSettings.value.announcement}</div>{/if}

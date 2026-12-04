@@ -73,6 +73,7 @@
 </script>
 
 <div style="max-width:680px">
+  {#if auth.isOwner}
   <form class="card" style="padding:14px" onsubmit={saveProfile} novalidate>
     <b>{t('biz_card')}</b>
     <p class="muted" style="margin:4px 0 0">{t('biz_card_help')}</p>
@@ -98,6 +99,8 @@
     <a class="card setlink" href="#/billing"><b>{(ws?.plan ?? '').toUpperCase()}</b><span class="muted">{ws && ws.plan === 'free' ? t('trial_left', { n: trialDaysLeft(ws) }) : t('bl_manage')}</span><Icon name="chevron" /></a></div>
   <div class="field"><span>{t('mod_settings')}</span>
     <a class="card setlink" href="#/modules"><b>{modulesOf(ws).map((m) => t(`mod_${m}` as Key)).join(' · ')}</b><span class="muted">{t('mod_settings_hint')}</span><Icon name="chevron" /></a></div>
+  {/if}
+  <div class="field"><span>{t('nav_team')}</span><a class="card setlink" href="#/team"><b>{auth.isOwner ? t('team_title') : t('team_my_role', { role: t(`role_${auth.role}` as Key) })}</b><span class="muted">{t('team_help')}</span><Icon name="chevron" /></a></div>
   <div class="field"><span>{t('nav_reports')}</span><a class="card setlink" href="#/reports"><b>PDF · Excel</b><span class="muted">{t('rp_hint')}</span><Icon name="chevron" /></a></div>
   {#if auth.isAdmin}<div class="field"><span>{t('nav_admin')}</span><a class="card setlink" href="#/admin" onclick={() => (auth.businessMode = false)}><b>{t('nav_admin')}</b><span class="muted">{t('ad_hint')}</span><Icon name="chevron" /></a></div>{/if}
 

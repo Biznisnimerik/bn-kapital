@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Currency, Transaction } from '../domain/types';
-import { RepoError, type Ctx } from './repo';
+import { RepoError, allow, type Ctx } from './repo';
 import { checkLoan, loanState, splitPayment, type Loan, type LoanFrequency, type LoanMethod, type LoanPenalty } from '../domain/loans';
 import { haitiToday } from '../domain/dates';
 import { uuid } from '../uuid';
@@ -34,6 +34,7 @@ async function refresh(c: Ctx, sb: SupabaseClient, loanId: string): Promise<void
 export interface NewLoan { clientId: string; guarantorId: string | null; groupName: string; currency: Currency; principal: number; fee: number; rateBp: number;
   method: LoanMethod; frequency: LoanFrequency; installments: number; firstDue: string; graceDays: number; lateFee: number; purpose: string; capacity: number | null }
 export async function createLoan(c: Ctx, sb: SupabaseClient, x: NewLoan): Promise<Loan> {
+  allow(c, 'boss');
   onlineGuard(c);
   const bad = checkLoan({ principal: x.principal, fee: x.fee, rateBp: x.rateBp, installments: x.installments, firstDue: x.firstDue, today: haitiToday(nowMs(c)), frequency: x.frequency });
   if (bad) throw new RepoError(bad);
@@ -53,6 +54,7 @@ async function provisionalReceipt(c: Ctx): Promise<string> {
 }
 /** Repayment: shown at once (pending), split the same way the server will. */
 export async function repay(c: Ctx, loanId: string, amount: number): Promise<Transaction> {
+  allow(c);
   if (!c.writable()) throw new RepoError('workspace_readonly');
   if (!c.isOnline() && !c.offlineAllowed) throw new RepoError('offline_not_in_plan');
   const [l, rows, pens, txs] = await Promise.all([c.db.loans.get(loanId), c.db.installments.where('loan_id').equals(loanId).toArray(),
@@ -76,13 +78,16 @@ export async function repay(c: Ctx, loanId: string, amount: number): Promise<Tra
 }
 
 export async function addPenalty(c: Ctx, sb: SupabaseClient, loanId: string, n: number): Promise<void> {
+  allow(c);
   onlineGuard(c); await call(sb, 'loan_add_penalty', { p_loan: loanId, p_n: n }); await refresh(c, sb, loanId);
 }
 export async function writeOff(c: Ctx, sb: SupabaseClient, loanId: string, note: string): Promise<void> {
+  allow(c, 'boss');
   onlineGuard(c); if (note.trim().length < 5) throw new RepoError('reason_required');
   await call(sb, 'loan_write_off', { p_loan: loanId, p_note: note.trim() }); await refresh(c, sb, loanId);
 }
 export async function cancelLoan(c: Ctx, sb: SupabaseClient, loanId: string, note: string): Promise<void> {
+  allow(c, 'boss');
   onlineGuard(c); if (note.trim().length < 5) throw new RepoError('reason_required');
   await call(sb, 'loan_cancel', { p_loan: loanId, p_note: note.trim() }); await refresh(c, sb, loanId);
 }

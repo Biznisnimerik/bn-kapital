@@ -709,5 +709,97 @@ ok((await err(() => setSoc(ADM, { facebook: 'javascript:alert(1)' })))?.includes
 ok((await err(() => setSoc(ADM, { myspace: 'https://myspace.com/x' })))?.includes('invalid_input'), 'unknown networks are refused');
 ok((await err(() => setSoc(U8, {}))) != null, 'a business cannot change the links');
 
+console.log('\n== 28. Team members and role separation');
+const UA = 'aa000000-0000-0000-0000-0000000000a1', UB = 'aa000000-0000-0000-0000-0000000000b2', UV = 'aa000000-0000-0000-0000-0000000000c3', UX = 'aa000000-0000-0000-0000-0000000000d4';
+await q(`insert into auth.users (id, email) values ($1,'manager@x.ht'),($2,'agent@x.ht'),($3,'viewer@x.ht'),($4,'stranger@x.ht')`, [UB, UA, UV, UX]);
+const ownerWs = (await q(`select w.id, w.plan from workspaces w where w.owner_id = $1`, [U8]))[0];
+const maxU0 = (await q(`select max_users from plans where code = $1`, [ownerWs.plan]))[0].max_users;
+const seats = async () => (await as(U8, () => q(`select team_list() j`)))[0].j;
+const inviteAs = (uid, role, name) => as(uid, () => q(`select team_invite($1,$2) c`, [role, name]));
+ok((await err(() => inviteAs(U8, 'owner', 'X')))?.includes('invalid_input'), 'nobody can be invited as a second owner');
+await q(`update plans set max_users = 4 where code = $1`, [ownerWs.plan]);
+const cM = (await inviteAs(U8, 'manager', 'Jeran Pòl'))[0].c, cA = (await inviteAs(U8, 'agent', 'Ajan Rita'))[0].c, cV = (await inviteAs(U8, 'viewer', 'Kontab'))[0].c;
+ok(/^[A-Z2-9]{8}$/.test(cM) && cM !== cA, 'the owner gets a one-time 8-character code per invite');
+ok((await err(() => inviteAs(U8, 'agent', 'Twòp')))?.includes('plan_limit'), 'the plan limit counts the owner, the members and the open codes');
+ok((await q(`select count(*)::int n from workspace_invites where code_hash = $1`, [cM]))[0].n === 0, 'the code itself is never stored, only its hash');
+ok((await err(() => as(UA, () => q(`select team_invite('agent','X')`))))?.includes('role_forbidden'), 'only an owner can invite');
+await as(UB, () => q(`select team_join($1)`, [cM.toLowerCase().slice(0, 4) + '-' + cM.slice(4)]));
+await as(UA, () => q(`select team_join($1)`, [cA]));
+await as(UV, () => q(`select team_join($1)`, [cV]));
+ok((await err(() => as(UX, () => q(`select team_join($1)`, [cA]))))?.includes('invite_invalid'), 'a code works only once');
+ok((await err(() => as(U2, () => q(`select team_join('ZZZZ9999')`))))?.match(/already_owner|invite_invalid/), 'a business owner cannot join another business');
+ok((await err(() => as(UA, () => q(`select * from create_workspace('Biznis pa m')`))))?.includes('already_member'), 'a team member cannot open a second business');
+ok((await as(UA, () => q(`select my_workspace_id() w, my_role() r`)))[0].r === 'agent' && (await as(UA, () => q(`select my_workspace_id() w`)))[0].w === ownerWs.id, 'members work inside the owner\'s business with their role');
+ok((await as(UX, () => q(`select count(*)::int n from workspaces`)))[0].n === 0, 'a stranger still sees no business');
+ok((await as(UA, () => q(`select count(*)::int n from clients`)))[0].n === (await as(U8, () => q(`select count(*)::int n from clients`)))[0].n, 'members read the business data like the owner');
+const tl = await seats();
+ok(tl.used === 4 && tl.members.length === 3 && tl.invites.length === 0, 'the team page lists owner + 3 members, no open code');
+// agent: money in yes, money out no
+const CA = 'aa111111-0000-0000-0000-000000000001';
+ok(!(await err(() => as(UA, () => q(`insert into clients (id, workspace_id, name) values ($1,$2,'Kliyan ajan')`, [CA, ownerWs.id])))), 'an agent adds a client');
+const ep = (await as(U8, () => q(`select * from sav_open(gen_random_uuid(), $1, 'HTG', 0, 0, '')`, [CA])))[0];
+ok(!(await err(() => as(UA, () => q(`select sav_move($1,'sav_in',5000,gen_random_uuid(),now(),'')`, [ep.id])))), 'an agent records a deposit (money in)');
+ok((await err(() => as(UA, () => q(`select sav_move($1,'sav_out',1000,gen_random_uuid(),now(),'')`, [ep.id]))))?.includes('role_forbidden'), 'an agent cannot pay money out');
+const dep = (await q(`select id from transactions where sav_account_id = $1 and type = 'sav_in' limit 1`, [ep.id]))[0].id;
+ok((await err(() => as(UA, () => q(`select record_transaction('reversal', $1, null, null, null, 0, 'erè', gen_random_uuid(), now(), $2)`, [CA, dep]))))?.match(/role_forbidden|invalid/), 'an agent cannot reverse a transaction');
+ok((await err(() => as(UA, () => q(`select sav_close($1)`, [ep.id]))))?.match(/role_forbidden|balance_not_zero/), 'an agent cannot close an account');
+const kesErr = await err(() => as(UA, () => q(`update sol_funds set name = 'Chanje' where id = $1`, [KB])));
+ok(kesErr?.includes('role_forbidden'), 'an agent cannot change the rules of a Kès (' + kesErr + ')');
+ok(!(await err(() => as(UB, () => q(`select sav_move($1,'sav_out',1000,gen_random_uuid(),now(),'')`, [ep.id])))), 'a manager pays money out');
+// viewer: reads, never writes
+ok((await as(UV, () => q(`select count(*)::int n from transactions where sav_account_id = $1`, [ep.id])))[0].n === 2, 'a viewer reads the ledger');
+ok((await err(() => as(UV, () => q(`insert into clients (workspace_id, name) values ($1,'Oditè')`, [ownerWs.id])))) != null, 'a viewer cannot add a client');
+ok((await err(() => as(UV, () => q(`select sav_move($1,'sav_in',100,gen_random_uuid(),now(),'')`, [ep.id])))) != null, 'a viewer cannot record money');
+// owner-only
+ok((await err(() => as(UB, () => q(`select submit_payment('pro',1,'moncash','37008888','',$1)`, [ownerWs.id + '/x-team.jpg']))))?.includes('role_forbidden'), 'only the owner pays for the plan');
+ok((await err(() => as(UB, () => q(`update workspaces set business_name = 'Pa m' where id = $1`, [ownerWs.id])))) != null || (await q(`select business_name from workspaces where id = $1`, [ownerWs.id]))[0].business_name !== 'Pa m', 'a manager cannot change the business profile');
+ok((await err(() => as(UB, () => q(`select set_modules(array['epay'])`)))) != null, 'a manager cannot change the modules');
+ok((await err(() => as(UB, () => q(`select team_remove($1)`, [tl.members[1].id])))) != null, 'a manager cannot remove a member');
+const mA = tl.members.find((m) => m.role === 'agent');
+await as(U8, () => q(`select team_set_role($1,'viewer')`, [mA.id]));
+ok((await as(UA, () => q(`select my_role() r`)))[0].r === 'viewer', 'the owner changes a role');
+await as(U8, () => q(`select team_remove($1)`, [mA.id]));
+ok((await as(UA, () => q(`select my_workspace_id() w`)))[0].w === null, 'a removed member loses access at once');
+ok((await q(`select count(*)::int n from audit_log where entity = 'workspace_members'`))[0].n >= 5, 'every team change is in the journal');
+const cOld = (await inviteAs(U8, 'agent', 'Ansyen'))[0].c;
+await q(`update workspace_invites set expires_at = now() - interval '1 minute' where used_at is null`);
+ok((await err(() => as(UX, () => q(`select team_join($1)`, [cOld]))))?.includes('invite_invalid'), 'an expired code is refused');
+await q(`update plans set max_users = $2 where code = $1`, [ownerWs.plan, maxU0]);
+
+console.log('\n== 29. Mailbox: admin <-> business, team, business <-> client');
+const send = (uid, ch, client, body) => as(uid, () => q(`select * from msg_send($1,$2,$3)`, [ch, client, body]));
+ok(!(await err(() => send(U8, 'team', null, 'Bonjou ekip la'))), 'the owner writes to the team');
+ok(!(await err(() => send(UB, 'team', null, 'Mwen la'))), 'a manager writes to the team');
+ok(!(await err(() => send(UV, 'team', null, 'Wi'))), 'a viewer can talk to the team');
+ok((await err(() => send(UV, 'client', CA, 'Bonjou')))?.includes('role_forbidden'), 'a viewer cannot write to a client');
+ok(!(await err(() => send(UB, 'admin', null, 'Mwen bezwen èd'))), 'a manager writes to Biznis Nimerik');
+ok((await err(() => send(U8, 'client', C9, 'Pa kliyan m')))?.includes('not_found'), 'a business cannot write to another business\'s client');
+ok((await as(UB, () => q(`select sender_name from messages where channel = 'team' and sender_user = $1`, [UB])))[0]?.sender_name === 'Jeran Pòl', 'a member signs with their name');
+ok((await as(U2, () => q(`select count(*)::int n from messages where workspace_id = $1`, [ownerWs.id])))[0].n === 0, 'another business reads none of these messages');
+ok((await err(() => as(U8, () => q(`insert into messages (workspace_id, channel, sender_kind, sender_name, body) values ($1,'admin','admin','Biznis Nimerik','Fo')`, [ownerWs.id])))) != null, 'nobody can fake a message from Biznis Nimerik');
+ok(!(await err(() => as(ADM, () => q(`select admin_msg_send($1,'Plan ou a ap fini')`, [ownerWs.id])))), 'the admin writes to a business');
+ok((await err(() => as(U8, () => q(`select admin_msg_send($1,'x')`, [ownerWs.id])))) != null, 'a business cannot use the admin sender');
+const inbox = (await as(ADM, () => q(`select admin_inbox() j`)))[0].j;
+ok(inbox.some((x) => x.ws === ownerWs.id), 'the admin inbox lists the conversation');
+ok((await as(ADM, () => q(`select count(*)::int n from messages where channel = 'team'`)))[0].n === 0 || (await as(ADM, () => q(`select count(*)::int n from messages where channel = 'team' and workspace_id = $1`, [ownerWs.id])))[0].n === 0, 'the admin does not read the team conversations');
+// client side, from their personal link
+ok(!(await err(() => send(U9, 'client', C9, 'Bonjou, kotizasyon ou rive'))), 'a business writes to its client');
+ok(!(await err(() => as(null, () => q(`select portal_send($1,'Mèsi anpil')`, [tk9])))), 'the client answers from their personal page');
+const pmsg = (await as(null, () => q(`select portal_messages($1) j`, [tk9])))[0].j;
+ok(pmsg.length === 2 && pmsg[1].mine && !pmsg[0].mine, 'the client sees the conversation');
+ok((await err(() => as(null, () => q(`select portal_messages($1)`, ['x'.repeat(64)])))) != null, 'a wrong link reads nothing');
+ok((await err(() => as(null, () => q(`select * from messages`)))) != null || (await as(null, () => q(`select count(*)::int n from messages`)))[0]?.n === 0, 'anonymous cannot read messages');
+// push subscriptions
+ok(!(await err(() => as(UA, () => q(`select push_subscribe('https://push.example/abc','${'k'.repeat(40)}','${'a'.repeat(16)}')`)))), 'a user subscribes this phone to push');
+ok((await err(() => as(UA, () => q(`select push_subscribe('http://evil/x','${'k'.repeat(40)}','${'a'.repeat(16)}')`)))) != null, 'only https push services');
+ok((await err(() => as(UA, () => q(`select * from push_subs`)))) != null, 'subscriptions are never readable by users');
+ok(!(await err(() => as(null, () => q(`select portal_push_subscribe($1,'https://push.example/client1','${'k'.repeat(40)}','${'a'.repeat(16)}','https://kapital.biznimerik.com/#/p/x')`, [tk9])))), 'a client subscribes from the personal page');
+// plan reminders
+await q(`update workspaces set plan_expires_at = now() + interval '3 days' where id = $1`, [w9.id]);
+const nRem = (await q(`select plan_reminders() n`))[0].n;
+ok(nRem >= 1 && (await as(U9, () => q(`select count(*)::int n from messages where channel = 'admin' and sender_kind = 'system'`)))[0].n === 1, 'a business gets a reminder 3 days before the plan ends');
+await q(`select plan_reminders()`);
+ok((await as(U9, () => q(`select count(*)::int n from messages where channel = 'admin' and sender_kind = 'system'`)))[0].n === 1, 'the same reminder is never sent twice');
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -18,11 +18,12 @@
   import Admins from './Admins.svelte';
   import Journal from './Journal.svelte';
   import Feedback from './Feedback.svelte';
+  import Inbox from './Inbox.svelte';
 
-  type Sec = 'dashboard' | 'payments' | 'businesses' | 'plans' | 'settings' | 'methods' | 'admins' | 'journal' | 'feedback';
-  const ICON: Record<Sec, AIconName> = { dashboard: 'dashboard', payments: 'wallet', businesses: 'building', plans: 'layers', settings: 'sliders', methods: 'phone', admins: 'shield', journal: 'journal', feedback: 'chat' };
+  type Sec = 'dashboard' | 'payments' | 'businesses' | 'plans' | 'settings' | 'methods' | 'admins' | 'journal' | 'feedback' | 'inbox';
+  const ICON: Record<Sec, AIconName> = { dashboard: 'dashboard', payments: 'wallet', businesses: 'building', plans: 'layers', settings: 'sliders', methods: 'phone', admins: 'shield', journal: 'journal', feedback: 'chat', inbox: 'chat' };
   const NAV: { group: AKey; items: [Sec, AKey][] }[] = [
-    { group: 'g_platform', items: [['dashboard', 'nav_dash'], ['payments', 'nav_pay'], ['businesses', 'nav_biz'], ['feedback', 'nav_feedback']] },
+    { group: 'g_platform', items: [['dashboard', 'nav_dash'], ['payments', 'nav_pay'], ['businesses', 'nav_biz'], ['inbox', 'nav_inbox'], ['feedback', 'nav_feedback']] },
     { group: 'g_config', items: [['plans', 'nav_plans'], ['settings', 'nav_app'], ['methods', 'nav_methods']] },
     { group: 'g_security', items: [['admins', 'nav_admins'], ['journal', 'nav_journal']] }
   ];
@@ -81,7 +82,7 @@
             {#if s.trial_ending_3d}<div class="al info"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v4M12 16v.5M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" /></svg>{a('al_trial_end', { n: num(s.trial_ending_3d) })}<span class="sp"></span><a href="#/admin/businesses?status=trial">{a('al_see')} →</a></div>{/if}
           </div>
         {/if}
-        {#key sec + (detailId ?? '') + (router.query.get('status') ?? '')}
+        {#key sec + (detailId ?? '') + (router.query.get('status') ?? '') + (router.query.get('ws') ?? '')}
           {#if sec === 'dashboard'}{#if s}<Dashboard />{:else if adminData.loading}<div class="skel" aria-label={a('loading')}><div class="kgrid"><i></i><i></i><i></i><i></i></div><i class="tall"></i><i class="tall"></i></div>{/if}
           {:else if sec === 'payments'}<Payments />
           {:else if sec === 'businesses' && detailId}<BusinessDetail id={detailId} />
@@ -91,7 +92,8 @@
           {:else if sec === 'methods'}<Methods />
           {:else if sec === 'admins'}<Admins />
           {:else if sec === 'journal'}<Journal />
-          {:else if sec === 'feedback'}<Feedback />{/if}
+          {:else if sec === 'feedback'}<Feedback />
+          {:else if sec === 'inbox'}<Inbox />{/if}
         {/key}
       {/if}
     </main>

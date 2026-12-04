@@ -25,6 +25,7 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: '/index.html',
+        importScripts: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,png,jpg,svg,woff2}'],
         // PDF tooling (~780 KB) is loaded only when someone exports a PDF: never pre-download it on mobile data
         globIgnores: ['**/assets/pdfkit-*.js', '**/assets/jsQR-*.js'],

@@ -8,5 +8,5 @@ import type { Ctx } from '../data/repo';
 export function ctx(): Ctx {
   const ws = auth.workspace, db = auth.db, s = auth.session;
   if (!ws || !db || !s) throw new Error('not_ready');
-  return { db, workspaceId: ws.id, userId: s.user.id, writable: () => isWritable(ws), isOnline: () => ui.online, offlineAllowed: auth.plan?.offline_enabled ?? false, kick: sync.kick };
+  return { db, workspaceId: ws.id, userId: s.user.id, writable: () => isWritable(ws), isOnline: () => ui.online, offlineAllowed: auth.plan?.offline_enabled ?? false, kick: sync.kick, role: auth.role };
 }

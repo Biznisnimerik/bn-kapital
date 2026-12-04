@@ -1,9 +1,18 @@
 import type { Session } from '@supabase/supabase-js';
 import { supabase, cameForRecovery } from '../supabase';
 import { openDb, type BnkDB } from '../data/db';
-import type { ModuleCode, PlanRow, Workspace } from '../domain/types';
+import type { ModuleCode, PlanRow, Role, Workspace } from '../domain/types';
 import { sync } from './sync.svelte';
 import { lock } from './lock.svelte';
+
+const INVITE_KEY = 'bnk_invite';
+/** ?invite=CODE in the link: kept through sign-up / sign-in */
+try {
+  const q = new URLSearchParams(location.search).get('invite');
+  if (q && /^[A-Za-z0-9-]{6,12}$/.test(q)) { localStorage.setItem(INVITE_KEY, q); history.replaceState(history.state, '', location.pathname + location.hash); }
+} catch { /* no storage */ }
+export const pendingInvite = (): string | null => { try { return localStorage.getItem(INVITE_KEY); } catch { return null; } };
+const clearInvite = () => { try { localStorage.removeItem(INVITE_KEY); } catch { /* */ } };
 
 class Auth {
   session = $state.raw<Session | null>(null);
@@ -20,6 +29,11 @@ class Auth {
   isAdmin = $state(false);
   /** an admin who ALSO owns a business switched to that business app */
   businessMode = $state(false);
+  /** my role in the business (team members): the server enforces it, the app hides what is not allowed */
+  role = $state<Role>('owner');
+  /** why joining a team with a code failed (shown on the Onboarding page) */
+  inviteError = $state<unknown>(null);
+  get isOwner() { return this.role === 'owner'; }
 
   async init() {
     const { data } = await supabase.auth.getSession(); // waits until supabase-js has exchanged ?code=
@@ -34,7 +48,7 @@ class Auth {
   async apply(s: Session | null) {
     this.session = s; this.needsWorkspace = false;
     lock.attach(s?.user.id ?? null);
-    if (!s) { sync.stop(); this.workspace = null; this.plan = null; this.db = null; this.isAdmin = false; this.businessMode = false; return; }
+    if (!s) { sync.stop(); this.role = 'owner'; this.workspace = null; this.plan = null; this.db = null; this.isAdmin = false; this.businessMode = false; return; }
     this.db = openDb(s.user.id);
     await this.checkAdmin();
     await this.loadWorkspace(s);
@@ -52,10 +66,21 @@ class Auth {
   async loadWorkspace(s: Session) {
     const db = this.db as BnkDB;
     try {
-      const { data, error } = await supabase.from('workspaces').select('*').eq('owner_id', s.user.id).maybeSingle();
+      // owner or team member: the server says which business and which role
+      const [wid, rr] = await Promise.all([supabase.rpc('my_workspace_id'), supabase.rpc('my_role')]);
+      if (wid.error) throw wid.error;
+      this.role = (rr.data as Role | null) ?? 'owner';
+      await db.meta.put({ key: 'role', value: this.role });
+      const { data, error } = wid.data ? await supabase.from('workspaces').select('*').eq('id', wid.data as string).maybeSingle() : { data: null, error: null };
       if (error) throw error;
       if (!data) {
-        if (this.isAdmin) return;                       // an admin account is not a business: straight to the control panel
+        // invited by a business (link ?invite=CODE): join it before anything else
+        const code = pendingInvite();
+        if (code) {
+          try { await this.joinTeam(code); return; }
+          catch (x) { this.inviteError = x; this.needsWorkspace = true; return; }
+        }
+        if (this.isAdmin) return;                      // an admin account is not a business: straight to the control panel
         const md = s.user.user_metadata ?? {}, biz = (md.business_name as string | undefined)?.trim();
         if (biz) {
           // a failure here is NOT 'offline': show the Onboarding form (pre-filled) with the reason, so the user can retry
@@ -72,11 +97,19 @@ class Auth {
       this.plan = row; if (row) await db.meta.put({ key: 'plan', value: row });
     } catch {
       // offline: fall back to the last known workspace
-      const [w, p] = await Promise.all([db.meta.get('workspace'), db.meta.get('plan')]);
-      this.workspace = (w?.value as Workspace) ?? null; this.plan = (p?.value as PlanRow) ?? null;
+      const [w, p, r] = await Promise.all([db.meta.get('workspace'), db.meta.get('plan'), db.meta.get('role')]);
+      this.workspace = (w?.value as Workspace) ?? null; this.plan = (p?.value as PlanRow) ?? null; this.role = (r?.value as Role) ?? 'owner';
       this.needsWorkspace = false;
     }
     if (this.workspace) sync.start(db);
+  }
+  /** join a business with the one-time code its owner shared */
+  async joinTeam(code: string) {
+    const { error } = await supabase.rpc('team_join', { p_code: code.trim() });
+    clearInvite();
+    if (error) throw error;
+    this.inviteError = null; this.needsWorkspace = false; this.workspaceError = null;
+    if (this.session) await this.loadWorkspace(this.session);
   }
   async createWorkspace(name: string, phone?: string, address?: string) {
     const p_phone = phone?.trim() || null, p_address = address?.trim() || null;
@@ -140,6 +173,10 @@ class Auth {
     this.workspace = data as Workspace;
     if (this.db) await this.db.meta.put({ key: 'workspace', value: this.workspace });
   }
-  async signOut() { this.recovery = false; this.businessMode = false; await supabase.auth.signOut(); }
+  async signOut() {
+    this.recovery = false; this.businessMode = false;
+    try { await (await import('../push')).disablePush(); } catch { /* offline: the server drops dead endpoints itself */ }
+    await supabase.auth.signOut();
+  }
 }
 export const auth = new Auth();

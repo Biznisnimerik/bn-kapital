@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Currency, Transaction } from '../domain/types';
-import { RepoError, type Ctx } from './repo';
+import { RepoError, allow, type Ctx } from './repo';
 import { savBalance, goalLocked, MAX_RATE_BP, type PlanFreq, type SavAccount, type SavInterest } from '../domain/savings';
 import { haitiToday } from '../domain/dates';
 import { uuid } from '../uuid';
@@ -19,6 +19,7 @@ async function call<T>(sb: SupabaseClient, fn: string, args: Record<string, unkn
 }
 
 export async function openAccount(c: Ctx, sb: SupabaseClient, x: { clientId: string; currency: Currency; rateBp: number; minInterest: number; note: string }): Promise<SavAccount> {
+  allow(c);
   onlineGuard(c);
   if (!(x.rateBp >= 0 && x.rateBp <= MAX_RATE_BP) || !(x.minInterest >= 0)) throw new RepoError('invalid_input');
   const a = await call<SavAccount>(sb, 'sav_open', { p_id: uuid(), p_client: x.clientId, p_currency: x.currency, p_rate_bp: x.rateBp, p_min_interest: x.minInterest, p_note: x.note.trim() });
@@ -32,6 +33,7 @@ async function provisionalReceipt(c: Ctx): Promise<string> {
   return `PROV-${String(n).padStart(4, '0')}`;
 }
 export async function move(c: Ctx, accountId: string, kind: 'sav_in' | 'sav_out', amount: number, note = ''): Promise<Transaction> {
+  allow(c, kind === 'sav_out' ? 'boss' : 'write');
   if (!c.writable()) throw new RepoError('workspace_readonly');
   if (!c.isOnline() && !c.offlineAllowed) throw new RepoError('offline_not_in_plan');
   const [a, txs] = await Promise.all([c.db.savAccounts.get(accountId), c.db.transactions.where('sav_account_id').equals(accountId).toArray()]);
@@ -58,6 +60,7 @@ export async function move(c: Ctx, accountId: string, kind: 'sav_in' | 'sav_out'
 
 /** Credit the interest of a finished month for every active account (the server computes it; never twice). */
 export async function postInterest(c: Ctx, sb: SupabaseClient, month: string): Promise<number> {
+  allow(c, 'boss');
   onlineGuard(c);
   const n = await call<number>(sb, 'sav_post_interest', { p_month: month });
   const [i, t] = await Promise.all([sb.from('sav_interest').select('*').eq('month', month), sb.from('transactions').select('*').eq('type', 'sav_int').eq('note', month)]);
@@ -68,6 +71,7 @@ export async function postInterest(c: Ctx, sb: SupabaseClient, month: string): P
   return n;
 }
 export async function closeAccount(c: Ctx, sb: SupabaseClient, accountId: string): Promise<void> {
+  allow(c, 'boss');
   onlineGuard(c);
   const txs = await c.db.transactions.where('sav_account_id').equals(accountId).toArray();
   if (savBalance(txs, accountId) !== 0) throw new RepoError('balance_not_zero');
@@ -77,6 +81,7 @@ export async function closeAccount(c: Ctx, sb: SupabaseClient, accountId: string
 /** Kès Ekonomi: open a goal account (online; the EK- number comes from the server). */
 export async function openGoal(c: Ctx, sb: SupabaseClient, x: { clientId: string; currency: Currency; goalName: string; target: number; targetDate: string | null;
   planFreq: PlanFreq | null; planCents: number | null; locked: boolean; rateBp: number; minInterest: number; note: string }): Promise<SavAccount> {
+  allow(c);
   onlineGuard(c);
   if (x.goalName.trim().length < 2 || !(x.target > 0) || !(x.rateBp >= 0 && x.rateBp <= MAX_RATE_BP) || !(x.minInterest >= 0) || (!x.planFreq !== !x.planCents)) throw new RepoError('invalid_input');
   if (x.locked && !x.targetDate) throw new RepoError('invalid_date');
@@ -87,6 +92,7 @@ export async function openGoal(c: Ctx, sb: SupabaseClient, x: { clientId: string
 }
 /** Early unlock of a locked goal, with the reason (online, audited by the server). */
 export async function unlockGoal(c: Ctx, sb: SupabaseClient, accountId: string, reason: string): Promise<void> {
+  allow(c, 'boss');
   onlineGuard(c);
   if (reason.trim().length < 5) throw new RepoError('reason_required');
   await c.db.savAccounts.put(await call<SavAccount>(sb, 'eko_unlock', { p_account: accountId, p_note: reason.trim() }));

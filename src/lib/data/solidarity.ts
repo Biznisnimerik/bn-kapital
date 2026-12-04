@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Currency, Frequency, SolEvent, SolFund, SolMember, SolRequest, SolRole, SolVote, Transaction } from '../domain/types';
-import { RepoError, isClosed, type Ctx } from './repo';
+import { RepoError, allow, isClosed, type Ctx } from './repo';
 import { memberContributions, fundBalance, checkRequest } from '../domain/solidarity';
 import { haitiToday } from '../domain/dates';
 import { uuid } from '../uuid';
@@ -10,6 +10,7 @@ import { uuid } from '../uuid';
  *  Online only (the committee decision must be the server's): request, proof verification, vote, payout, cancel. */
 const nowMs = (c: Ctx) => (c.now ? c.now() : Date.now());
 function guard(c: Ctx): void {
+  allow(c);
   if (!c.writable()) throw new RepoError('workspace_readonly');
   if (!c.isOnline() && !c.offlineAllowed) throw new RepoError('offline_not_in_plan');
 }
@@ -31,6 +32,7 @@ export async function createFund(c: Ctx, input: NewFund): Promise<SolFund> {
 
 export interface FundEdit { name: string; rules: string; end_date: string | null; waiting_days: number; approvals_required: number; max_aid_cents: number | null; events: SolEvent[] }
 export async function updateFund(c: Ctx, id: string, e: FundEdit): Promise<SolFund> {
+  allow(c, 'boss');
   guard(c);
   const cur = await c.db.funds.get(id); if (!cur) throw new RepoError('not_found');
   if (isClosed(cur, haitiToday(nowMs(c)))) throw new RepoError('account_closed');
@@ -56,6 +58,7 @@ export async function addSolMember(c: Ctx, fundId: string, clientId: string, rol
 }
 
 export async function setSolMember(c: Ctx, id: string, patch: { role?: SolRole; status?: SolMember['status'] }): Promise<void> {
+  allow(c, 'boss');
   guard(c);
   const cur = await c.db.solMembers.get(id); if (!cur) throw new RepoError('not_found');
   const row = { ...cur, ...patch };
@@ -105,6 +108,7 @@ async function call<T>(sb: SupabaseClient, fn: string, args: Record<string, unkn
 
 export interface NewRequest { memberId: string; event: SolEvent; eventDate: string; description: string; amount: number; proofNote: string; /** compressed photo of the proof (optional) */ photo?: Blob | null }
 export async function submitRequest(c: Ctx, sb: SupabaseClient, r: NewRequest): Promise<SolRequest> {
+  allow(c);
   onlineGuard(c);
   const m = await c.db.solMembers.get(r.memberId); if (!m) throw new RepoError('not_a_member');
   const [f, members, requests] = await Promise.all([c.db.funds.get(m.fund_id), c.db.solMembers.where('fund_id').equals(m.fund_id).toArray(), c.db.solRequests.where('fund_id').equals(m.fund_id).toArray()]);
@@ -123,6 +127,7 @@ export async function submitRequest(c: Ctx, sb: SupabaseClient, r: NewRequest): 
   return row;
 }
 export async function verifyRequest(c: Ctx, sb: SupabaseClient, id: string, note: string): Promise<SolRequest> {
+  allow(c, 'boss');
   onlineGuard(c);
   if (note.trim().length < 3) throw new RepoError('proof_note_required');
   const row = await call<SolRequest>(sb, 'sol_verify_request', { p_request: id, p_note: note.trim() });
@@ -130,6 +135,7 @@ export async function verifyRequest(c: Ctx, sb: SupabaseClient, id: string, note
   return row;
 }
 export async function vote(c: Ctx, sb: SupabaseClient, requestId: string, memberId: string, approve: boolean, note: string): Promise<SolRequest> {
+  allow(c);
   onlineGuard(c);
   const row = await call<SolRequest>(sb, 'sol_vote', { p_request: requestId, p_member: memberId, p_approve: approve, p_note: note.trim() || null });
   const { data, error } = await sb.from('sol_votes').select('*').eq('request_id', requestId);
@@ -138,6 +144,7 @@ export async function vote(c: Ctx, sb: SupabaseClient, requestId: string, member
   return row;
 }
 export async function cancelRequest(c: Ctx, sb: SupabaseClient, id: string, note: string): Promise<SolRequest> {
+  allow(c, 'boss');
   onlineGuard(c);
   if (note.trim().length < 3) throw new RepoError('invalid_input');
   const row = await call<SolRequest>(sb, 'sol_cancel_request', { p_request: id, p_note: note.trim() });
@@ -145,6 +152,7 @@ export async function cancelRequest(c: Ctx, sb: SupabaseClient, id: string, note
   return row;
 }
 export async function payRequest(c: Ctx, sb: SupabaseClient, id: string): Promise<Transaction> {
+  allow(c, 'boss');
   onlineGuard(c);
   const r = await c.db.solRequests.get(id); if (!r) throw new RepoError('not_found');
   const txs = await c.db.transactions.where('fund_id').equals(r.fund_id).toArray();

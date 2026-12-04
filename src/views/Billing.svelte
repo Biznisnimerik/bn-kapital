@@ -109,6 +109,7 @@
     p.max_modules === 1 ? t('pf_modules_one') : (p.max_modules ?? 6) < 5 ? t('pf_modules_n', { n: p.max_modules ?? 0 }) : t('pf_modules_all'),
     t('pf_tk', { n: p.max_tikane_month }), t('pf_sb', { n: p.max_sabotay_month }),
     ...(['solidarite', 'kredi', 'epay', 'ekonomi'] as const).map((k) => { const n = moduleCap(p, k); return t(`pf_${k === 'solidarite' ? 'kes' : k}` as Key, { n: n === null ? t('pf_nolimit') : n }); }),
+    t('pf_users', { n: p.max_users == null ? t('pf_nolimit') : p.max_users }),
     t('pf_receipts'), t('pf_reports'),
     p.offline_enabled ? t('pf_offline') : t('pf_online'),
     ...(p.participant_links ? [p.code === 'plus' ? t('pf_links_premium') : t('pf_links')] : []),
