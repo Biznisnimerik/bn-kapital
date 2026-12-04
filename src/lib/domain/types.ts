@@ -18,7 +18,7 @@ export interface PlanRow { code: PlanCode; name: string; price_htg: number; max_
   /** written by the platform admin, per language (empty = the app lists the limits) */ features?: Partial<Record<'ht' | 'fr' | 'en', string[]>>; tagline?: Partial<Record<'ht' | 'fr' | 'en', string>>; recommended?: boolean;
   /** open items allowed inside a module (null = no limit) */ max_sol_funds?: number | null; max_loans?: number | null; max_epay?: number | null; max_goals?: number | null;
   /** people who can sign in to the business, owner included (null = no limit) */ max_users?: number | null }
-export interface Client { id: string; workspace_id: string; name: string; phone: string | null; note: string | null; status: 'active' | 'suspended'; created_at: string; address?: string | null }
+export interface Client { id: string; workspace_id: string; name: string; phone: string | null; note: string | null; status: 'active' | 'suspended'; created_at: string; address?: string | null; erased_at?: string | null }
 export interface TikaneSession {
   id: string; workspace_id: string; name: string; kind: 'fixed' | 'increasing'; base_cents: number; currency: Currency;
   deposits_target: number; frequency: Frequency; frequency_days: number | null; start_date: string; end_date: string | null;

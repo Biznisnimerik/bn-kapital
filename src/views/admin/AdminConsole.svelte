@@ -19,6 +19,8 @@
   import Journal from './Journal.svelte';
   import Feedback from './Feedback.svelte';
   import Inbox from './Inbox.svelte';
+  import TwoStep from '../../lib/ui/TwoStep.svelte';
+  import { factors } from '../../lib/mfa';
 
   type Sec = 'dashboard' | 'payments' | 'businesses' | 'plans' | 'settings' | 'methods' | 'admins' | 'journal' | 'feedback' | 'inbox';
   const ICON: Record<Sec, AIconName> = { dashboard: 'dashboard', payments: 'wallet', businesses: 'building', plans: 'layers', settings: 'sliders', methods: 'phone', admins: 'shield', journal: 'journal', feedback: 'chat', inbox: 'chat' };
@@ -35,6 +37,9 @@
   $effect(() => { void router.path; open = false; });               // close the drawer after navigation (phones)
   $effect(() => { if (ui.online) void adminData.load(); });
   const s = $derived(adminData.stats);
+  // the admin panel holds every business: it should never open with a password alone
+  let mfaOn = $state<boolean | null>(null);
+  $effect(() => { if (ui.online) void factors().then((f) => (mfaOn = f.length > 0)).catch(() => (mfaOn = null)); });
   function cycleTheme() { const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; ui.setTheme(dark ? 'light' : 'dark'); }
   function businessApp() { auth.businessMode = true; location.hash = '#/'; }
 </script>
@@ -81,6 +86,10 @@
             {#if s.expiring_7d}<div class="al info"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v4M12 16v.5M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" /></svg>{a('al_expiring', { n: num(s.expiring_7d) })}<span class="sp"></span><a href="#/admin/businesses?status=expiring">{a('al_see')} →</a></div>{/if}
             {#if s.trial_ending_3d}<div class="al info"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v4M12 16v.5M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" /></svg>{a('al_trial_end', { n: num(s.trial_ending_3d) })}<span class="sp"></span><a href="#/admin/businesses?status=trial">{a('al_see')} →</a></div>{/if}
           </div>
+        {/if}
+        {#if sec === 'dashboard' && mfaOn === false}
+          <div class="al bad"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z" /></svg><b>{a('al_mfa')}</b></div>
+          <div class="adm-mfa"><TwoStep /></div>
         {/if}
         {#key sec + (detailId ?? '') + (router.query.get('status') ?? '') + (router.query.get('ws') ?? '')}
           {#if sec === 'dashboard'}{#if s}<Dashboard />{:else if adminData.loading}<div class="skel" aria-label={a('loading')}><div class="kgrid"><i></i><i></i><i></i><i></i></div><i class="tall"></i><i class="tall"></i></div>{/if}

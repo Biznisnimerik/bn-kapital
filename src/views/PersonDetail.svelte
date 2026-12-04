@@ -15,6 +15,9 @@
   import type { Installment, Loan, LoanPenalty } from '../lib/domain/loans';
   import type { SavAccount } from '../lib/domain/savings';
   import type { Key } from '../lib/i18n';
+  import { eraseClient } from '../lib/data/erase';
+  import { ctx } from '../lib/state/ctx';
+  import { errText } from '../lib/state/ui.svelte';
 
   /** 360° file of one person: every service they use with the business (Ti Kanè, Sabotay, Kès, loans, Epay, goals),
    *  the credit history indicator and one history for all of it. Same ledger as every other screen. */
@@ -34,6 +37,17 @@
   const penalties = live(() => db().penalties.toArray(), [] as LoanPenalty[]);
   const savAccounts = live(() => db().savAccounts.where('client_id').equals(id).toArray(), [] as SavAccount[], () => id);
   const today = haitiToday();
+
+  // the client asked to be removed: two presses (open, then confirm), owner or manager, online
+  const canErase = $derived(auth.role === 'owner' || auth.role === 'manager');
+  let eraseStep = $state<0 | 1>(0), erasing = $state(false), eraseErr = $state('');
+  async function erase() {
+    if (eraseStep === 0) { eraseStep = 1; eraseErr = ''; return; }
+    erasing = true; eraseErr = '';
+    try { await eraseClient(ctx(), id); eraseStep = 0; ui.say(t('er_done')); router.go('/people'); }
+    catch (x) { eraseErr = errText(x); }
+    finally { erasing = false; }
+  }
 
   const p = $derived(person360({ clientId: id, sessions: sessions.value, members: members.value, groups: groups.value, hands: hands.value, txs: txs.value,
     funds: funds.value, solMembers: solMembers.value, solRequests: solRequests.value, loans: loans.value, installments: installments.value,
@@ -240,11 +254,34 @@
       {/each}
     </div>
   {:else}<div class="empty">{t('no_tx')}</div>{/if}
+
+  {#if canErase && !c.erased_at}
+    <section class="card p3-danger" aria-labelledby="er-h">
+      <h2 class="p3-h" id="er-h">{t('er_title')}</h2>
+      <p class="muted">{t('er_help')}</p>
+      {#if eraseStep === 1}
+        <div class="banner warn" role="alert"><b>{t('er_sure', { name: c.name })}</b><br />{t('er_what')}</div>
+        <div class="p3-er-row">
+          <button type="button" class="btn" disabled={erasing} onclick={() => { eraseStep = 0; eraseErr = ''; }}>{t('cancel')}</button>
+          <button type="button" class="btn danger" disabled={erasing || !ui.online} onclick={erase}>{erasing ? t('loading') : t('er_confirm')}</button>
+        </div>
+      {:else}
+        <button type="button" class="btn danger-ghost" disabled={!ui.online} onclick={erase}>{t('er_btn')}</button>
+      {/if}
+      {#if !ui.online}<small class="muted">{t('needs_online')}</small>{/if}
+      {#if eraseErr}<div class="err" role="alert">{eraseErr}</div>{/if}
+    </section>
+  {:else if c.erased_at}<div class="banner" style="margin-top:18px">{t('er_erased', { d: formatDate(haitiToday(Date.parse(c.erased_at))) })}</div>{/if}
 {/if}
 
 <ParticipantLink client={shareFor} onclose={() => (shareFor = null)} />
 
 <style>
+  .p3-danger{margin-top:26px;border:1px solid color-mix(in srgb, var(--danger, #c0392b) 45%, transparent);display:flex;flex-direction:column;gap:10px}
+  .p3-danger .p3-h{margin:0;color:var(--danger, #c0392b)}
+  .p3-er-row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+  .btn.danger{background:var(--danger, #c0392b);color:#fff;border-color:transparent}
+  .btn.danger-ghost{color:var(--danger, #c0392b);border-color:color-mix(in srgb, var(--danger, #c0392b) 50%, transparent);align-self:flex-start}
   .p3-id{display:flex;gap:14px;align-items:center}
   .p3-av{flex:none;width:54px;height:54px;border-radius:18px;display:grid;place-items:center;font-weight:800;font-size:19px;background:rgba(255,255,255,.12);color:#f2c94c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
   .p3-k{display:block;font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#f2c94c}

@@ -34,6 +34,8 @@ class Auth {
   /** why joining a team with a code failed (shown on the Onboarding page) */
   inviteError = $state<unknown>(null);
   get isOwner() { return this.role === 'owner'; }
+  /** two-step verification is on and this session has not typed the code yet */
+  mfaNeeded = $state(false);
 
   async init() {
     const { data } = await supabase.auth.getSession(); // waits until supabase-js has exchanged ?code=
@@ -48,8 +50,11 @@ class Auth {
   async apply(s: Session | null) {
     this.session = s; this.needsWorkspace = false;
     lock.attach(s?.user.id ?? null);
-    if (!s) { sync.stop(); this.role = 'owner'; this.workspace = null; this.plan = null; this.db = null; this.isAdmin = false; this.businessMode = false; return; }
+    if (!s) { sync.stop(); this.mfaNeeded = false; this.role = 'owner'; this.workspace = null; this.plan = null; this.db = null; this.isAdmin = false; this.businessMode = false; return; }
     this.db = openDb(s.user.id);
+    // two-step on: nothing loads before the code (the server would show nothing anyway)
+    try { this.mfaNeeded = await (await import('../mfa')).needsCode(); } catch { this.mfaNeeded = false; }
+    if (this.mfaNeeded) return;
     await this.checkAdmin();
     await this.loadWorkspace(s);
   }
@@ -102,6 +107,13 @@ class Auth {
       this.needsWorkspace = false;
     }
     if (this.workspace) sync.start(db);
+  }
+  /** the 6-digit code at sign-in: the session becomes aal2, then the business (or the admin panel) loads */
+  async verifyMfa(code: string) {
+    await (await import('../mfa')).verifySignIn(code);
+    const { data } = await supabase.auth.getSession();
+    this.mfaNeeded = false;
+    await this.apply(data.session);
   }
   /** join a business with the one-time code its owner shared */
   async joinTeam(code: string) {

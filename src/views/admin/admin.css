@@ -320,3 +320,4 @@
 .adm .ph .kic{width:26px;height:26px}
 .adm .kpi2:hover .kic .ai{transform:scale(1.08)}.adm .kic .ai{transition:transform .25s var(--a-spring)}
 @media (prefers-reduced-motion:reduce){.adm .kic .ai{transition:none}}
+.adm-mfa{max-width:520px;margin:0 0 18px}

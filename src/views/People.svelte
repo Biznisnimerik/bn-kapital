@@ -8,7 +8,7 @@
   import Dialog from '../lib/ui/Dialog.svelte';
   import ParticipantLink from '../lib/ui/ParticipantLink.svelte';
   import type { Client, SabotayHand, TikaneMember } from '../lib/domain/types';
-  const clients = live(() => auth.db!.clients.orderBy('name').toArray(), [] as Client[]);
+  const clients = live(() => auth.db!.clients.orderBy('name').filter((c) => !c.erased_at).toArray(), [] as Client[]);
   const members = live(() => auth.db!.members.toArray(), [] as TikaneMember[]);
   const hands = live(() => auth.db!.hands.toArray(), [] as SabotayHand[]);
   let q = $state(''), open = $state(false), busy = $state(false), err = $state('');

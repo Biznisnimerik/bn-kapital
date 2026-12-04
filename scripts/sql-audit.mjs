@@ -26,6 +26,9 @@ await db.exec(`
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema auth, public to anon, authenticated;
   grant execute on function auth.uid() to anon, authenticated;
+  create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
+  grant execute on function auth.jwt() to anon, authenticated;
+  create table auth.mfa_factors (id uuid primary key default gen_random_uuid(), user_id uuid, status text);
   -- Supabase grants everything on NEW objects to the API roles by default: reproduce it
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant all on functions to anon, authenticated;
@@ -801,5 +804,33 @@ ok(nRem >= 1 && (await as(U9, () => q(`select count(*)::int n from messages wher
 await q(`select plan_reminders()`);
 ok((await as(U9, () => q(`select count(*)::int n from messages where channel = 'admin' and sender_kind = 'system'`)))[0].n === 1, 'the same reminder is never sent twice');
 
+
+console.log('\n== 30. Two-step verification and erasing a client for good');
+const wsOf = (uid) => as(uid, () => q(`select my_workspace_id() w, is_platform_admin() a`));
+ok((await wsOf(U9))[0].w === w9.id, 'without two-step, the password session opens the business');
+await q(`insert into auth.mfa_factors (user_id, status) values ($1, 'verified')`, [U9]);
+ok((await wsOf(U9))[0].w === null, 'two-step on: a password-only session (aal1) sees no business');
+ok((await as(U9, () => q(`select count(*)::int n from clients`)))[0].n === 0, 'two-step on: aal1 reads no client');
+const aal2 = (fn) => as(U9, async () => { await q(`select set_config('request.jwt.claims', '{"aal":"aal2"}', false)`); try { return await fn(); } finally { await q(`select set_config('request.jwt.claims', '', false)`); } });
+ok((await aal2(() => q(`select my_workspace_id() w`)))[0].w === w9.id, 'two-step on: after the code (aal2) the business opens');
+await q(`delete from auth.mfa_factors where user_id = $1`, [U9]);
+await q(`insert into auth.mfa_factors (user_id, status) values ($1, 'verified')`, [ADM]);
+ok((await wsOf(ADM))[0].a === false, 'an admin with two-step on needs the code before the panel opens');
+await q(`delete from auth.mfa_factors where user_id = $1`, [ADM]);
+ok((await wsOf(ADM))[0].a === true, 'the admin panel opens normally otherwise');
+ok((await err(() => as(U9, () => q(`select client_erase($1)`, [C9]))))?.includes('erase_open'), 'a client with money still in play cannot be erased');
+const C10 = 'c9999999-0000-0000-0000-000000000010';
+await as(U9, () => q(`insert into clients (id, workspace_id, name, phone, note) values ($1, $2, 'Lina Toussaint', '+50937000000', 'Vwazen Mari')`, [C10, w9.id]));
+const tk10 = (await as(U9, () => q(`select create_participant_link($1, 30) t`, [C10])))[0].t;
+await send(U9, 'client', C10, 'Bonjou Lina');
+ok((await err(() => as(U2, () => q(`select client_erase($1)`, [C10])))) != null, 'another business cannot erase my client');
+ok(!(await err(() => as(U9, () => q(`select client_erase($1)`, [C10])))), 'the owner erases a client with nothing open');
+const c10 = (await as(U9, () => q(`select * from clients where id = $1`, [C10])))[0];
+ok(c10.name.startsWith('Kliyan efase') && c10.phone === null && c10.note === null && c10.erased_at, 'name, phone and note are wiped');
+ok((await q(`select count(*)::int n from audit_log where entity = 'clients' and entity_id = $1 and (coalesce(old_data::text,'') like '%Lina%' or coalesce(new_data::text,'') like '%Lina%' or coalesce(new_data::text,'') like '%37000000%')`, [C10]))[0].n === 0, 'the history no longer holds the old name or phone');
+ok((await q(`select count(*)::int n from messages where client_id = $1`, [C10]))[0].n === 0, 'the conversation is deleted');
+ok((await err(() => as(null, () => q(`select portal_messages($1)`, [tk10])))) != null, 'the personal page link stops working');
+ok((await err(() => as(U9, () => q(`update clients set name = 'Lina Toussaint' where id = $1`, [C10])))) != null, 'an erased client cannot be renamed back');
+ok((await err(() => as(U9, () => q(`select client_erase($1)`, [C10])))) != null, 'erasing twice is refused');
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

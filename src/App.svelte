@@ -7,6 +7,7 @@
   import Login from './views/Login.svelte';
   import Onboarding from './views/Onboarding.svelte';
   import NewPassword from './views/NewPassword.svelte';
+  import MfaChallenge from './views/MfaChallenge.svelte';
   import Shell from './views/Shell.svelte';
   import Home from './views/Home.svelte';
   import People from './views/People.svelte';
@@ -60,6 +61,9 @@
 {:else if lock.locked}
   <!-- the PIN comes BEFORE everything else, password reset included (a reset link must not bypass the lock) -->
   <LockScreen />
+{:else if auth.mfaNeeded}
+  <!-- two-step verification: the 6-digit code before anything else (reset links included) -->
+  <MfaChallenge />
 {:else if auth.recovery}
   <NewPassword />
 {:else if seg0 === 'verify'}
