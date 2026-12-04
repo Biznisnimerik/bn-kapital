@@ -10,6 +10,8 @@
   import { formatDate, haitiToday } from '../lib/domain/dates';
   import { router } from '../lib/router.svelte';
   import Dialog from '../lib/ui/Dialog.svelte';
+  import PlanCap from '../lib/ui/PlanCap.svelte';
+  import { capReached } from '../lib/domain/plans';
   import ModuleIcon from '../lib/ui/ModuleIcon.svelte';
   import Icon from '../lib/ui/Icon.svelte';
   import type { Client, Currency, Transaction } from '../lib/domain/types';
@@ -46,7 +48,10 @@
   type Form = { client: string; currency: Currency; goal: string; target: string; date: string; freq: '' | PlanFreq; plan: string; locked: boolean; rate: string; min: string; note: string };
   const blank = (): Form => ({ client: '', currency: 'HTG', goal: '', target: '', date: '', freq: '', plan: '', locked: false, rate: '0', min: '', note: '' });
   let open = $state(false), busy = $state(false), err = $state(''), f = $state<Form>(blank());
-  function show() { f = blank(); err = ''; open = true; }
+  /** open items vs the plan's limit inside this module (the server enforces it too) */
+  const capUsed = $derived(goals.value.filter((x) => x.status === 'active').length);
+  const capFull = $derived(capReached(auth.plan, 'ekonomi', capUsed));
+  function show() { if (capFull) return; f = blank(); err = ''; open = true; }
   // live preview: what the client must put aside per period to reach the goal on time
   const preview = $derived.by(() => {
     const target = parseAmountToCents(f.target);
@@ -107,8 +112,9 @@
 
 <div class="bar2">
   <input class="search" type="search" bind:value={q} placeholder={`${t('r_person')} / ${t('ek_goal')} / EK-…`} aria-label={t('r_person')} />
-  <button class="btn primary" onclick={show}>+ {t('ek_new')}</button>
+  <button class="btn primary" onclick={show} disabled={capFull} aria-describedby={capFull ? 'cap-ekonomi' : undefined}>+ {t('ek_new')}</button>
 </div>
+<PlanCap kind="ekonomi" used={capUsed} />
 <div class="chips fil" role="group" aria-label={t('ek_goals')}>
   {#each FILTERS as [v, k] (v)}<button type="button" aria-pressed={filter === v} onclick={() => (filter = v)}>{t(k)}</button>{/each}
 </div>

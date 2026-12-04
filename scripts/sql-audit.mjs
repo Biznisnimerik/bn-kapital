@@ -173,12 +173,12 @@ for (let i = 0; i < 40; i++) { const e = await err(() => as(null, () => q(`selec
 ok(cgnatOk, '40 different participants behind one carrier IP are not blocked (per-link limit, not per-IP only)');
 await q(`update workspaces set plan = 'plus', plan_expires_at = now() + interval '60 days' where id = $1`, [w1.id]);
 const before = Date.parse((await q(`select plan_expires_at from workspaces where id=$1`, [w1.id]))[0].plan_expires_at);
-const low = (await as(U1, () => q(`select * from submit_payment('basic',1,'moncash','50937000000','LOW001', (select id from workspaces where owner_id = auth.uid())::text || '/proof-0001.jpg')`)))[0];
+const low = (await as(U1, () => q(`select * from submit_payment('basic',1,'moncash','50937000000','LOW001', (select id from workspaces where owner_id = auth.uid())::text || '/proof-0002.jpg')`)))[0];
 await as(ADM, () => q(`select admin_review_payment($1, true)`, [low.id]));
 const after = (await q(`select plan, plan_expires_at from workspaces where id=$1`, [w1.id]))[0];
 ok(after.plan === 'plus' && Math.round((Date.parse(after.plan_expires_at) - before) / 864e5) === 12, `paying Basic during an active Plus keeps Plus and adds 250/600 of a month (+${Math.round((Date.parse(after.plan_expires_at) - before) / 864e5)} d)`);
 await q(`update workspaces set plan = 'basic', plan_expires_at = now() + interval '30 days' where id = $1`, [w1.id]);
-const up = (await as(U1, () => q(`select * from submit_payment('plus',1,'moncash','50937000000','UP0001', (select id from workspaces where owner_id = auth.uid())::text || '/proof-0001.jpg')`)))[0];
+const up = (await as(U1, () => q(`select * from submit_payment('plus',1,'moncash','50937000000','UP0001', (select id from workspaces where owner_id = auth.uid())::text || '/proof-0003.jpg')`)))[0];
 await as(ADM, () => q(`select admin_review_payment($1, true)`, [up.id]));
 const upd = (await q(`select plan, plan_expires_at from workspaces where id=$1`, [w1.id]))[0];
 const upDays = Math.round((Date.parse(upd.plan_expires_at) - Date.now()) / 864e5);
@@ -312,7 +312,7 @@ await as(ADM, () => q(`select admin_set_usd_rate(130.8406, haiti_today() - 2)`))
 const usd = (await as(U1, () => q(`select * from submit_payment('basic',12,'binance','987654321','4012345678901234567',$1)`, [pp])))[0];
 const bp = (await q(`select price_htg from plans where code = 'basic'`))[0].price_htg, exp12 = bp * 10, expUsd = Math.round(exp12 * 100 / 130.8406);
 ok(usd.currency === 'USD' && usd.amount_htg === exp12 && usd.amount_usd_cents === expUsd && Number(usd.usd_rate) === 130.8406, `Basic 12 months by Binance = ${exp12} HTG / 130.8406 = ${usd.amount_usd_cents / 100}`);
-const htgPay = (await as(U1, () => q(`select * from submit_payment('basic',1,'moncash','37001111','HTG777',$1)`, [pp])))[0];
+const htgPay = (await as(U1, () => q(`select * from submit_payment('basic',1,'moncash','37001111','HTG777',$1)`, [pp.replace(/[.]jpg$/, '-2.jpg')])))[0];
 ok(htgPay.currency === 'HTG' && htgPay.amount_usd_cents === null, 'MonCash stays in gourdes');
 ok((await err(() => as(ADM, () => q(`select admin_set_payment_method('meru','pa-yon-imel','Remy',true,'','email')`))))?.includes('invalid_email'), 'Meru needs a valid e-mail');
 ok((await err(() => as(ADM, () => q(`select admin_set_payment_method('meru','x@y.com','Remy',true,'','email','http://evil.com')`))))?.includes('invalid_link'), 'only https links are accepted');
@@ -660,6 +660,54 @@ ok((await err(() => as(null, () => q(`select submit_client_feedback($1,'client_t
 ok((await as(U9, () => q(`select count(*)::int n from feedback`)))[0].n === 0, 'a business cannot read the answers');
 ok((await err(() => as(U9, () => q(`select * from admin_feedback()`)))) != null, 'only admins read the survey');
 ok((await as(ADM, () => q(`select * from admin_feedback()`))).length === 1, 'the admin reads the answers');
+
+console.log('\n== 26. Limits inside each module, per plan (open items, null = no limit)');
+const caps = Object.fromEntries((await q(`select code, max_sol_funds, max_loans, max_epay, max_goals from plans`)).map((r) => [r.code, r]));
+ok(caps.basic.max_loans === 15 && caps.pro.max_loans === 50 && caps.plus.max_loans === 200 && caps.basic.max_sol_funds === 1 && caps.plus.max_epay === 400, 'every plan has its module limits, growing with the plan');
+ok((await err(() => as(U8, () => q(`select admin_set_plan_caps('pro',3,2,2,2)`)))) != null, 'a business cannot change the limits');
+ok(!(await err(() => as(ADM, () => q(`select admin_set_plan_caps('pro',3,2,2,2)`)))), 'the admin sets the limits of a plan');
+const C8 = 'c8888888-0000-0000-0000-000000000001';
+await as(U8, () => q(`insert into clients (id, workspace_id, name) values ($1, $2, 'Jak')`, [C8, w8.id]));
+const lc8 = (id) => as(U8, () => q(`select loan_create($1,$2,null,null,'HTG',100000,0,100,'flat','monthly',3,haiti_today()+30,3,0,'',null)`, [id, C8]));
+ok(!(await err(() => lc8('ab000000-0000-0000-0000-000000000001'))) && !(await err(() => lc8('ab000000-0000-0000-0000-000000000002'))), 'Pro (limit 2): two running loans accepted');
+ok((await err(() => lc8('ab000000-0000-0000-0000-000000000003')))?.includes('plan_limit'), 'the third running loan is refused: plan_limit');
+const so8 = (id) => as(U8, () => q(`select sav_open($1,$2,'HTG',0,0)`, [id, C8]));
+ok(!(await err(() => so8('ac000000-0000-0000-0000-000000000001'))) && !(await err(() => so8('ac000000-0000-0000-0000-000000000002'))), 'two Epay accounts accepted');
+ok((await err(() => so8('ac000000-0000-0000-0000-000000000003')))?.includes('plan_limit'), 'the third open Epay account is refused');
+await q(`update loans set status = 'paid' where id = 'ab000000-0000-0000-0000-000000000001'`);
+ok(!(await err(() => lc8('ab000000-0000-0000-0000-000000000004'))), 'a repaid loan frees its place');
+ok(!(await err(() => as(ADM, () => q(`select admin_set_plan_caps('pro',null,null,null,null)`)))), 'the admin can remove a limit (null)');
+ok(!(await err(() => lc8('ab000000-0000-0000-0000-000000000005'))), 'no limit: more loans accepted');
+// Kès: closing then reopening a fund must not get around the limit
+await as(ADM, () => q(`select admin_set_plan_caps('pro',1,50,100,100)`));
+await as(U8, () => q(`select set_modules(array['solidarite','kredi','epay'])`));
+const kf = (id) => as(U8, () => q(`insert into sol_funds (id, workspace_id, name, currency, contribution_cents, frequency, start_date) values ($1,$2,'Kès','HTG',10000,'monthly',haiti_today())`, [id, w8.id]));
+const KA = 'ad000000-0000-0000-0000-000000000001', KB = 'ad000000-0000-0000-0000-000000000002';
+ok(!(await err(() => kf(KA))), 'Pro (limit 1): first Kès accepted');
+ok((await err(() => kf(KB)))?.includes('plan_limit'), 'second open Kès refused');
+await as(U8, () => q(`update sol_funds set end_date = haiti_today() - 1 where id = $1`, [KA]));
+ok(!(await err(() => kf(KB))), 'after closing the first Kès, a new one can open');
+const reo = await err(() => as(U8, () => q(`update sol_funds set end_date = null where id = $1`, [KA])));
+ok(/plan_limit|account_closed/.test(reo ?? ''), 'a closed Kès cannot be reopened to get around the limit');
+await as(ADM, () => q(`select admin_set_plan_caps('pro',3,50,100,100)`));
+
+ok((await q(`select count(*)::int n from pg_indexes where indexname = 'tx_one_reversal'`))[0].n === 1, 'the database itself allows only one reversal per transaction');
+ok((await q(`select count(*)::int n from (select reverses_id from transactions where reverses_id is not null group by 1 having count(*) > 1) d`))[0].n === 0, 'no transaction was reversed twice');
+
+console.log('\n== 26b. MonCash / NatCash: the photo is the proof (no transaction ID)');
+const pp8b = (await as(U8, () => q(`select id::text || '/proof-photo-only.jpg' p from workspaces where owner_id = auth.uid()`)))[0].p;
+const pr8b = await as(U8, () => q(`select * from submit_payment('pro',1,'moncash','37008888','',$1)`, [pp8b]));
+ok(pr8b[0]?.transaction_ref?.startsWith('FOTO-'), 'a MonCash payment with only the photo is accepted (reference FOTO-…)');
+ok((await err(() => as(U8, () => q(`select * from submit_payment('pro',1,'moncash','37008888','',$1)`, [pp8b]))))?.includes('duplicate_reference'), 'the same photo cannot be sent for a second payment');
+
+console.log('\n== 27. Social network links (admin sets them, everyone reads them)');
+const setSoc = (uid, j) => as(uid, () => q(`select admin_set_social_links($1::jsonb)`, [JSON.stringify(j)]));
+ok(!(await err(() => setSoc(ADM, { facebook: ' https://facebook.com/biznimerik ', instagram: '', tiktok: 'https://www.tiktok.com/@biznimerik' }))), 'the admin saves the links (empty ones dropped, spaces trimmed)');
+const soc = (await as(null, () => q(`select social_links from app_settings`)))[0].social_links;
+ok(soc.facebook === 'https://facebook.com/biznimerik' && !!soc.tiktok && !('instagram' in soc), 'anyone reads the saved links');
+ok((await err(() => setSoc(ADM, { facebook: 'javascript:alert(1)' })))?.includes('invalid_input'), 'only https links are accepted');
+ok((await err(() => setSoc(ADM, { myspace: 'https://myspace.com/x' })))?.includes('invalid_input'), 'unknown networks are refused');
+ok((await err(() => setSoc(U8, {}))) != null, 'a business cannot change the links');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

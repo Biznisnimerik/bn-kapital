@@ -10,6 +10,8 @@
   import { addPeriod, formatDate, haitiToday, isValidDate } from '../lib/domain/dates';
   import { router } from '../lib/router.svelte';
   import Dialog from '../lib/ui/Dialog.svelte';
+  import PlanCap from '../lib/ui/PlanCap.svelte';
+  import { capReached } from '../lib/domain/plans';
   import ModuleIcon from '../lib/ui/ModuleIcon.svelte';
   import { lock } from '../lib/state/lock.svelte';
   import type { Key } from '../lib/i18n';
@@ -36,7 +38,10 @@
   const blank = () => ({ client: '', guarantor: '', group: '', currency: 'HTG' as Currency, amount: '', fee: '', rate: '3', method: 'declining' as LoanMethod, freq: 'monthly' as LoanFrequency,
     n: '6', first: addPeriod(today, 1, 'monthly'), grace: '3', lateFee: '', purpose: '', capacity: '' });
   let f = $state(blank());
-  function show() { f = blank(); err = ''; open = true; }
+  /** open items vs the plan's limit inside this module (the server enforces it too) */
+  const capUsed = $derived(loans.value.filter((x) => x.status === 'active').length);
+  const capFull = $derived(capReached(auth.plan, 'kredi', capUsed));
+  function show() { if (capFull) return; f = blank(); err = ''; open = true; }
   const rateBp = $derived(Math.round(Number(f.rate.replace(',', '.')) * 100));
   const principal = $derived(parseAmountToCents(f.amount) ?? 0);
   const fee = $derived(f.fee.trim() ? parseAmountToCents(f.fee) ?? -1 : 0);
@@ -92,8 +97,9 @@
       <button type="button" aria-pressed={filter === k} onclick={() => (filter = k as typeof filter)}>{t(key as Key)}</button>
     {/each}
   </div>
-  <button class="btn primary" onclick={show}>+ {t('kr_new')}</button>
+  <button class="btn primary" onclick={show} disabled={capFull} aria-describedby={capFull ? 'cap-kredi' : undefined}>+ {t('kr_new')}</button>
 </div>
+<PlanCap kind="kredi" used={capUsed} />
 
 {#if shown.length}
   <div class="list" style="margin-top:10px">

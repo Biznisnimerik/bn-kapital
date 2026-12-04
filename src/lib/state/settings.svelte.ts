@@ -5,6 +5,7 @@ export interface AppSettings {
   announcement: string; announcement_level: 'info' | 'warn'; trial_days: number; signups_open: boolean;
   support_phone: string; support_whatsapp: string; support_email: string; updated_at?: string;
   /** BRH reference rate (HTG for 1 USD) entered by the admin, and its date: used for Binance / Meru prices */ usd_rate?: number | null; usd_rate_date?: string | null;
+  /** platform social network links (https), set by the admin, shown at the bottom of Settings */ social_links?: Partial<Record<string, string>>;
 }
 const DEFAULTS: AppSettings = { announcement: '', announcement_level: 'info', trial_days: 15, signups_open: true, support_phone: '', support_whatsapp: '', support_email: 'biznimerik@gmail.com' };
 const KEY = 'bnk-settings';

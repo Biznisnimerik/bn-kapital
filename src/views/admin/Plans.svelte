@@ -22,6 +22,8 @@
   }
   void load();
   const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 12).map((x) => x.slice(0, 120));
+  /** empty field = no limit */
+  const cap = (v: unknown) => (v === null || v === undefined || String(v).trim() === '' ? null : Math.max(0, Math.round(Number(v))));
   async function save(p: Edit) {
     busy = p.code;
     try {
@@ -29,6 +31,7 @@
       for (const [l] of LANGS) { const f = lines(p.feat[l]); if (f.length) features[l] = f; const tg = p.tag[l].trim().slice(0, 80); if (tg) tagline[l] = tg; }
       await rpc('admin_update_plan_full', { p_code: p.code, p_name: p.name, p_price: Number(p.price_htg), p_max_tikane: Number(p.max_tikane_month), p_max_sabotay: Number(p.max_sabotay_month),
         p_offline: p.offline_enabled, p_links: p.participant_links, p_max_modules: Number(p.max_modules), p_features: features, p_tagline: tagline, p_recommended: !!p.recommended });
+      await rpc('admin_set_plan_caps', { p_code: p.code, p_sol_funds: cap(p.max_sol_funds), p_loans: cap(p.max_loans), p_epay: cap(p.max_epay), p_goals: cap(p.max_goals) });
       ui.say(a('saved')); await load();
       if (auth.plan?.code === p.code) auth.plan = plans.find((x) => x.code === p.code) ?? auth.plan;
     } catch (e) { ui.say(errMsg(e)); } finally { busy = null; }
@@ -50,6 +53,12 @@
         <label class="fld"><span>{a('pl_mods')}</span><input type="number" min="1" max="6" bind:value={p.max_modules} /></label>
         <label class="fld"><span>{a('pl_tk')}</span><input type="number" min="0" max="1000" bind:value={p.max_tikane_month} /></label>
         <label class="fld"><span>{a('pl_sb')}</span><input type="number" min="0" max="1000" bind:value={p.max_sabotay_month} /></label>
+      </div>
+      <span class="fld" style="margin:4px 0 0"><span>{a('pl_caps')}</span></span>
+      <div class="grid2" style="grid-template-columns:1fr 1fr">
+        {#each [['max_sol_funds', 'pl_kes'], ['max_loans', 'pl_kredi'], ['max_epay', 'pl_epay'], ['max_goals', 'pl_ekonomi']] as [k, l] (k)}
+          <label class="fld"><span>{a(l as 'pl_kes')}</span><input type="number" min="0" max="100000" placeholder={a('pl_nolimit')} bind:value={p[k as 'max_loans']} /></label>
+        {/each}
       </div>
       <div class="chks">
         <label class="chk"><input type="checkbox" bind:checked={p.offline_enabled} /><b>{a('pl_offline')}</b></label>

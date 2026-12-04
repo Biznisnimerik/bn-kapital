@@ -12,6 +12,8 @@
   import { freqLabel } from '../lib/ui/format';
   import { router } from '../lib/router.svelte';
   import Dialog from '../lib/ui/Dialog.svelte';
+  import PlanCap from '../lib/ui/PlanCap.svelte';
+  import { capReached } from '../lib/domain/plans';
   import ModuleIcon from '../lib/ui/ModuleIcon.svelte';
   import type { Key } from '../lib/i18n';
   import type { Currency, Frequency, SolEvent, SolFund, SolMember, SolRequest, Transaction } from '../lib/domain/types';
@@ -24,7 +26,10 @@
   const blank = () => ({ name: '', amount: '', currency: 'HTG' as Currency, freq: 'monthly' as Frequency, days: '', start: haitiToday(), end: '',
     waiting: '0', approvals: '2', maxAid: '', events: ['deces', 'maladi', 'aksidan', 'dife', 'katastwof'] as SolEvent[], rules: '' });
   let f = $state(blank());
-  function show() { f = blank(); err = ''; open = true; }
+  /** open items vs the plan's limit inside this module (the server enforces it too) */
+  const capUsed = $derived(funds.value.filter((x) => !x.end_date || x.end_date >= haitiToday()).length);
+  const capFull = $derived(capReached(auth.plan, 'solidarite', capUsed));
+  function show() { if (capFull) return; f = blank(); err = ''; open = true; }
   function toggleEvent(e: SolEvent) { f.events = f.events.includes(e) ? f.events.filter((x) => x !== e) : [...f.events, e]; }
   async function submit(ev: SubmitEvent) {
     ev.preventDefault(); err = '';
@@ -50,8 +55,9 @@
 
 <p class="muted intro">{t('sol_intro')}</p>
 <div style="display:flex;justify-content:flex-end;margin:6px 0">
-  <button class="btn primary" onclick={show}>+ {t('sol_new')}</button>
+  <button class="btn primary" onclick={show} disabled={capFull} aria-describedby={capFull ? 'cap-solidarite' : undefined}>+ {t('sol_new')}</button>
 </div>
+<PlanCap kind="solidarite" used={capUsed} />
 {#if funds.value.length}
   <div class="grid" style="margin-top:10px">
     {#each funds.value as x (x.id)}

@@ -47,6 +47,6 @@ export function errText(e: unknown): string {
     if (c && k in dicts.ht) return t(k);
   }
   // unknown error: keep the message short but show its code, so support can tell what really happened
-  const ref = String(o.code ?? '').trim() || msg.replace(/s+/g, ' ').trim().slice(0, 60);
+  const ref = String(o.code ?? '').trim() || msg.replace(/\s+/g, ' ').trim().slice(0, 60);
   return ref ? `${t('e_generic')} (${ref})` : t('e_generic');
 }

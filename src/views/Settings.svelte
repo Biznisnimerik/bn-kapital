@@ -12,6 +12,7 @@
   import { appSettings } from '../lib/state/settings.svelte';
   const LANG_TILES = [{ code: 'ht', name: 'Kreyòl ayisyen', sub: 'Ayiti' }, { code: 'fr', name: 'Français', sub: 'France · Haïti' }, { code: 'en', name: 'English', sub: 'United States' }] as const;
   import Dialog from '../lib/ui/Dialog.svelte';
+  import SocialLinks from '../lib/ui/SocialLinks.svelte';
   import type { Theme } from '../lib/state/ui.svelte';
   const themes: { v: Theme; k: Key }[] = [{ v: 'auto', k: 'theme_auto' }, { v: 'light', k: 'theme_light' }, { v: 'dark', k: 'theme_dark' }];
   const ws = $derived(auth.workspace);
@@ -160,17 +161,20 @@
       <a class="setlink" href="#/verify"><b>{t('vf_title')}</b><span class="muted">{t('ab_verify_d')}</span><Icon name="chevron" /></a>
     </div>
 
+    <div class="ab-end">
     <h3 class="ab-h">{t('ab_contact')}</h3>
     <p class="muted ab-help">{t('ab_contact_d')}</p>
     <div class="ab-contact">
       {#if appSettings.whatsappLink}<a class="btn sm" href={appSettings.whatsappLink} target="_blank" rel="noopener">WhatsApp</a>{/if}
       <a class="btn sm" href={`mailto:${supportEmail}`}>{supportEmail}</a>
-      {#if appSettings.value.support_phone}<a class="btn sm" href={`tel:${appSettings.value.support_phone.replace(/[^d+]/g, '')}`}>{appSettings.value.support_phone}</a>{/if}
+      {#if appSettings.value.support_phone}<a class="btn sm" href={`tel:${appSettings.value.support_phone.replace(/[^\d+]/g, '')}`}>{appSettings.value.support_phone}</a>{/if}
       <a class="btn sm" href="https://www.biznimerik.com" target="_blank" rel="noopener">www.biznimerik.com</a>
     </div>
+    <SocialLinks />
     <p class="muted ab-foot">© {new Date().getFullYear()} Biznis Nimerik · {t('ab_rights')}<br />{t('developed_by')}</p>
+    </div>
   </section>
-  <button class="btn block" style="margin-top:14px" onclick={() => auth.signOut()}>{t('signout')}</button>
+  <button class="btn block signout" onclick={() => auth.signOut()}>{t('signout')}</button>
 </div>
 
 <Dialog open={!!pinOpen} title={pinOpen === 'remove' ? t('pin_remove') : lock.enabled ? t('pin_change') : t('pin_set')} onclose={() => (pinOpen = null)}>
@@ -226,7 +230,11 @@
   .ab-trust li{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;line-height:1.55}
   .ab-links{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden}
   .ab-links .setlink+.setlink{border-top:1px solid var(--line)}
-  .ab-help{margin:0 0 10px;font-size:14px}
-  .ab-contact{display:flex;flex-wrap:wrap;gap:8px}
-  .ab-foot{margin:20px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.6;text-align:center}
+  .ab-end{margin-top:26px;padding-top:22px;border-top:1px solid var(--line);text-align:center}
+  .ab-end .ab-h{margin-top:0}
+  .ab-help{margin:0 auto 16px;font-size:14px;line-height:1.6;max-width:42ch}
+  .ab-contact{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;max-width:460px;margin:0 auto}
+  .ab-contact .btn{justify-content:center;min-height:44px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ab-foot{margin:26px 0 0;padding-top:18px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.8;text-align:center}
+  .signout{margin-top:22px}
 </style>

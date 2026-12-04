@@ -5,6 +5,7 @@
   import AIcon from './AIcon.svelte';
   import { rpc, errMsg, dateTime } from './lib.svelte';
   import { haitiToday } from '../../lib/domain/dates';
+  import { NETWORKS } from '../../lib/ui/SocialLinks.svelte';
 
   let f = $state({ ...appSettings.value }), busy = $state(false), err = $state('');
   void appSettings.load().then(() => (f = { ...appSettings.value }));
@@ -19,6 +20,18 @@
     rateBusy = true;
     try { await rpc('admin_set_usd_rate', { p_rate: rateNum, p_date: rateDate }); await appSettings.load(); ui.say(a('saved')); }
     catch (x) { rateErr = errMsg(x); } finally { rateBusy = false; }
+  }
+  // social network links, shown at the bottom of Settings in the app (saved on their own)
+  const socFrom = () => Object.fromEntries(NETWORKS.map(([k]) => [k, appSettings.value.social_links?.[k] ?? ''])) as Record<string, string>;
+  let soc = $state(socFrom()), socBusy = $state(false), socErr = $state('');
+  void appSettings.load().then(() => (soc = socFrom()));
+  async function saveSoc() {
+    socErr = '';
+    const vals = Object.values(soc).map((v) => v.trim()).filter(Boolean);
+    if (vals.some((v) => !/^https:\/\/[^\s/]+\.[^\s]{2,}$/.test(v) || v.length > 200)) { socErr = a('st_social_bad'); return; }
+    socBusy = true;
+    try { await rpc('admin_set_social_links', { p_links: Object.fromEntries(Object.entries(soc).map(([k, v]) => [k, v.trim()])) }); await appSettings.load(); soc = socFrom(); ui.say(a('saved')); }
+    catch (x) { socErr = errMsg(x); } finally { socBusy = false; }
   }
   async function save(e: SubmitEvent) {
     e.preventDefault(); err = '';
@@ -67,6 +80,17 @@
         <label class="fld"><span>{a('st_whatsapp')}</span><input type="tel" bind:value={f.support_whatsapp} maxlength="30" placeholder="509…" /></label>
         <label class="fld"><span>{a('st_email')}</span><input type="email" bind:value={f.support_email} maxlength="120" /></label>
       </div>
+    </section>
+    <section class="apanel c12">
+      <h2><AIcon name="chat" size={17} />{a('st_social')}</h2>
+      <p class="panel-help">{a('st_social_help')}</p>
+      <div class="grid2">
+        {#each NETWORKS as [k, label] (k)}
+          <label class="fld"><span>{label}</span><input type="url" inputmode="url" bind:value={soc[k]} maxlength="200" placeholder="https://…" autocomplete="off" /></label>
+        {/each}
+      </div>
+      <div class="err2" role="alert">{socErr}</div>
+      <div class="actions"><button type="button" class="abtn" disabled={socBusy} onclick={saveSoc}><AIcon name="save" size={16} />{a('st_social_save')}</button></div>
     </section>
   </div>
   <div class="err2" role="alert">{err}</div>

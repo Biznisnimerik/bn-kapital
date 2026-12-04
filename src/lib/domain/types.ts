@@ -13,7 +13,8 @@ export interface Workspace { id: string; owner_id: string; business_name: string
   /** null = not chosen yet: the module menu is shown first */ modules?: ModuleCode[] | null;
   /** storage path of the business logo (bucket biz-logos) */ logo_path?: string | null }
 export interface PlanRow { code: PlanCode; name: string; price_htg: number; max_tikane_month: number; max_sabotay_month: number; offline_enabled: boolean; participant_links: boolean; /** Basic = 1, others = all */ max_modules?: number;
-  /** written by the platform admin, per language (empty = the app lists the limits) */ features?: Partial<Record<'ht' | 'fr' | 'en', string[]>>; tagline?: Partial<Record<'ht' | 'fr' | 'en', string>>; recommended?: boolean }
+  /** written by the platform admin, per language (empty = the app lists the limits) */ features?: Partial<Record<'ht' | 'fr' | 'en', string[]>>; tagline?: Partial<Record<'ht' | 'fr' | 'en', string>>; recommended?: boolean;
+  /** open items allowed inside a module (null = no limit) */ max_sol_funds?: number | null; max_loans?: number | null; max_epay?: number | null; max_goals?: number | null }
 export interface Client { id: string; workspace_id: string; name: string; phone: string | null; note: string | null; status: 'active' | 'suspended'; created_at: string; address?: string | null }
 export interface TikaneSession {
   id: string; workspace_id: string; name: string; kind: 'fixed' | 'increasing'; base_cents: number; currency: Currency;

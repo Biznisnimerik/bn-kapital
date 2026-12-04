@@ -2,7 +2,7 @@
   import { supabase } from '../lib/supabase';
   import { auth } from '../lib/state/auth.svelte';
   import { t, ui, errText, locale } from '../lib/state/ui.svelte';
-  import { isWritable, trialDaysLeft } from '../lib/domain/plans';
+  import { isWritable, moduleCap, trialDaysLeft } from '../lib/domain/plans';
   import { formatDate } from '../lib/domain/dates';
   import type { PlanRow } from '../lib/domain/types';
   import { compressImage } from '../lib/ui/image';
@@ -69,7 +69,7 @@
     if (!usable.length) { err = t('bl_no_methods'); return; }
     if (!method) { err = t('bl_pick_method'); return; }
     if (isUsd(method) ? f.phone.trim().length < 3 : !/^[\d\s+()-]{8,20}$/.test(f.phone.trim())) { err = t(isUsd(method) ? 'bl_e_sender' : 'bl_e_phone'); return; }
-    if (!/^[A-Za-z0-9-]{4,40}$/.test(f.ref.trim())) { err = t('bl_e_ref'); return; }
+    if (isUsd(method) && !/^[A-Za-z0-9-]{4,40}$/.test(f.ref.trim())) { err = t('bl_e_ref'); return; }   // MonCash / NatCash: the proof photo is enough
     if (!proof || !ws) { err = t('e_proof_required'); return; }
     busy = true;
     try {
@@ -81,7 +81,7 @@
         // network trouble, or the server refused the file (permissions / size / type): never blame the network for a refusal
         throw /fetch|network/i.test(m) ? up.error : Object.assign(new Error('upload_refused'), { code: 'upload_refused', detail: m });
       }
-      const { error } = await supabase.rpc('submit_payment', { p_plan: f.plan, p_months: f.months, p_method: f.method, p_phone: f.phone.trim(), p_ref: f.ref.trim(), p_proof: path });
+      const { error } = await supabase.rpc('submit_payment', { p_plan: f.plan, p_months: f.months, p_method: f.method, p_phone: f.phone.trim(), p_ref: isUsd(method) ? f.ref.trim() : '', p_proof: path });
       if (error) { console.error('submit_payment', error); throw error; }
       ui.say(t('bl_sent')); f.ref = ''; proof = null; if (preview) URL.revokeObjectURL(preview); preview = ''; await load();
     } catch (x) { err = errText(x); } finally { busy = false; }
@@ -107,7 +107,8 @@
   const autoFeatures = (p: PlanRow) => [
     ...(p.code === 'free' ? [t('pf_trial')] : []),
     p.max_modules === 1 ? t('pf_modules_one') : (p.max_modules ?? 6) < 5 ? t('pf_modules_n', { n: p.max_modules ?? 0 }) : t('pf_modules_all'),
-    t('pf_tk', { n: p.max_tikane_month }), t('pf_sb', { n: p.max_sabotay_month }), t('pf_others'),
+    t('pf_tk', { n: p.max_tikane_month }), t('pf_sb', { n: p.max_sabotay_month }),
+    ...(['solidarite', 'kredi', 'epay', 'ekonomi'] as const).map((k) => { const n = moduleCap(p, k); return t(`pf_${k === 'solidarite' ? 'kes' : k}` as Key, { n: n === null ? t('pf_nolimit') : n }); }),
     t('pf_receipts'), t('pf_reports'),
     p.offline_enabled ? t('pf_offline') : t('pf_online'),
     ...(p.participant_links ? [p.code === 'plus' ? t('pf_links_premium') : t('pf_links')] : []),
@@ -147,6 +148,7 @@
           {#if appSettings.value.support_email}<a class="btn sm" href={`mailto:${appSettings.value.support_email}?subject=BN%20Kapital%20Antrepriz`}>{t('bl_contact')}</a>{/if}
         </div></div>
     </div>
+    <p class="muted ratenote">{t('pf_keep')}</p>
     {#if rate && appSettings.value.usd_rate_date}<p class="muted ratenote">{t('bl_rate_note', { rate: String(rate), date: formatDate(appSettings.value.usd_rate_date) })}</p>{/if}
 
     <form class="card" style="padding:16px;margin-top:14px" onsubmit={submit} novalidate>
@@ -203,7 +205,6 @@
         <label class="field"><span>{method?.code === 'binance' ? t('bl_ref_binance') : t('bl_ref_meru')}</span><input bind:value={f.ref} maxlength="40" autocapitalize="characters" /></label>
       {:else}
         <label class="field"><span>{t('bl_phone')}</span><input type="tel" inputmode="tel" bind:value={f.phone} maxlength="20" autocomplete="tel" /></label>
-        <label class="field"><span>{t('bl_ref')}</span><input bind:value={f.ref} maxlength="40" autocapitalize="characters" /></label>
       {/if}
       <div class="field"><span>{t('bl_proof')}</span>
         <label class="proof" class:has={!!preview}>
@@ -222,7 +223,7 @@
       <div class="list">
         {#each reqs as r (r.id)}
           <div class="row"><div class="mid"><b>{r.plan.toUpperCase()} · {r.months} {t('bl_month_s')} · {r.currency === 'USD' && r.amount_usd_cents ? usd(r.amount_usd_cents) : htg(r.amount_htg)}</b>
-            <span>{mname(r.method)} · {r.transaction_ref} · {formatDate(r.created_at.slice(0, 10))}{#if r.admin_note} · {r.admin_note}{/if}</span></div>
+            <span>{mname(r.method)}{#if !r.transaction_ref.startsWith('FOTO-')} · {r.transaction_ref}{/if} · {formatDate(r.created_at.slice(0, 10))}{#if r.admin_note} · {r.admin_note}{/if}</span></div>
             <span class="badge" class:off={r.status === 'rejected'} class:wait={r.status === 'pending'}>{t(`st_${r.status}` as Key)}</span></div>
         {/each}
       </div>

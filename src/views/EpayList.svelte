@@ -10,6 +10,8 @@
   import { haitiToday } from '../lib/domain/dates';
   import { router } from '../lib/router.svelte';
   import Dialog from '../lib/ui/Dialog.svelte';
+  import PlanCap from '../lib/ui/PlanCap.svelte';
+  import { capReached } from '../lib/domain/plans';
   import ModuleIcon from '../lib/ui/ModuleIcon.svelte';
   import type { Client, Currency, Transaction } from '../lib/domain/types';
 
@@ -30,7 +32,10 @@
 
   let open = $state(false), busy = $state(false), err = $state('');
   let f = $state({ client: '', currency: 'HTG' as Currency, rate: '0', min: '', note: '' });
-  function show() { f = { client: '', currency: 'HTG', rate: '0', min: '', note: '' }; err = ''; open = true; }
+  /** open items vs the plan's limit inside this module (the server enforces it too) */
+  const capUsed = $derived(accounts.value.filter((x) => x.status === 'active').length);
+  const capFull = $derived(capReached(auth.plan, 'epay', capUsed));
+  function show() { if (capFull) return; f = { client: '', currency: 'HTG', rate: '0', min: '', note: '' }; err = ''; open = true; }
   async function submit(e: SubmitEvent) {
     e.preventDefault(); err = '';
     const rateBp = Math.round(Number(f.rate.replace(',', '.')) * 100), min = f.min.trim() ? parseAmountToCents(f.min) : 0;
@@ -72,8 +77,9 @@
 
 <div class="bar2">
   <input class="search" type="search" bind:value={q} placeholder={`${t('r_person')} / EP-…`} aria-label={t('r_person')} />
-  <button class="btn primary" onclick={show}>+ {t('ep_new')}</button>
+  <button class="btn primary" onclick={show} disabled={capFull} aria-describedby={capFull ? 'cap-epay' : undefined}>+ {t('ep_new')}</button>
 </div>
+<PlanCap kind="epay" used={capUsed} />
 
 {#if shown.length}
   <div class="list" style="margin-top:10px">

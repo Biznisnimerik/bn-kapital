@@ -161,7 +161,7 @@ export async function startDemo(): Promise<void> {
     auth.workspace = { id: 'demo', owner_id: 'demo', business_name: 'Kay Maryz Sèvis', phone: '+509 3700 1234', address: 'Delmas 33, Pòtoprens', plan: 'plus',
       modules: new URLSearchParams(location.search).has('new') ? null : ['tikane', 'sabotay', 'solidarite', 'kredi', 'epay', 'ekonomi'],   // &new = module menu of a new business
       trial_ends_at: new Date().toISOString(), plan_expires_at: new Date(Date.now() + 40 * DAY).toISOString(), receipt_seq: 0, created_at: '' };
-    auth.plan = { code: 'plus', name: 'Plus', price_htg: 600, max_modules: 6, max_tikane_month: 5, max_sabotay_month: 5, offline_enabled: true, participant_links: true };
+    auth.plan = { code: 'plus', name: 'Plus', price_htg: 600, max_modules: 6, max_tikane_month: 20, max_sabotay_month: 20, offline_enabled: true, participant_links: true, max_sol_funds: 10, max_loans: 200, max_epay: 400, max_goals: 400 };
     lock.attach('demo');
     auth.ready = true;
   };
