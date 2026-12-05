@@ -39,6 +39,7 @@
   import LockScreen from './lib/ui/LockScreen.svelte';
   import PinPrompt from './lib/ui/PinPrompt.svelte';
   import Celebrate from './lib/ui/Celebrate.svelte';
+  import Tour from './lib/ui/Tour.svelte';
   let splashDone = $state(false);
   const [seg0, seg1] = $derived([router.segs[0], router.segs[1]]);
   /** public pages: no account needed (participant link, legal pages). Checking a receipt needs an account (decided 2026-12-04). */
@@ -105,6 +106,7 @@
   </Shell>
   <PinPrompt />
   <Celebrate />
+  <Tour />
 {:else}
   <div class="empty" style="min-height:100vh;display:grid;place-items:center">{t('loading')}</div>
 {/if}

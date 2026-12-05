@@ -157,7 +157,9 @@ export async function startDemo(): Promise<void> {
 
   auth.init = async () => {
     auth.db = db;
-    auth.session = { user: { id: 'demo' } } as never;
+    // &tour: behave like a brand-new account so the navigation guide is offered
+    const fresh = new URLSearchParams(location.search).has('tour');
+    auth.session = { user: { id: fresh ? `demo-${Date.now()}` : 'demo', created_at: fresh ? new Date().toISOString() : '2026-01-01T00:00:00Z', user_metadata: {} } } as never;
     auth.workspace = { id: 'demo', owner_id: 'demo', business_name: 'Kay Maryz Sèvis', phone: '+509 3700 1234', address: 'Delmas 33, Pòtoprens', plan: 'plus',
       modules: new URLSearchParams(location.search).has('new') ? null : ['tikane', 'sabotay', 'solidarite', 'kredi', 'epay', 'ekonomi'],   // &new = module menu of a new business
       trial_ends_at: new Date().toISOString(), plan_expires_at: new Date(Date.now() + 40 * DAY).toISOString(), receipt_seq: 0, created_at: '' };

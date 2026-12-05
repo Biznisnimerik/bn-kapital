@@ -11,6 +11,7 @@
   import ModuleIcon from '../lib/ui/ModuleIcon.svelte';
   import type { Key } from '../lib/i18n';
   import { appSettings } from '../lib/state/settings.svelte';
+  import { tour } from '../lib/state/tour.svelte';
   const LANG_TILES = [{ code: 'ht', name: 'Kreyòl ayisyen', sub: 'Ayiti' }, { code: 'fr', name: 'Français', sub: 'France · Haïti' }, { code: 'en', name: 'English', sub: 'United States' }] as const;
   import Dialog from '../lib/ui/Dialog.svelte';
   import SocialLinks from '../lib/ui/SocialLinks.svelte';
@@ -103,6 +104,7 @@
   {/if}
   <div class="field"><span>{t('mfa_section')}</span><TwoStep /></div>
   <div class="field"><span>{t('nav_team')}</span><a class="card setlink" href="#/team"><b>{auth.isOwner ? t('team_title') : t('team_my_role', { role: t(`role_${auth.role}` as Key) })}</b><span class="muted">{t('team_help')}</span><Icon name="chevron" /></a></div>
+  <div class="field"><span>{t('tour_title')}</span><button type="button" class="card setlink" style="width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer" onclick={() => tour.start()}><b>{t('tour_restart')}</b><span class="muted">{t('tour_restart_hint')}</span><Icon name="chevron" /></button></div>
   <div class="field"><span>{t('nav_reports')}</span><a class="card setlink" href="#/reports"><b>PDF · Excel</b><span class="muted">{t('rp_hint')}</span><Icon name="chevron" /></a></div>
   {#if auth.isAdmin}<div class="field"><span>{t('nav_admin')}</span><a class="card setlink" href="#/admin" onclick={() => (auth.businessMode = false)}><b>{t('nav_admin')}</b><span class="muted">{t('ad_hint')}</span><Icon name="chevron" /></a></div>{/if}
 
