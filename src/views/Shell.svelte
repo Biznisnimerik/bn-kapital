@@ -9,6 +9,7 @@
   import Toast from '../lib/ui/Toast.svelte';
   import Receipt from '../lib/ui/Receipt.svelte';
   import { inbox } from '../lib/state/inbox.svelte';
+  import { enablePush, pushActive, pushPermission } from '../lib/push';
   import { onMount } from 'svelte';
   import type { Key } from '../lib/i18n';
   let { children }: { children: Snippet } = $props();
@@ -43,7 +44,23 @@
     const a = el.querySelectorAll('a')[idx] as HTMLElement | undefined; if (!a) return;
     el.scrollTo({ left: a.offsetLeft - (el.clientWidth - a.offsetWidth) / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });
-  onMount(() => { inbox.start(); return () => inbox.stop(); });
+  onMount(() => { inbox.start(); void checkPush(); return () => inbox.stop(); });
+  // WhatsApp-style notifications: ask once after sign-in (a tap is needed for the system question);
+  // already allowed but not subscribed on this phone (new install, reinstall) -> subscribe silently.
+  let askPush = $state(false), pushBusy = $state(false);
+  async function checkPush() {
+    const p = pushPermission();
+    if (p === 'unsupported' || p === 'denied' || await pushActive()) return;
+    if (p === 'granted') { enablePush().catch(() => {}); return; }
+    try { askPush = localStorage.getItem('bn_push_later') !== '1'; } catch { askPush = true; }
+  }
+  async function turnOnPush() {
+    pushBusy = true;
+    try { await enablePush(); ui.say(t('msg_push_on')); }
+    catch (x) { const m = String((x as Error).message); if (m.startsWith('push_')) ui.say(t(`msg_${m}` as 'msg_push_denied')); }
+    finally { pushBusy = false; askPush = false; }
+  }
+  function laterPush() { askPush = false; try { localStorage.setItem('bn_push_later', '1'); } catch { /* private mode */ } }
   const unread = $derived(inbox.totalUnread);
   function cycleTheme() { const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; ui.setTheme(dark ? 'light' : 'dark'); }
 </script>
@@ -62,6 +79,7 @@
     {:else if !writable}<div class="banner warn" role="status">{t('readonly_banner')} <a href="#/billing">{t('bl_choose')}</a></div>
     {:else if ws && ws.plan === 'free'}<div class="banner">{t('trial_left', { n: trialDaysLeft(ws) })}</div>{/if}
     {#if writable && ws && !ws.phone}<div class="banner" role="status">{t('biz_phone_nudge')} <a href="#/settings">{t('biz_phone_add')}</a></div>{/if}
+    {#if askPush && ui.online}<div class="banner pushask" role="status"><span>{t('push_ask')}</span><span class="pa-btns"><button type="button" class="btn primary sm" disabled={pushBusy} onclick={turnOnPush}>{t('msg_push_btn')}</button><button type="button" class="btn sm" onclick={laterPush}>{t('push_later')}</button></span></div>{/if}
     {#if !ui.online}<div class="banner warn" role="status">{blocked ? t('offline_blocked') : t('offline_banner')}</div>{/if}
     {#key router.path}<div class="view">{@render children()}</div>{/key}
   </main>

@@ -360,3 +360,5 @@ a.tile:active,button.tile:active,a.card:active,button.card:active{transform:tran
 
 /* Google Play app: no payment links (src/lib/platform.ts) */
 html[data-play] a[href="#/billing"]{display:none !important}
+.banner.pushask{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.banner.pushask .pa-btns{display:flex;gap:8px}
