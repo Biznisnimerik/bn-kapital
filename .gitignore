@@ -9,3 +9,7 @@ android/*.jks
 
 .vercel
 .env*
+
+# Eta lokal zouti AI (oh-my-claudecode)
+.omc/
+**/.omc/
