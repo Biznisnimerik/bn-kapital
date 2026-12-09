@@ -30,7 +30,7 @@ fs.copyFileSync(aab ? path.join(android, 'app', 'build', 'outputs', 'bundle', 'r
                     : path.join(android, 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk'), out);
 const links = JSON.parse(fs.readFileSync(path.join(root, 'public', '.well-known', 'assetlinks.json'), 'utf8'));
 console.log(`\n${aab ? 'AAB' : 'APK'} ready: ${out}`);
-console.log(`Checklist: https://${host}/.well-known/assetlinks.json must be online (fingerprint ${links[0].target.sha256_cert_fingerprints[0].slice(0, 11)}...),`);
+console.log(`Checklist: https://${host}/.well-known/assetlinks.json must be online (fingerprints ${links[0].target.sha256_cert_fingerprints.map((f) => f.slice(0, 11) + "...").join(", ")}),`);
 console.log('otherwise Android shows an address bar at the top of the app.');
 if (aab) console.log('Google Play re-signs the app: add the "App signing key" SHA-256 from Play Console (Test and release > App integrity) to public/.well-known/assetlinks.json, then redeploy.');
 if (aab) console.log('Next upload to Play: raise versionCode (and versionName) in android/app/build.gradle first.');
