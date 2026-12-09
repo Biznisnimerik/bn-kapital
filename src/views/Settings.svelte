@@ -56,6 +56,19 @@
   onMount(async () => { canBio = await bioSupported(); });
 
   // PIN setup: current (when changing / removing), new, repeat
+  // Google Play rule: any user can ask, from inside the app, that their account and data be deleted
+  let delOpen = $state(false), delReason = $state(''), delErr = $state(''), delBusy = $state(false), delOk = $state(false);
+  const delAt = $derived(auth.workspace?.deletion_requested_at ?? null);
+  function openDel() { delOpen = true; delReason = ''; delErr = ''; delOk = false; }
+  async function sendDel(e: SubmitEvent) {
+    e.preventDefault(); delErr = '';
+    if (!ui.online) { delErr = t('del_offline'); return; }
+    delBusy = true;
+    try { await auth.requestDeletion(delReason); delOk = true; } catch (x) { delErr = errText(x); } finally { delBusy = false; }
+  }
+  async function cancelDel() {
+    try { await auth.cancelDeletion(); ui.say(t('del_cancelled')); } catch (x) { ui.say(errText(x)); }
+  }
   let pinOpen = $state<'set' | 'remove' | null>(null), cur = $state(''), p1 = $state(''), p2 = $state(''), err = $state(''), busy = $state(false);
   function open(m: 'set' | 'remove') { pinOpen = m; cur = ''; p1 = ''; p2 = ''; err = ''; }
   async function savePin(e: SubmitEvent) {
@@ -181,8 +194,32 @@
     <p class="muted ab-foot">© {new Date().getFullYear()} Biznis Nimerik · {t('ab_rights')}<br />{t('developed_by')}</p>
     </div>
   </section>
+  <h2>{t('del_title')}</h2>
+  <section class="card del-card" aria-labelledby="del-h">
+    <p class="muted" id="del-h">{auth.isOwner ? t('del_help_owner') : t('del_help_member')}</p>
+    {#if delAt && auth.isOwner}
+      <p class="del-pend" role="status">{t('del_pending', { d: new Date(delAt).toLocaleDateString(ui.lang) })}</p>
+      <div class="bar"><button class="btn sm" type="button" onclick={cancelDel}>{t('del_cancel')}</button></div>
+    {:else}
+      <div class="bar"><button class="btn sm danger" type="button" onclick={openDel}>{t('del_btn')}</button><a class="btn sm" href="#/legal/delete">{t('del_more')}</a></div>
+    {/if}
+  </section>
   <button class="btn block signout" onclick={() => auth.signOut()}>{t('signout')}</button>
 </div>
+
+<Dialog open={delOpen} title={t('del_title')} onclose={() => (delOpen = false)}>
+  {#if delOk}
+    <p>{t('del_sent')}</p>
+    <div class="bar"><button class="btn primary" type="button" onclick={() => (delOpen = false)}>{t('close')}</button></div>
+  {:else}
+    <form onsubmit={sendDel} novalidate>
+      <p>{auth.isOwner ? t('del_warn_owner') : t('del_warn_member')}</p>
+      <label class="field"><span>{t('del_reason')}</span><textarea rows="3" maxlength="500" bind:value={delReason}></textarea></label>
+      <div class="err" role="alert">{delErr}</div>
+      <div class="bar"><button class="btn" type="button" onclick={() => (delOpen = false)}>{t('cancel')}</button><button class="btn danger armed" disabled={delBusy}>{delBusy ? t('loading') : t('del_confirm')}</button></div>
+    </form>
+  {/if}
+</Dialog>
 
 <Dialog open={!!pinOpen} title={pinOpen === 'remove' ? t('pin_remove') : lock.enabled ? t('pin_change') : t('pin_set')} onclose={() => (pinOpen = null)}>
   <form onsubmit={savePin} novalidate>
@@ -244,4 +281,7 @@
   .ab-contact .btn{justify-content:center;min-height:44px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ab-foot{margin:26px 0 0;padding-top:18px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.8;text-align:center}
   .signout{margin-top:22px}
+  .del-card{padding:16px;margin:10px 0}
+  .del-card p{margin:0 0 10px;font-size:14px;line-height:1.6}
+  .del-pend{padding:10px 12px;border-radius:12px;border:1.5px solid var(--err);color:var(--err);font-weight:600}
 </style>

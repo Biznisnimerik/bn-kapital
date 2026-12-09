@@ -11,7 +11,8 @@
     "test": "vitest run",
     "audit:sql": "node scripts/sql-audit.mjs",
     "verify": "npm run check && npm test && npm run audit:sql",
-    "apk": "node scripts/build-apk.mjs"
+    "apk": "node scripts/build-apk.mjs",
+    "aab": "node scripts/build-apk.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",

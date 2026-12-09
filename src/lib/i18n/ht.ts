@@ -899,6 +899,20 @@ export const ht = {
   tour_done: "Fini",
   tour_title: "Gid navigasyon",
   tour_restart: "Revwa gid la",
-  tour_restart_hint: "Yon ti vizit etap pa etap nan tout pati app la."
+  tour_restart_hint: "Yon ti vizit etap pa etap nan tout pati app la.",
+  del_title: "Efase kont mwen",
+  del_help_owner: "Ou ka mande Biznis Nimerik pou efase kont biznis ou a ak tout done li yo (kliyan, tranzaksyon, ekip). Demann lan ale dirèkteman bò kote nou.",
+  del_help_member: "Ou ka mande pou efase kont pa w nan biznis sa a. Done biznis la rete pou pwopriyetè a.",
+  del_btn: "Mande pou efase kont mwen",
+  del_more: "Kijan sa mache",
+  del_warn_owner: "Lè nou trete demann lan, kont lan, ekip la ak tout done biznis la ap efase nèt epi ou p ap ka rekipere yo. Telechaje rapò ou yo anvan. Ou ka anile demann lan toutotan nou poko trete l.",
+  del_warn_member: "Lè nou trete demann lan, ou p ap ka konekte nan biznis sa a ankò epi done pèsonèl kont ou ap efase.",
+  del_reason: "Rezon (si ou vle)",
+  del_confirm: "Voye demann lan",
+  del_sent: "Demann lan rive. N ap trete l nan 30 jou maksimòm epi n ap ekri w nan bwat mesaj la.",
+  del_pending: "Ou mande pou efase kont lan depi {d}. N ap trete l nan 30 jou maksimòm.",
+  del_cancel: "Anile demann lan",
+  del_cancelled: "Demann efase kont lan anile.",
+  del_offline: "Ou bezwen entènèt pou voye demann sa a."
 } as const;
 export type Key = keyof typeof ht;

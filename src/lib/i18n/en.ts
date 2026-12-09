@@ -900,5 +900,19 @@ export const en: Record<Key, string> = {
   tour_done: "Done",
   tour_title: "Navigation guide",
   tour_restart: "Replay the guide",
-  tour_restart_hint: "A short step-by-step tour of the whole app."
+  tour_restart_hint: "A short step-by-step tour of the whole app.",
+  del_title: "Delete my account",
+  del_help_owner: "You can ask Biznis Nimerik to delete your business account and all its data (clients, transactions, team). The request comes straight to us.",
+  del_help_member: "You can ask for your own account in this business to be deleted. The business data stays with the owner.",
+  del_btn: "Request account deletion",
+  del_more: "How it works",
+  del_warn_owner: "Once the request is processed, the account, the team and all business data are deleted for good and cannot be recovered. Download your reports first. You can cancel until the request is processed.",
+  del_warn_member: "Once the request is processed, you can no longer sign in to this business and your account's personal data is deleted.",
+  del_reason: "Reason (optional)",
+  del_confirm: "Send the request",
+  del_sent: "Request received. We process it within 30 days at most and reply in your inbox.",
+  del_pending: "Account deletion requested on {d}. Processed within 30 days at most.",
+  del_cancel: "Cancel the request",
+  del_cancelled: "Account deletion request cancelled.",
+  del_offline: "You need an internet connection to send this request."
 };

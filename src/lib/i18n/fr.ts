@@ -900,5 +900,19 @@ export const fr: Record<Key, string> = {
   tour_done: "Terminer",
   tour_title: "Guide de navigation",
   tour_restart: "Revoir le guide",
-  tour_restart_hint: "Une courte visite pas à pas de toute l'application."
+  tour_restart_hint: "Une courte visite pas à pas de toute l'application.",
+  del_title: "Supprimer mon compte",
+  del_help_owner: "Vous pouvez demander à Biznis Nimerik de supprimer le compte de votre entreprise et toutes ses données (clients, transactions, équipe). La demande nous parvient directement.",
+  del_help_member: "Vous pouvez demander la suppression de votre propre compte dans cette entreprise. Les données de l'entreprise restent au propriétaire.",
+  del_btn: "Demander la suppression de mon compte",
+  del_more: "Comment ça marche",
+  del_warn_owner: "Une fois la demande traitée, le compte, l'équipe et toutes les données de l'entreprise seront supprimés définitivement. Téléchargez vos rapports avant. Vous pouvez annuler tant que la demande n'est pas traitée.",
+  del_warn_member: "Une fois la demande traitée, vous ne pourrez plus vous connecter à cette entreprise et les données personnelles de votre compte seront supprimées.",
+  del_reason: "Raison (facultatif)",
+  del_confirm: "Envoyer la demande",
+  del_sent: "Demande reçue. Nous la traitons sous 30 jours maximum et vous répondons dans la messagerie.",
+  del_pending: "Suppression du compte demandée le {d}. Traitement sous 30 jours maximum.",
+  del_cancel: "Annuler la demande",
+  del_cancelled: "Demande de suppression annulée.",
+  del_offline: "Une connexion internet est nécessaire pour envoyer cette demande."
 };

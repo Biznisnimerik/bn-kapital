@@ -832,5 +832,21 @@ ok((await q(`select count(*)::int n from messages where client_id = $1`, [C10]))
 ok((await err(() => as(null, () => q(`select portal_messages($1)`, [tk10])))) != null, 'the personal page link stops working');
 ok((await err(() => as(U9, () => q(`update clients set name = 'Lina Toussaint' where id = $1`, [C10])))) != null, 'an erased client cannot be renamed back');
 ok((await err(() => as(U9, () => q(`select client_erase($1)`, [C10])))) != null, 'erasing twice is refused');
+
+console.log('\n== 31. Account deletion request (Google Play rule)');
+const delMsgs = async (ws) => (await q(`select count(*)::int n from messages where workspace_id = $1 and channel = 'admin' and body like '[EFASE KONT]%'`, [ws]))[0].n;
+const delAt = async (ws) => (await q(`select deletion_requested_at d from workspaces where id = $1`, [ws]))[0].d;
+ok((await err(() => as(null, () => q(`select request_account_deletion('x')`)))) != null, 'a visitor without an account cannot send a deletion request');
+const m0 = await delMsgs(ownerWs.id);
+await as(U8, () => q(`select request_account_deletion('Mwen fèmen biznis la')`));
+ok(!!(await delAt(ownerWs.id)), 'the owner request marks the business');
+ok(await delMsgs(ownerWs.id) === m0 + 1, 'the request reaches the admin inbox');
+const mem = (await q(`select user_id from workspace_members where workspace_id = $1 limit 1`, [ownerWs.id]))[0]?.user_id;
+ok(!!mem, 'a team member exists for the next checks');
+ok((await err(() => as(mem, () => q(`select cancel_account_deletion()`))))?.includes('role_forbidden'), 'a team member cannot cancel the owner request');
+await as(mem, () => q(`select request_account_deletion(null)`));
+ok(await delMsgs(ownerWs.id) === m0 + 2, 'a team member can ask to delete their own account');
+await as(U8, () => q(`select cancel_account_deletion()`));
+ok(!(await delAt(ownerWs.id)), 'the owner can cancel the request');
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

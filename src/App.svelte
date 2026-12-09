@@ -54,7 +54,7 @@
 </script>
 
 {#if isPublic}
-  {#if seg0 === 'p'}<Portal token={seg1} />{:else if seg0 === 'legal'}<Legal doc={seg1 === 'terms' ? 'terms' : 'privacy'} />{/if}
+  {#if seg0 === 'p'}<Portal token={seg1} />{:else if seg0 === 'legal'}<Legal doc={seg1 === 'terms' || seg1 === 'delete' ? seg1 : 'privacy'} />{/if}
 {:else if !auth.ready || !splashDone}
   <Splash />
 {:else if !auth.session}

@@ -19,6 +19,7 @@
   <nav class="tabs" aria-label={t('ab_legal')}>
     <a href="#/legal/privacy" aria-current={doc === 'privacy' ? 'page' : undefined}>{LEGAL[ui.lang].privacy.title}</a>
     <a href="#/legal/terms" aria-current={doc === 'terms' ? 'page' : undefined}>{LEGAL[ui.lang].terms.title}</a>
+    <a href="#/legal/delete" aria-current={doc === 'delete' ? 'page' : undefined}>{LEGAL[ui.lang].delete.title}</a>
   </nav>
   <article class="card doc">
     <h1>{d.title}</h1>

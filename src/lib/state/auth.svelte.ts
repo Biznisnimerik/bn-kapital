@@ -178,6 +178,19 @@ class Auth {
     this.workspace = { ...ws, logo_path: path };
     if (this.db) await this.db.meta.put({ key: 'workspace', value: this.workspace });
   }
+  /** Google Play rule: ask Biznis Nimerik to delete the account (owner = whole business, member = own access). Online only. */
+  async requestDeletion(reason: string) {
+    const { data, error } = await supabase.rpc('request_account_deletion', { p_reason: reason.trim() || null });
+    if (error) throw error;
+    const ws = this.workspace;
+    if (ws && this.role === 'owner') { this.workspace = { ...ws, deletion_requested_at: data as string }; if (this.db) await this.db.meta.put({ key: 'workspace', value: this.workspace }); }
+  }
+  async cancelDeletion() {
+    const { error } = await supabase.rpc('cancel_account_deletion');
+    if (error) throw error;
+    const ws = this.workspace;
+    if (ws) { this.workspace = { ...ws, deletion_requested_at: null }; if (this.db) await this.db.meta.put({ key: 'workspace', value: this.workspace }); }
+  }
   /** Module menu: the server checks the plan limit (Basic = 1 module) and refuses modules that do not exist yet. */
   async setModules(modules: ModuleCode[]) {
     const { data, error } = await supabase.rpc('set_modules', { p_modules: modules });

@@ -3,7 +3,7 @@ import type { Lang } from './i18n';
 /** Privacy policy and terms of service, in the three app languages.
  *  Plain language on purpose: the people who rely on BN Kapital must be able to read and understand them.
  *  Every statement here must stay TRUE of the app: change the text when the app changes. */
-export type LegalDoc = 'privacy' | 'terms';
+export type LegalDoc = 'privacy' | 'terms' | 'delete';
 export interface Section { h: string; p?: string[]; li?: string[] }
 export interface LegalText { title: string; updated: string; intro: string; sections: Section[] }
 
@@ -90,6 +90,50 @@ const ht: Record<LegalDoc, LegalText> = {
       { h: '9. Chanjman', p: ['Nou ka mete kondisyon sa yo ajou. N ap avèti w nan app la anvan chanjman enpòtan yo aplike. Si w kontinye itilize app la apre sa, sa vle di ou dakò.'] },
       { h: '10. Lwa ki aplike', p: ['Kondisyon sa yo swiv lwa Repiblik d Ayiti. Anvan nenpòt pwosedi, n ap toujou eseye rezoud pwoblèm nan ansanm, alamyab.'] }
     ]
+  },
+  delete: {
+    "title": "Efase kont ou",
+    "updated": "An aplikasyon depi 9 desanm 2026",
+    "intro": "Paj sa a eksplike kijan pou mande Biznis Nimerik efase kont ou nan BN Kapital (Biznis Nimerik Kapital) ak done ki mache avè l, menm si ou pa gen app la ankò.",
+    "sections": [
+      {
+        "h": "1. Nan app la (pi rapid)",
+        "li": [
+          "Louvri BN Kapital epi konekte.",
+          "Ale nan Paramèt, desann jiska \"Efase kont mwen\".",
+          "Peze \"Mande pou efase kont mwen\", ekri yon rezon si ou vle, epi voye.",
+          "Demann lan rive dirèkteman kote Biznis Nimerik. Pwopriyetè a ka anile l toutotan nou poko trete l."
+        ]
+      },
+      {
+        "h": "2. San app la",
+        "p": [
+          "Ekri nou nan adrès imèl ki anba a, ak menm imèl kont ou a, epi mete non biznis la. N ap verifye se ou ki mèt kont lan anvan nou efase anyen."
+        ]
+      },
+      {
+        "h": "3. Sa nou efase",
+        "li": [
+          "Kont biznis la: imèl, non biznis, telefòn, adrès, logo, paramèt, ekip ak aksè yo.",
+          "Done kliyan biznis la: non, telefòn, nòt, paj pèsonèl ak konvèsasyon yo.",
+          "Tranzaksyon yo ak foto prèv peman yo.",
+          "Si se yon manm ekip ki mande: sèlman kont pa li ak aksè li; done biznis la rete pou pwopriyetè a."
+        ]
+      },
+      {
+        "h": "4. Sa nou ka kenbe pou yon tan",
+        "li": [
+          "Peman abònman ak fakti pou Biznis Nimerik, si lalwa oblije nou kenbe yo (kontablite).",
+          "Jounal sekirite (odit) pou rezoud yon fwod oswa yon diskisyon, pandan 90 jou maksimòm, apre sa yo efase."
+        ]
+      },
+      {
+        "h": "5. Delè",
+        "p": [
+          "Nou trete chak demann nan 30 jou maksimòm epi nou ekri w lè sa fini. Efasman an definitif: telechaje rapò PDF/Excel ou yo anvan."
+        ]
+      }
+    ]
   }
 };
 
@@ -174,6 +218,50 @@ const fr: Record<LegalDoc, LegalText> = {
       { h: '9. Modifications', p: ['Nous pouvons mettre ces conditions à jour. Nous vous préviendrons dans l’application avant l’entrée en vigueur des changements importants. Continuer à utiliser l’application vaut acceptation.'] },
       { h: '10. Droit applicable', p: ['Ces conditions sont régies par le droit de la République d’Haïti. Avant toute procédure, nous chercherons toujours une solution à l’amiable.'] }
     ]
+  },
+  delete: {
+    "title": "Supprimer votre compte",
+    "updated": "En vigueur depuis le 9 décembre 2026",
+    "intro": "Cette page explique comment demander à Biznis Nimerik de supprimer votre compte BN Kapital (Biznis Nimerik Kapital) et les données associées, même si vous n’avez plus l’application.",
+    "sections": [
+      {
+        "h": "1. Dans l’application (le plus rapide)",
+        "li": [
+          "Ouvrez BN Kapital et connectez-vous.",
+          "Allez dans Paramètres, jusqu’à « Supprimer mon compte ».",
+          "Touchez « Demander la suppression de mon compte », ajoutez une raison si vous le souhaitez, puis envoyez.",
+          "La demande arrive directement chez Biznis Nimerik. Le propriétaire peut l’annuler tant qu’elle n’est pas traitée."
+        ]
+      },
+      {
+        "h": "2. Sans l’application",
+        "p": [
+          "Écrivez-nous à l’adresse e-mail ci-dessous, depuis l’e-mail de votre compte, en indiquant le nom de l’entreprise. Nous vérifions que vous êtes bien titulaire du compte avant toute suppression."
+        ]
+      },
+      {
+        "h": "3. Ce que nous supprimons",
+        "li": [
+          "Le compte de l’entreprise : e-mail, nom, téléphone, adresse, logo, paramètres, équipe et accès.",
+          "Les données des clients de l’entreprise : noms, téléphones, notes, pages personnelles et conversations.",
+          "Les transactions et les photos de preuve de paiement.",
+          "Si un membre de l’équipe fait la demande : seulement son compte et son accès ; les données de l’entreprise restent au propriétaire."
+        ]
+      },
+      {
+        "h": "4. Ce que nous pouvons garder un temps",
+        "li": [
+          "Les paiements d’abonnement et factures de Biznis Nimerik, si la loi nous oblige à les conserver (comptabilité).",
+          "Le journal de sécurité (audit) pour traiter une fraude ou un litige, 90 jours au maximum, puis il est supprimé."
+        ]
+      },
+      {
+        "h": "5. Délai",
+        "p": [
+          "Chaque demande est traitée sous 30 jours maximum et nous vous écrivons une fois terminé. La suppression est définitive : téléchargez vos rapports PDF/Excel avant."
+        ]
+      }
+    ]
   }
 };
 
@@ -257,6 +345,50 @@ const en: Record<LegalDoc, LegalText> = {
         'We may suspend an account used for fraud or illegal activity, or that endangers other users. Where possible we will warn you first and explain why.'] },
       { h: '9. Changes', p: ['We may update these terms. We will notify you in the app before important changes take effect. Continuing to use the app means you accept them.'] },
       { h: '10. Governing law', p: ['These terms are governed by the laws of the Republic of Haiti. Before any proceedings, we will always first try to settle the matter amicably.'] }
+    ]
+  },
+  delete: {
+    "title": "Delete your account",
+    "updated": "Effective December 9, 2026",
+    "intro": "This page explains how to ask Biznis Nimerik to delete your BN Kapital (Biznis Nimerik Kapital) account and its data, even if you no longer have the app.",
+    "sections": [
+      {
+        "h": "1. In the app (fastest)",
+        "li": [
+          "Open BN Kapital and sign in.",
+          "Go to Settings and scroll to \"Delete my account\".",
+          "Tap \"Request account deletion\", add a reason if you like, and send.",
+          "The request reaches Biznis Nimerik directly. The owner can cancel it until it is processed."
+        ]
+      },
+      {
+        "h": "2. Without the app",
+        "p": [
+          "Email us at the address below from your account email and give the business name. We confirm you own the account before deleting anything."
+        ]
+      },
+      {
+        "h": "3. What we delete",
+        "li": [
+          "The business account: email, business name, phone, address, logo, settings, team and access.",
+          "The business clients’ data: names, phones, notes, personal pages and conversations.",
+          "Transactions and payment proof photos.",
+          "If a team member asks: only their own account and access; the business data stays with the owner."
+        ]
+      },
+      {
+        "h": "4. What we may keep for a while",
+        "li": [
+          "Subscription payments and invoices to Biznis Nimerik, where the law requires us to keep them (accounting).",
+          "Security (audit) logs to handle fraud or a dispute, for 90 days at most, then deleted."
+        ]
+      },
+      {
+        "h": "5. Timing",
+        "p": [
+          "We process every request within 30 days at most and write to you when it is done. Deletion is final: download your PDF/Excel reports first."
+        ]
+      }
     ]
   }
 };
