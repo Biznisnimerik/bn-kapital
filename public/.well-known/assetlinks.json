@@ -3,6 +3,9 @@
   "target": {
     "namespace": "android_app",
     "package_name": "com.biznimerik.kapital",
-    "sha256_cert_fingerprints": ["6E:EB:5C:D7:8A:E2:7B:3E:AA:29:32:F2:34:22:CF:64:61:85:8B:F4:31:50:99:21:31:EA:33:EF:45:0F:03:AB"]
+    "sha256_cert_fingerprints": [
+      "3A:5D:64:1C:8F:F3:BA:0E:B9:30:88:07:36:9D:CB:AF:F5:5B:44:93:9C:24:B9:A2:3F:C3:93:D1:AE:5E:8B:A5",
+      "6E:EB:5C:D7:8A:E2:7B:3E:AA:29:32:F2:34:22:CF:64:61:85:8B:F4:31:50:99:21:31:EA:33:EF:45:0F:03:AB"
+    ]
   }
 }]
