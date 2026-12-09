@@ -1,7 +1,16 @@
 <script lang="ts">
   import { auth } from '../lib/state/auth.svelte';
-  import { t, errText } from '../lib/state/ui.svelte';
+  import { t, ui, errText } from '../lib/state/ui.svelte';
   import LangSwitch from '../lib/ui/LangSwitch.svelte';
+  import Dialog from '../lib/ui/Dialog.svelte';
+  // Google Play rule: an account that never created a business can also ask to be deleted, from inside the app
+  let delOpen = $state(false), delReason = $state(''), delErr = $state(''), delBusy = $state(false), delOk = $state(false);
+  async function sendDel(e: SubmitEvent) {
+    e.preventDefault(); delErr = '';
+    if (!ui.online) { delErr = t('del_offline'); return; }
+    delBusy = true;
+    try { await auth.requestDeletion(delReason); delOk = true; } catch (x) { delErr = errText(x); } finally { delBusy = false; }
+  }
   // first Google sign-in: business name now, phone and location optional (they can be added later in Settings)
   // pre-filled with what was typed at sign-up (e-mail accounts), so a failed first attempt is just one tap to retry
   const md = (auth.session?.user.user_metadata ?? {}) as Record<string, string | undefined>;
@@ -44,10 +53,27 @@
     <button class="btn primary block" disabled={busy}>{busy ? t('loading') : t('save')}</button>
     <button class="btn block" type="button" style="margin-top:10px" onclick={() => auth.signOut()}>{t('signout')}</button>
   </form>
+  <p class="muted del-onb">{t('del_onb')} <button type="button" class="link" onclick={() => { delOpen = true; delReason = ''; delErr = ''; delOk = false; }}>{t('del_btn')}</button> · <a href="#/legal/delete">{t('del_more')}</a></p>
   </div>
 </div>
+
+<Dialog open={delOpen} title={t('del_title')} onclose={() => (delOpen = false)}>
+  {#if delOk}
+    <p>{t('del_sent')}</p>
+    <div class="bar"><button class="btn primary" type="button" onclick={() => (delOpen = false)}>{t('close')}</button></div>
+  {:else}
+    <form onsubmit={sendDel} novalidate>
+      <p>{t('del_warn_member')}</p>
+      <label class="field"><span>{t('del_reason')}</span><textarea rows="3" maxlength="500" bind:value={delReason}></textarea></label>
+      <div class="err" role="alert">{delErr}</div>
+      <div class="bar"><button class="btn" type="button" onclick={() => (delOpen = false)}>{t('cancel')}</button><button class="btn danger armed" disabled={delBusy}>{delBusy ? t('loading') : t('del_confirm')}</button></div>
+    </form>
+  {/if}
+</Dialog>
 
 <style>
   .onb{width:100%;max-width:440px}
   .join{padding:14px;margin:14px 0 8px}
+  .del-onb{margin:22px 0 8px;font-size:13px;text-align:center;line-height:1.6}
+  .del-onb .link{padding:0;min-height:0;font-size:13px}
 </style>

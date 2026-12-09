@@ -837,6 +837,8 @@ export const en: Record<Key, string> = {
   msg_push_title: "Notifications",
   msg_push_help: "Get messages even when the app is closed.",
   msg_push_btn: "Turn on",
+  push_ask: "Turn on notifications to get messages and reminders even when the app is closed.",
+  push_later: "Later",
   msg_push_on: "Notifications are on for this phone.",
   msg_push_denied: "Notifications are blocked. Allow them in the browser settings.",
   msg_push_unsupported: "This phone or browser does not support notifications. Install the app on the home screen.",
@@ -911,9 +913,10 @@ export const en: Record<Key, string> = {
   del_warn_member: "Once the request is processed, you can no longer sign in to this business and your account's personal data is deleted.",
   del_reason: "Reason (optional)",
   del_confirm: "Send the request",
-  del_sent: "Request received. We process it within 30 days at most and reply in your inbox.",
+  del_sent: "Request received. We process it within 30 days at most and reply to the account’s e-mail.",
   del_pending: "Account deletion requested on {d}. Processed within 30 days at most.",
   del_cancel: "Cancel the request",
   del_cancelled: "Account deletion request cancelled.",
+  del_onb: "Rather delete this account than create a business?",
   del_offline: "You need an internet connection to send this request."
 };

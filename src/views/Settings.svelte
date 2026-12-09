@@ -5,7 +5,7 @@
   import { auth } from '../lib/state/auth.svelte';
   import { sync } from '../lib/state/sync.svelte';
   import { lock, validPin, bioSupported } from '../lib/state/lock.svelte';
-  import { t, ui, errText } from '../lib/state/ui.svelte';
+  import { t, ui, errText, locale } from '../lib/state/ui.svelte';
   import { trialDaysLeft } from '../lib/domain/plans';
   import { modulesOf, MODULES } from '../lib/domain/modules';
   import ModuleIcon from '../lib/ui/ModuleIcon.svelte';
@@ -58,16 +58,20 @@
   // PIN setup: current (when changing / removing), new, repeat
   // Google Play rule: any user can ask, from inside the app, that their account and data be deleted
   let delOpen = $state(false), delReason = $state(''), delErr = $state(''), delBusy = $state(false), delOk = $state(false);
-  const delAt = $derived(auth.workspace?.deletion_requested_at ?? null);
+  // owner: the business flag (works offline); member: their own request, asked from the server
+  let myDelAt = $state<string | null>(null);
+  const delAt = $derived(auth.isOwner ? (auth.workspace?.deletion_requested_at ?? null) : myDelAt);
+  onMount(() => { if (!auth.isOwner && ui.online) auth.myDeletion().then((d) => (myDelAt = d)).catch(() => {}); });
+  const delDate = (d: string) => new Date(d).toLocaleDateString(locale(), { timeZone: 'America/Port-au-Prince', day: 'numeric', month: 'long', year: 'numeric' });
   function openDel() { delOpen = true; delReason = ''; delErr = ''; delOk = false; }
   async function sendDel(e: SubmitEvent) {
     e.preventDefault(); delErr = '';
     if (!ui.online) { delErr = t('del_offline'); return; }
     delBusy = true;
-    try { await auth.requestDeletion(delReason); delOk = true; } catch (x) { delErr = errText(x); } finally { delBusy = false; }
+    try { myDelAt = await auth.requestDeletion(delReason); delOk = true; } catch (x) { delErr = errText(x); } finally { delBusy = false; }
   }
   async function cancelDel() {
-    try { await auth.cancelDeletion(); ui.say(t('del_cancelled')); } catch (x) { ui.say(errText(x)); }
+    try { await auth.cancelDeletion(); myDelAt = null; ui.say(t('del_cancelled')); } catch (x) { ui.say(errText(x)); }
   }
   let pinOpen = $state<'set' | 'remove' | null>(null), cur = $state(''), p1 = $state(''), p2 = $state(''), err = $state(''), busy = $state(false);
   function open(m: 'set' | 'remove') { pinOpen = m; cur = ''; p1 = ''; p2 = ''; err = ''; }
@@ -197,8 +201,8 @@
   <h2>{t('del_title')}</h2>
   <section class="card del-card" aria-labelledby="del-h">
     <p class="muted" id="del-h">{auth.isOwner ? t('del_help_owner') : t('del_help_member')}</p>
-    {#if delAt && auth.isOwner}
-      <p class="del-pend" role="status">{t('del_pending', { d: new Date(delAt).toLocaleDateString(ui.lang) })}</p>
+    {#if delAt}
+      <p class="del-pend" role="status">{t('del_pending', { d: delDate(delAt) })}</p>
       <div class="bar"><button class="btn sm" type="button" onclick={cancelDel}>{t('del_cancel')}</button></div>
     {:else}
       <div class="bar"><button class="btn sm danger" type="button" onclick={openDel}>{t('del_btn')}</button><a class="btn sm" href="#/legal/delete">{t('del_more')}</a></div>

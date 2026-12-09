@@ -837,6 +837,8 @@ export const fr: Record<Key, string> = {
   msg_push_title: "Notifications",
   msg_push_help: "Recevez les messages même quand l'application est fermée.",
   msg_push_btn: "Activer",
+  push_ask: "Activez les notifications pour recevoir messages et rappels même quand l’app est fermée.",
+  push_later: "Plus tard",
   msg_push_on: "Notifications activées sur ce téléphone.",
   msg_push_denied: "Les notifications sont bloquées. Autorisez-les dans les réglages du navigateur.",
   msg_push_unsupported: "Ce téléphone ou ce navigateur ne gère pas les notifications. Installez l'application sur l'écran d'accueil.",
@@ -911,9 +913,10 @@ export const fr: Record<Key, string> = {
   del_warn_member: "Une fois la demande traitée, vous ne pourrez plus vous connecter à cette entreprise et les données personnelles de votre compte seront supprimées.",
   del_reason: "Raison (facultatif)",
   del_confirm: "Envoyer la demande",
-  del_sent: "Demande reçue. Nous la traitons sous 30 jours maximum et vous répondons dans la messagerie.",
+  del_sent: "Demande reçue. Nous la traitons sous 30 jours maximum et vous répondons à l’e-mail du compte.",
   del_pending: "Suppression du compte demandée le {d}. Traitement sous 30 jours maximum.",
   del_cancel: "Annuler la demande",
   del_cancelled: "Demande de suppression annulée.",
+  del_onb: "Vous préférez supprimer ce compte au lieu de créer une entreprise ?",
   del_offline: "Une connexion internet est nécessaire pour envoyer cette demande."
 };

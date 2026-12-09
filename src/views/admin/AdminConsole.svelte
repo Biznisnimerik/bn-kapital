@@ -19,13 +19,14 @@
   import Journal from './Journal.svelte';
   import Feedback from './Feedback.svelte';
   import Inbox from './Inbox.svelte';
+  import Deletions from './Deletions.svelte';
   import TwoStep from '../../lib/ui/TwoStep.svelte';
   import { factors } from '../../lib/mfa';
 
-  type Sec = 'dashboard' | 'payments' | 'businesses' | 'plans' | 'settings' | 'methods' | 'admins' | 'journal' | 'feedback' | 'inbox';
-  const ICON: Record<Sec, AIconName> = { dashboard: 'dashboard', payments: 'wallet', businesses: 'building', plans: 'layers', settings: 'sliders', methods: 'phone', admins: 'shield', journal: 'journal', feedback: 'chat', inbox: 'chat' };
+  type Sec = 'dashboard' | 'payments' | 'businesses' | 'plans' | 'settings' | 'methods' | 'admins' | 'journal' | 'feedback' | 'inbox' | 'deletions';
+  const ICON: Record<Sec, AIconName> = { dashboard: 'dashboard', payments: 'wallet', businesses: 'building', plans: 'layers', settings: 'sliders', methods: 'phone', admins: 'shield', journal: 'journal', feedback: 'chat', inbox: 'chat', deletions: 'x' };
   const NAV: { group: AKey; items: [Sec, AKey][] }[] = [
-    { group: 'g_platform', items: [['dashboard', 'nav_dash'], ['payments', 'nav_pay'], ['businesses', 'nav_biz'], ['inbox', 'nav_inbox'], ['feedback', 'nav_feedback']] },
+    { group: 'g_platform', items: [['dashboard', 'nav_dash'], ['payments', 'nav_pay'], ['businesses', 'nav_biz'], ['inbox', 'nav_inbox'], ['feedback', 'nav_feedback'], ['deletions', 'nav_deletions']] },
     { group: 'g_config', items: [['plans', 'nav_plans'], ['settings', 'nav_app'], ['methods', 'nav_methods']] },
     { group: 'g_security', items: [['admins', 'nav_admins'], ['journal', 'nav_journal']] }
   ];
@@ -102,7 +103,8 @@
           {:else if sec === 'admins'}<Admins />
           {:else if sec === 'journal'}<Journal />
           {:else if sec === 'feedback'}<Feedback />
-          {:else if sec === 'inbox'}<Inbox />{/if}
+          {:else if sec === 'inbox'}<Inbox />
+          {:else if sec === 'deletions'}<Deletions />{/if}
         {/key}
       {/if}
     </main>

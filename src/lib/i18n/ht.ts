@@ -836,6 +836,8 @@ export const ht = {
   msg_push_title: "Notifikasyon",
   msg_push_help: "Resevwa mesaj yo menm lè app la fèmen.",
   msg_push_btn: "Aktive",
+  push_ask: "Aktive notifikasyon pou w resevwa mesaj ak rapèl yo menm lè app la fèmen.",
+  push_later: "Pita",
   msg_push_on: "Notifikasyon aktive sou telefòn sa a.",
   msg_push_denied: "Notifikasyon yo bloke. Pèmèt yo nan paramèt navigatè a.",
   msg_push_unsupported: "Telefòn oswa navigatè sa a pa sipòte notifikasyon. Enstale app la sou ekran an.",
@@ -910,10 +912,11 @@ export const ht = {
   del_warn_member: "Lè nou trete demann lan, ou p ap ka konekte nan biznis sa a ankò epi done pèsonèl kont ou ap efase.",
   del_reason: "Rezon (si ou vle)",
   del_confirm: "Voye demann lan",
-  del_sent: "Demann lan rive. N ap trete l nan 30 jou maksimòm epi n ap ekri w nan bwat mesaj la.",
+  del_sent: "Demann lan rive. N ap trete l nan 30 jou maksimòm epi n ap ekri w nan imèl kont ou a.",
   del_pending: "Ou mande pou efase kont lan depi {d}. N ap trete l nan 30 jou maksimòm.",
   del_cancel: "Anile demann lan",
   del_cancelled: "Demann efase kont lan anile.",
+  del_onb: "Ou vle efase kont sa a nèt olye ou kreye yon biznis?",
   del_offline: "Ou bezwen entènèt pou voye demann sa a."
 } as const;
 export type Key = keyof typeof ht;
