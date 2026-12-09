@@ -1,6 +1,10 @@
 import { mount } from 'svelte';
 import './app.css';
 import App from './App.svelte';
+import { playApp } from './lib/platform';
+
+// Play app: no prices and no payment links (see platform.ts)
+if (playApp) document.documentElement.dataset.play = '1';
 
 async function start() {
   // dev-only demo data (/?demo): removed from production builds by Vite (import.meta.env.DEV is false)

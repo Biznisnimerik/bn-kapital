@@ -900,6 +900,7 @@ export const ht = {
   tour_title: "Gid navigasyon",
   tour_restart: "Revwa gid la",
   tour_restart_hint: "Yon ti vizit etap pa etap nan tout pati app la.",
+  bl_play: "Plan ou a: {plan}. Kesyon sou abònman an? Ekri Biznis Nimerik nan bwat mesaj la.",
   del_title: "Efase kont mwen",
   del_help_owner: "Ou ka mande Biznis Nimerik pou efase kont biznis ou a ak tout done li yo (kliyan, tranzaksyon, ekip). Demann lan ale dirèkteman bò kote nou.",
   del_help_member: "Ou ka mande pou efase kont pa w nan biznis sa a. Done biznis la rete pou pwopriyetè a.",

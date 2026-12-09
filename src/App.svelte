@@ -20,6 +20,7 @@
   import Calendar from './views/Calendar.svelte';
   import Reports from './views/Reports.svelte';
   import Billing from './views/Billing.svelte';
+  import { playApp } from './lib/platform';
   import AdminConsole from './views/admin/AdminConsole.svelte';
   import { appSettings } from './lib/state/settings.svelte';
   import Portal from './views/Portal.svelte';
@@ -100,7 +101,7 @@
     {:else if seg0 === 'sabotay'}<SabotayList />
     {:else if seg0 === 'calendar'}<Calendar />
     {:else if seg0 === 'reports'}<Reports />
-    {:else if seg0 === 'billing'}{#if auth.isOwner}<Billing />{:else}<div class="empty">{t('owner_only')}</div>{/if}
+    {:else if seg0 === 'billing'}{#if playApp}<div class="empty">{t('bl_play', { plan: (auth.workspace?.plan ?? '').toUpperCase() })}</div>{:else if auth.isOwner}<Billing />{:else}<div class="empty">{t('owner_only')}</div>{/if}
     {:else if seg0 === 'settings'}<Settings />
     {:else}<Home />{/if}
   </Shell>

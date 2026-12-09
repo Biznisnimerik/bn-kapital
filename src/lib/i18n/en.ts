@@ -901,6 +901,7 @@ export const en: Record<Key, string> = {
   tour_title: "Navigation guide",
   tour_restart: "Replay the guide",
   tour_restart_hint: "A short step-by-step tour of the whole app.",
+  bl_play: "Your plan: {plan}. Questions about your subscription? Write to Biznis Nimerik in your inbox.",
   del_title: "Delete my account",
   del_help_owner: "You can ask Biznis Nimerik to delete your business account and all its data (clients, transactions, team). The request comes straight to us.",
   del_help_member: "You can ask for your own account in this business to be deleted. The business data stays with the owner.",

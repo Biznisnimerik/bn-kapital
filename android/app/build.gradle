@@ -17,7 +17,7 @@ android {
         versionCode 1
         versionName '1.0.0'
         manifestPlaceholders = [hostName: twaHost]
-        resValue 'string', 'launch_url', "https://${twaHost}/"
+        resValue 'string', 'launch_url', "https://${twaHost}/?src=play"
         resValue 'string', 'asset_statements', "[{ \\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": { \\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://${twaHost}\\\" } }]"
     }
     signingConfigs {

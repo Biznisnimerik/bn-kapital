@@ -901,6 +901,7 @@ export const fr: Record<Key, string> = {
   tour_title: "Guide de navigation",
   tour_restart: "Revoir le guide",
   tour_restart_hint: "Une courte visite pas à pas de toute l'application.",
+  bl_play: "Votre formule : {plan}. Une question sur l’abonnement ? Écrivez à Biznis Nimerik dans la messagerie.",
   del_title: "Supprimer mon compte",
   del_help_owner: "Vous pouvez demander à Biznis Nimerik de supprimer le compte de votre entreprise et toutes ses données (clients, transactions, équipe). La demande nous parvient directement.",
   del_help_member: "Vous pouvez demander la suppression de votre propre compte dans cette entreprise. Les données de l'entreprise restent au propriétaire.",
