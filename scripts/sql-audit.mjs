@@ -793,10 +793,12 @@ ok(pmsg.length === 2 && pmsg[1].mine && !pmsg[0].mine, 'the client sees the conv
 ok((await err(() => as(null, () => q(`select portal_messages($1)`, ['x'.repeat(64)])))) != null, 'a wrong link reads nothing');
 ok((await err(() => as(null, () => q(`select * from messages`)))) != null || (await as(null, () => q(`select count(*)::int n from messages`)))[0]?.n === 0, 'anonymous cannot read messages');
 // push subscriptions
-ok(!(await err(() => as(UA, () => q(`select push_subscribe('https://push.example/abc','${'k'.repeat(40)}','${'a'.repeat(16)}')`)))), 'a user subscribes this phone to push');
+ok(!(await err(() => as(UA, () => q(`select push_subscribe('https://fcm.googleapis.com/fcm/send/abc','${'k'.repeat(40)}','${'a'.repeat(16)}')`)))), 'a user subscribes this phone to push');
 ok((await err(() => as(UA, () => q(`select push_subscribe('http://evil/x','${'k'.repeat(40)}','${'a'.repeat(16)}')`)))) != null, 'only https push services');
+ok((await err(() => as(UA, () => q(`select push_subscribe('https://evil.example/x','${'k'.repeat(40)}','${'a'.repeat(16)}')`)))) != null, 'only real browser push services (no server-side request to any address)');
+ok((await err(() => as(null, () => q(`select portal_push_subscribe($1,'https://fcm.googleapis.com/fcm/send/c2','${'k'.repeat(40)}','${'a'.repeat(16)}','https://evil.example/')`, [tk9])))) != null, 'a notification only ever opens BN Kapital');
 ok((await err(() => as(UA, () => q(`select * from push_subs`)))) != null, 'subscriptions are never readable by users');
-ok(!(await err(() => as(null, () => q(`select portal_push_subscribe($1,'https://push.example/client1','${'k'.repeat(40)}','${'a'.repeat(16)}','https://kapital.biznimerik.com/#/p/x')`, [tk9])))), 'a client subscribes from the personal page');
+ok(!(await err(() => as(null, () => q(`select portal_push_subscribe($1,'https://fcm.googleapis.com/fcm/send/client1','${'k'.repeat(40)}','${'a'.repeat(16)}','https://kapital.biznimerik.com/#/p/x')`, [tk9])))), 'a client subscribes from the personal page');
 // plan reminders
 await q(`update workspaces set plan_expires_at = now() + interval '3 days' where id = $1`, [w9.id]);
 const nRem = (await q(`select plan_reminders() n`))[0].n;
