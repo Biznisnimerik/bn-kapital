@@ -2,7 +2,10 @@
   import ModuleIcon from '../lib/ui/ModuleIcon.svelte';
   import { MODULES } from '../lib/domain/modules';
   import type { Key } from '../lib/i18n';
-  import { auth } from '../lib/state/auth.svelte';
+  import { auth, pendingInvite } from '../lib/state/auth.svelte';
+  import InstallApp from '../lib/ui/InstallApp.svelte';
+  /** opened from a team invite link (like WhatsApp): create the account here, the app then joins the business by itself */
+  const invited = !!pendingInvite();
   import { t } from '../lib/state/ui.svelte';
   import LangSwitch from '../lib/ui/LangSwitch.svelte';
   import Wallet from '../lib/ui/Wallet.svelte';
@@ -58,6 +61,7 @@
     </div>
   </section>
   <main class="panel">
+    {#if invited}<div class="banner" role="status" style="margin-bottom:12px">{t('lg_invited')}</div><InstallApp />{/if}
     <form onsubmit={submit} novalidate>
       {#if mode === 'reset'}
         <h2 style="margin:0 0 4px">{t('reset_title')}</h2><p class="muted" style="margin:0">{t('reset_help')}</p>

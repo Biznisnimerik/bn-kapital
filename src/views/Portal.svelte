@@ -10,6 +10,9 @@
   import { payoutFee } from '../lib/domain/fees';
   import { freqLabel } from '../lib/ui/format';
   import LangSwitch from '../lib/ui/LangSwitch.svelte';
+  import Jar3D from '../lib/ui/Jar3D.svelte';
+  import InstallApp from '../lib/ui/InstallApp.svelte';
+  import { rememberPortal } from '../lib/portalLink.svelte';
   import ThanksSurvey from '../lib/ui/ThanksSurvey.svelte';
   import { logoUrl } from '../lib/logo';
   import type { Currency, FeeKind, TxType } from '../lib/domain/types';
@@ -18,7 +21,7 @@
   import { enablePortalPush, pushActive, pushPermission } from '../lib/push';
 
   /** Public, read-only statement for one participant (secret link, no account needed). */
-  let { token }: { token: string } = $props();
+  let { token, onlogin }: { token: string; onlogin?: () => void } = $props();
   type PTx = { at: string; type: TxType; amount_cents: number; fee_cents?: number; receipt_no: string; reversed: boolean; done?: number; total?: number; cycle?: number; balance_after_cents?: number };
   type PTk = { name: string; kind: 'fixed' | 'increasing'; currency: Currency; target: number; base_cents: number; frequency: string; frequency_days: number | null; start_date: string; end_date: string | null; rules: string; fee_kind: FeeKind; fee_value: number; withdrawal_policy?: 'any' | 'completed' | 'date'; withdrawal_date?: string | null; done: number; fees_cents: number; balance_cents: number; transactions: PTx[] };
   type PSb = { name: string; currency: Currency; amount_cents: number; frequency: string; frequency_days: number | null; start_date: string; end_date: string | null; rules: string; fee_kind: FeeKind; fee_value: number; round: number | null; total_hands: number; hands: { position: number; received: boolean }[]; transactions: PTx[] };
@@ -41,7 +44,7 @@
       const { data: d, error } = await supabase.rpc('participant_portal', { p_token: token });
       if (error) throw error;
       if (!d || (d as Data).error) { phase = 'invalid'; return; }
-      data = d as Data; phase = 'ok';
+      data = d as Data; phase = 'ok'; rememberPortal(token);
     } catch (x) { err = errText(x); phase = 'error'; }
   }
   $effect(() => { void token; void load(); });
@@ -75,7 +78,6 @@
   /** premium: next deposit date of a Ti Kane, and the date each Sabotay hand receives the pot */
   const nextDue = (s: PTk) => (s.done >= s.target ? null : addPeriod(s.start_date, s.done, s.frequency as Frequency, s.frequency_days));
   const handDate = (g: PSb, pos: number) => addPeriod(g.start_date, pos - 1, g.frequency as Frequency, g.frequency_days);
-  const ring = (done: number, total: number) => { const c = 2 * Math.PI * 34; return `${(Math.min(1, total ? done / total : 0) * c).toFixed(1)} ${c.toFixed(1)}`; };
   let busy = $state(false), dlMsg = $state('');
   async function statement() {
     if (!data) return;
@@ -115,6 +117,7 @@
 
 <div class="public" class:premium={data?.premium}>
   <header class="pub-top"><div class="brand"><img src="/logo.png" alt="" width="34" height="34" />Biznis Nimerik Kapital</div><LangSwitch /></header>
+  {#if onlogin}<button type="button" class="link" style="display:block;margin:0 0 8px auto" onclick={onlogin}>{t('pt_biz_login')}</button>{/if}
   {#if phase === 'loading'}<div class="empty">{t('loading')}</div>
   {:else if phase === 'invalid'}<div class="card pub-msg"><h2>{t('pt_invalid')}</h2><p class="muted">{t('pt_invalid_help')}</p></div>
   {:else if phase === 'error'}<div class="card pub-msg"><p>{err}</p><button class="btn primary" onclick={load}>{t('retry')}</button></div>
@@ -143,7 +146,7 @@
         {#if data.premium}
           {@const nd = nextDue(s)}
           <div class="prem-row">
-            <svg class="ring" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34" /><circle class="fg" cx="40" cy="40" r="34" stroke-dasharray={ring(s.done, s.target)} /></svg>
+            <Jar3D pct={pctOf(s.done, s.target)} tone={s.done >= s.target ? 'ok' : 'gold'} />
             <div><div class="pub-big">{m(s.balance_cents, s.currency)}</div>
               {#if nd}<div class="muted">{t('tk_next_due')}: <b>{formatDate(nd)}</b> · {daysTo(nd) < 0 ? t('tk_late') : daysTo(nd) === 0 ? t('cal_today') : t('pt_in_days', { n: daysTo(nd) })}</div>
               {:else}<div class="muted" style="color:var(--ok)"><Icon name="check" size={14} /> {t('tk_done')}</div>{/if}</div>
@@ -157,9 +160,8 @@
           <div class="muted">{t('tk_progress', { done: s.done, total: s.target })} · {t('fee_short')}: {feeText(s, s.currency, 'tk')}</div>
           <div class="muted">{s.withdrawal_policy === 'completed' ? t('pt_wd_after', { n: s.target }) : s.withdrawal_policy === 'date' && s.withdrawal_date ? t('pt_wd_from', { d: formatDate(s.withdrawal_date) }) : t('pt_wd_any')}</div>
         {:else}
-          <div class="pub-big">{m(s.balance_cents, s.currency)}</div>
-          <div class="muted">{t('tk_progress', { done: s.done, total: s.target })} · {t('fee_short')}: {feeText(s, s.currency, 'tk')}{#if s.fees_cents} ({m(s.fees_cents, s.currency)}){/if}</div>
-          <div class="pbar"><i style="width:{Math.round((s.done / s.target) * 100)}%"></i></div>
+          <Jar3D pct={pctOf(s.done, s.target)} tone={s.done >= s.target ? 'ok' : 'gold'} label={m(s.balance_cents, s.currency)} sub={t('tk_progress', { done: s.done, total: s.target })} />
+          <div class="muted" style="margin-top:8px">{t('tk_progress', { done: s.done, total: s.target })} · {t('fee_short')}: {feeText(s, s.currency, 'tk')}{#if s.fees_cents} ({m(s.fees_cents, s.currency)}){/if}</div>
         {/if}
         {#if s.rules}<details><summary>{t('tk_rules').split(' (')[0]}</summary><RulesView text={s.rules} /></details>{/if}
         <h3 class="pub-h3">{t('pt_history')}</h3>
@@ -205,7 +207,7 @@
         <div class="pub-head"><b>{t('pt_loan')} · {m(l.principal_cents, l.currency)}</b><span class="badge">{t(`kr_st_${l.status}` as Key)}</span></div>
         <div class="pub-big">{m(Math.max(0, l.remaining_cents), l.currency)}</div>
         <div class="muted">{t('kr_remaining')} · {t('pt_paid_so_far')}: {m(l.paid_cents, l.currency)}</div>
-        <div class="pbar" aria-hidden="true"><i style="width:{pctOf(l.paid_cents, total)}%"></i></div>
+        <div style="margin-top:10px"><Jar3D pct={pctOf(l.paid_cents, total)} tone="blue" label={m(l.paid_cents, l.currency)} sub={t('pt_paid_so_far')} /></div>
         {#if nx}
           <div class="prem-next">
             <span>{t('kr_next')} #{nx.n}</span>
@@ -232,7 +234,7 @@
         <div class="pub-big">{m(a.balance_cents, a.currency)}</div>
         {#if goal && a.target_cents}
           <div class="muted">{t('ek_target')}: {m(a.target_cents, a.currency)}{#if a.target_date} · {formatDate(a.target_date)}{/if} · {pctOf(a.balance_cents, a.target_cents)}%</div>
-          <div class="pbar" aria-hidden="true"><i style="width:{pctOf(a.balance_cents, a.target_cents)}%"></i></div>
+          <div style="margin-top:10px"><Jar3D pct={pctOf(a.balance_cents, a.target_cents)} tone={a.balance_cents >= a.target_cents ? 'ok' : 'gold'} label={m(a.target_cents, a.currency)} sub={t('ek_target')} /></div>
         {:else}
           <div class="muted">{t('ep_balance')}{#if a.rate_bp} · {t('pt_rate_year', { n: (a.rate_bp / 100).toLocaleString(locale()) })}{/if}</div>
         {/if}
@@ -268,6 +270,7 @@
     </section>
 
     {#if !data.tikane.length && !data.sabotay.length && !data.loans?.length && !data.savings?.length && !data.funds?.length}<div class="empty">{t('pt_empty')}</div>{/if}
+    <InstallApp />
     <p class="muted" style="text-align:center;margin:22px 0">{t('pt_private')}</p>
   {/if}
 </div>

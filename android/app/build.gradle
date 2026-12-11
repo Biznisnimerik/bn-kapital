@@ -14,8 +14,8 @@ android {
         applicationId 'com.biznimerik.kapital'
         minSdk 24
         targetSdk 36
-        versionCode 4
-        versionName '1.0.1'
+        versionCode 5
+        versionName '1.0.2'
         manifestPlaceholders = [hostName: twaHost]
         resValue 'string', 'launch_url', "https://${twaHost}/?src=play"
         resValue 'string', 'asset_statements', "[{ \\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": { \\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://${twaHost}\\\" } }]"

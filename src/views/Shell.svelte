@@ -71,7 +71,7 @@
   <main class="main">
     <header class="top">
       <h1>{title}</h1>
-      <div class="brand"><img src="/logo.png" alt="" width="34" height="34" />{ws?.business_name}</div>
+      <a class="brand" href="#/" aria-label={t('nav_home')}><img src="/logo.png" alt="" width="34" height="34" />{ws?.business_name}</a>
       <div class="tools"><a class="btn sm mailb" href="#/messages" aria-label={unread ? `${t('nav_messages')} · ${t('msg_unread', { n: unread })}` : t('nav_messages')}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>{#if unread}<span class="mbadge">{unread > 99 ? '99+' : unread}</span>{/if}</a><button class="btn sm" type="button" onclick={cycleTheme} aria-label={t('theme')}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button><LangSwitch /></div>
     </header>
     {#if auth.isAdmin}<div class="banner" role="status">{t('adm_business_mode')} <button type="button" class="link" style="padding:0;min-height:0" onclick={() => { auth.businessMode = false; location.hash = '#/admin'; }}>{t('adm_back_panel')}</button></div>{/if}
@@ -86,7 +86,7 @@
     {#key router.path}<div class="view">{@render children()}</div>{/key}
   </main>
   <nav class="nav" class:scroll={items.length > 6} bind:this={navEl} style:--i={idx} style:--n={items.length} aria-label="Navigation">
-    <div class="sb-brand"><img src="/logo.png" alt="" /><div><b>{ws?.business_name}</b><small>Biznis Nimerik Kapital</small></div></div>
+    <a class="sb-brand" href="#/" aria-label={t('nav_home')}><img src="/logo.png" alt="" /><div><b>{ws?.business_name}</b><small>Biznis Nimerik Kapital</small></div></a>
     <i class="pill"></i>
     {#each items as it, n (it.href)}
       <a href={`#${it.href}`} aria-current={n === idx ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={it.icon} /></svg><span>{t(it.key)}</span></a>

@@ -24,6 +24,7 @@
   import AdminConsole from './views/admin/AdminConsole.svelte';
   import { appSettings } from './lib/state/settings.svelte';
   import Portal from './views/Portal.svelte';
+  import { savedPortal, forgetPortal } from './lib/portalLink.svelte';
   import ModulePicker from './views/ModulePicker.svelte';
   import SolidariteList from './views/SolidariteList.svelte';
   import SolidariteDetail from './views/SolidariteDetail.svelte';
@@ -42,6 +43,8 @@
   import Celebrate from './lib/ui/Celebrate.svelte';
   import Tour from './lib/ui/Tour.svelte';
   let splashDone = $state(false);
+  /** a client who opened their personal link on this phone: the app reopens their part (no account needed) */
+  let clientToken = $state(savedPortal());
   const [seg0, seg1] = $derived([router.segs[0], router.segs[1]]);
   /** public pages: no account needed (participant link, legal pages). Checking a receipt needs an account (decided 2026-12-04). */
   const isPublic = $derived((seg0 === 'p' && !!seg1) || seg0 === 'legal');
@@ -59,7 +62,7 @@
 {:else if !auth.ready || !splashDone}
   <Splash />
 {:else if !auth.session}
-  <Login />
+  {#if clientToken}<Portal token={clientToken} onlogin={() => { forgetPortal(); clientToken = null; }} />{:else}<Login />{/if}
 {:else if lock.locked}
   <!-- the PIN comes BEFORE everything else, password reset included (a reset link must not bypass the lock) -->
   <LockScreen />

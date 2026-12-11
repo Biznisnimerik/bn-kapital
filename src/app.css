@@ -436,3 +436,6 @@ dialog{border-radius:var(--r-lg)}
 .hero-card .lbl{text-transform:uppercase;letter-spacing:.08em;font-size:11px;font-weight:700}
 .muted{font-size:13px}.mid span{font-size:13px}
 .hero .top .brand{display:flex}.hero .top .brand img{border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+
+/* the BN logo is a link home */
+a.brand,a.sb-brand{text-decoration:none;color:inherit}a.sb-brand{color:#fff}
