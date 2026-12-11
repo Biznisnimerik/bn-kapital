@@ -43,7 +43,7 @@
   let navEl = $state<HTMLElement>();
   $effect(() => {
     void idx; const el = navEl; if (!el || el.scrollWidth <= el.clientWidth + 1) return;
-    const a = el.querySelectorAll('a')[idx] as HTMLElement | undefined; if (!a) return;
+    const a = el.querySelectorAll('a:not(.sb-brand)')[idx] as HTMLElement | undefined; if (!a) return;
     el.scrollTo({ left: a.offsetLeft - (el.clientWidth - a.offsetWidth) / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });
   onMount(() => { inbox.start(); void checkPush(); return () => inbox.stop(); });
