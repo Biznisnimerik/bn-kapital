@@ -33,6 +33,8 @@
   const extra: Record<string, { key: Key; under: string }> = { reports: { key: 'nav_reports', under: '/' }, billing: { key: 'nav_billing', under: '/settings' }, modules: { key: 'mod_settings', under: '/settings' }, team: { key: 'nav_team', under: '/settings' }, messages: { key: 'nav_messages', under: '/' }, calendar: { key: 'nav_calendar', under: '/' } };
   const sub = $derived(extra[router.segs[0] ?? '']);
   const idx = $derived(Math.max(0, items.findIndex((i) => (sub ? i.href === sub.under : i.href === '/' ? router.path === '/' : router.path.startsWith(i.href)))));
+  /** each service has its own colour (title underline, cards, banners) so people always know where they are */
+  const mod = $derived(["tikane","sabotay","kes","kredi","epay","ekonomi"].find((m) => router.path.startsWith(`/${m}`)) ?? "");
   const title = $derived(sub ? t(sub.key) : t(items[idx].key));
   const ws = $derived(auth.workspace);
   const writable = $derived(ws ? isWritable(ws) : false);
@@ -65,7 +67,7 @@
   function cycleTheme() { const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; ui.setTheme(dark ? 'light' : 'dark'); }
 </script>
 
-<div class="shell">
+<div class="shell" data-mod={mod || undefined}>
   <main class="main">
     <header class="top">
       <h1>{title}</h1>

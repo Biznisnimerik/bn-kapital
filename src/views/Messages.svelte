@@ -104,7 +104,7 @@
   .pushc div{display:flex;flex-direction:column}
   .tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
   .tabs button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:none;color:inherit;font:inherit;font-weight:600;display:flex;gap:6px;align-items:center;justify-content:center;white-space:nowrap;padding:0 12px;transition:background-color .15s ease,border-color .15s ease}
-  .tabs button.on{background:var(--accent-soft, rgba(16,120,80,.12));border-color:var(--accent, currentColor)}
+  .tabs button.on{background:var(--accent-soft, rgba(29,79,145,.12));border-color:var(--accent, currentColor)}
   .badge{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--danger, #c0392b);color:#fff;font-size:.72rem;font-weight:700;display:inline-grid;place-items:center}
   .start{display:flex;gap:8px}
   .start select{flex:1}

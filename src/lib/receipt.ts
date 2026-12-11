@@ -56,14 +56,14 @@ export function drawReceipt(head: ReceiptHead, rows: Row[], provisional: boolean
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d') as CanvasRenderingContext2D;
   const F = 'system-ui,-apple-system,Segoe UI,Roboto,sans-serif', M = 'ui-monospace,SFMono-Regular,Menlo,Consolas,"Roboto Mono",monospace';
-  const INK = '#12261d', MUTE = '#5d6f65', FOREST = '#1b3c31', GOLD = '#c9a646', RULE = '#cfd8d1';
+  const INK = '#0e1a2e', MUTE = '#5a6578', FOREST = '#0b2347', GOLD = '#c9a646', RULE = '#d3dbe8';
   const fit = (x: string, w: number) => { while (x.length > 3 && g.measureText(x).width > w) x = x.slice(0, -2); return x; };
   const hr = (y: number, dash = false, color = RULE, w = 2) => { g.setLineDash(dash ? [6, 6] : []); g.strokeStyle = color; g.lineWidth = w; g.beginPath(); g.moveTo(PAD, y); g.lineTo(W - PAD, y); g.stroke(); g.setLineDash([]); };
   const center = (txt: string, y: number, font: string, color: string, max = W - 2 * PAD) => { g.font = font; g.fillStyle = color; g.textAlign = 'center'; g.fillText(fit(txt, max), W / 2, y); g.textAlign = 'left'; };
 
   // paper + faint security pattern
   g.fillStyle = '#fbfaf5'; g.fillRect(0, 0, W, H);
-  g.strokeStyle = 'rgba(27,60,49,.035)'; g.lineWidth = 1;
+  g.strokeStyle = 'rgba(11,35,71,.035)'; g.lineWidth = 1;
   for (let x = -H; x < W; x += 14) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + H, H); g.stroke(); }
   // top band
   g.fillStyle = FOREST; g.fillRect(0, 0, W, 14); g.fillStyle = GOLD; g.fillRect(0, 14, W, 4);
@@ -86,7 +86,7 @@ export function drawReceipt(head: ReceiptHead, rows: Row[], provisional: boolean
   // amount box
   if (amountRow) {
     const bx = PAD, by = y, bw = W - 2 * PAD, bh = BOX - 22;
-    g.fillStyle = '#eef4ef'; g.fillRect(bx, by, bw, bh);
+    g.fillStyle = '#eef3fb'; g.fillRect(bx, by, bw, bh);
     g.strokeStyle = FOREST; g.lineWidth = 2; g.strokeRect(bx, by, bw, bh);
     g.fillStyle = FOREST; g.fillRect(bx, by, 8, bh);
     center(amountRow[0].toUpperCase(), by + 40, `700 18px ${F}`, MUTE);

@@ -31,6 +31,6 @@ export function qrSvgPath(text: string): { d: string; size: number } {
 export function drawQr(g: CanvasRenderingContext2D, text: string, x: number, y: number, px: number): void {
   const { n, dark } = matrix(text), cell = px / (n + 8);
   g.fillStyle = '#fff'; g.fillRect(x, y, px, px);
-  g.fillStyle = '#12261d';
+  g.fillStyle = '#0e1a2e';
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (dark(r, c)) g.fillRect(Math.round(x + (c + 4) * cell), Math.round(y + (r + 4) * cell), Math.ceil(cell), Math.ceil(cell));
 }

@@ -93,8 +93,8 @@
   .mcard.on{border-color:var(--ok);box-shadow:var(--shadow-2)}
   .mcard.soon{cursor:default;opacity:.62}
   .mcard:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
-  .mic{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--sage,#dcebdf);color:var(--forest,#1e4234)}
-  .mcard.on .mic{background:var(--forest,#1e4234);color:#fff}
+  .mic{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--sage,#e3ebf7);color:var(--forest,#16407c)}
+  .mcard.on .mic{background:var(--forest,#16407c);color:#fff}
   .mtxt{display:flex;flex-direction:column;gap:2px;min-width:0}
   .mtxt b{font-size:16.5px}
   .mtxt small{color:var(--mute);font-size:13.5px;line-height:1.45}

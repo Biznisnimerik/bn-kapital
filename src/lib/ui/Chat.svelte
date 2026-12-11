@@ -47,7 +47,7 @@
   .msgs{display:flex;flex-direction:column;gap:8px;max-height:min(60vh,560px);overflow-y:auto;padding:4px 2px;overscroll-behavior:contain}
   .b{max-width:82%;align-self:flex-start;padding:9px 12px;border-radius:16px 16px 16px 4px;background:var(--card, #fff);border:1px solid var(--line);
      animation:pop .22s cubic-bezier(0.22, 1, 0.36, 1) both}
-  .b.me{align-self:flex-end;border-radius:16px 16px 4px 16px;background:var(--accent-soft, rgba(16,120,80,.12));border-color:transparent}
+  .b.me{align-self:flex-end;border-radius:16px 16px 4px 16px;background:var(--accent-soft, rgba(29,79,145,.12));border-color:transparent}
   .b.sys{border-style:dashed}
   .b p{margin:2px 0;white-space:pre-wrap;overflow-wrap:anywhere}
   .who{font-weight:700;display:block}

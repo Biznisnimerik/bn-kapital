@@ -60,7 +60,7 @@
 
 <style>
   .thanks{text-align:center}
-  .burst{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:50%;background:linear-gradient(150deg,#1d7a4a,#0f5132);box-shadow:0 0 0 6px rgba(242,201,76,.25);margin:4px auto 10px;animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
+  .burst{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:50%;background:linear-gradient(150deg,#1d7a4a,#13366b);box-shadow:0 0 0 6px rgba(242,201,76,.25);margin:4px auto 10px;animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
   .burst svg{fill:#f2c94c}
   @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
   @media (prefers-reduced-motion:reduce){.burst{animation:none}}

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- same colours as the web splash (index.html #app:empty and .splash in app.css) -->
-    <color name="brand_dark">#031F13</color>
-    <color name="icon_bg">#0D4A2C</color>
+    <color name="brand_dark">#040E20</color>
+    <color name="icon_bg">#2E8FD6</color>
 </resources>

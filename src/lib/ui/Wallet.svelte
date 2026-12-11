@@ -1,75 +1,127 @@
 <script lang="ts">
   /*
-   Login illustration: a green leather wallet with a gold BN card, drawn to look like a real object
-   (leather grain + relief lighting, soft cast shadow, embossed stitching, metallic chip). Motion is discreet:
-   the card rises once, the wallet breathes; nothing moves under prefers-reduced-motion.
+   Login illustration: the "bous nimerik", a navy leather wallet built in real CSS 3D (layered panels with
+   thickness, a gold BN card and a sky-blue card, a strap with a gold snap) and three spinning gourde coins.
+   Motion: it turns in once, then floats; the gold card peeks out now and then; on a mouse it follows the
+   pointer a little. Everything stands still under prefers-reduced-motion.
   */
+  let el: HTMLDivElement | undefined = $state();
+  $effect(() => {
+    const host = el?.closest('.hero') as HTMLElement | null;
+    if (!el || !host || !matchMedia('(pointer:fine)').matches || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    const box = el;
+    let raf = 0;
+    const move = (e: PointerEvent) => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const r = box.getBoundingClientRect();
+        const x = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (window.innerWidth / 2)));
+        const y = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (window.innerHeight / 2)));
+        box.style.setProperty('--px', x.toFixed(3));
+        box.style.setProperty('--py', y.toFixed(3));
+      });
+    };
+    const leave = () => { box.style.setProperty('--px', '0'); box.style.setProperty('--py', '0'); };
+    host.addEventListener('pointermove', move);
+    host.addEventListener('pointerleave', leave);
+    return () => { cancelAnimationFrame(raf); host.removeEventListener('pointermove', move); host.removeEventListener('pointerleave', leave); };
+  });
+  const SLICES = [1, 2, 3, 4, 5, 6];
+  const COINS = [
+    { x: -6, y: 34, d: '0s', s: 1 },
+    { x: 272, y: 8, d: '-2.2s', s: 0.82 },
+    { x: 250, y: 214, d: '-4.1s', s: 0.68 },
+  ];
 </script>
 
-<svg class="wallet-art" viewBox="0 0 400 360" role="img" aria-label="BN Kapital">
-  <defs>
-    <!-- leather grain: a small tiled texture (cheap on low-end phones, unlike SVG turbulence/lighting filters) -->
-    <pattern id="wl-grain" width="48" height="48" patternUnits="userSpaceOnUse"><image href="data:image/png;base64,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" width="48" height="48" /></pattern>
-    <filter id="wl-soft" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="9" /></filter>
-    <filter id="wl-card" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity=".35" /></filter>
-    <linearGradient id="wl-body" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#1b6b43" /><stop offset=".18" stop-color="#145a37" /><stop offset=".75" stop-color="#0c3f26" /><stop offset="1" stop-color="#082d1b" />
-    </linearGradient>
-    <linearGradient id="wl-side" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#000" stop-opacity=".28" /><stop offset=".12" stop-color="#000" stop-opacity="0" /><stop offset=".88" stop-color="#000" stop-opacity="0" /><stop offset="1" stop-color="#000" stop-opacity=".32" />
-    </linearGradient>
-    <linearGradient id="wl-back" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d4429" /><stop offset="1" stop-color="#05200f" /></linearGradient>
-    <linearGradient id="wl-strap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17603c" /><stop offset="1" stop-color="#0a3520" /></linearGradient>
-    <linearGradient id="wl-cardfill" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ecd28c" /><stop offset=".5" stop-color="#d1a84e" /><stop offset="1" stop-color="#a47b2c" />
-    </linearGradient>
-    <linearGradient id="wl-gloss" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#fff" stop-opacity="0" /><stop offset=".5" stop-color="#fff" stop-opacity=".32" /><stop offset="1" stop-color="#fff" stop-opacity="0" />
-    </linearGradient>
-    <linearGradient id="wl-chip" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1e2b0" /><stop offset=".5" stop-color="#c9a35a" /><stop offset="1" stop-color="#8d6a2a" /></linearGradient>
-    <radialGradient id="wl-snap" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff4cf" /><stop offset=".4" stop-color="#d4ac55" /><stop offset="1" stop-color="#7b5a1c" /></radialGradient>
-    <clipPath id="wl-cardclip"><rect x="104" y="64" width="196" height="124" rx="12" /></clipPath>
-    <clipPath id="wl-bodyclip"><path d="M58 186q0-22 22-22h240q22 0 22 22v112q0 24-24 24H82q-24 0-24-24z" /></clipPath>
-  </defs>
+<div class="w3" bind:this={el} aria-hidden="true">
+  <div class="w3-stage">
+    <div class="w3-shadow"></div>
+    <div class="w3-in">
+      <div class="w3-float">
+        <div class="w3-obj">
+          <div class="w3-back"></div>
+          <div class="w3-card c2"><i class="c2-band"></i><b>BN</b></div>
+          <div class="w3-card c1">
+            <i class="chip"></i>
+            <svg class="nfc" viewBox="0 0 24 24" width="18" height="18"><path d="M8 7a7 7 0 0 1 0 10M12 4.5a11 11 0 0 1 0 15M4.5 9.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+            <b>BN</b>
+            <span class="num">•••• 2026</span>
+            <i class="gloss"></i>
+          </div>
+          {#each SLICES as z (z)}<div class="w3-front slice" style:--z="{z}px"></div>{/each}
+          <div class="w3-front face"><span class="emb">BIZNIS NIMERIK</span></div>
+          {#each SLICES.slice(0, 4) as z (z)}<div class="w3-strap slice" style:--z="{8 + z}px"></div>{/each}
+          <div class="w3-strap face"><i class="snap"></i></div>
+        </div>
+        {#each COINS as c, n (n)}
+          <div class="coin" style:left="{c.x}px" style:top="{c.y}px" style:--d={c.d} style:--s={c.s}>
+            <div class="coin-spin">
+              {#each [-3, -2, -1, 0, 1, 2, 3] as z (z)}<i class="edge" style:--z="{z}px"></i>{/each}
+              <i class="cf front">G</i><i class="cf back">G</i>
+            </div>
+          </div>
+        {/each}
+      </div>
+    </div>
+  </div>
+</div>
 
-  <!-- soft cast shadow on the table -->
-  <ellipse class="w-shadow" cx="200" cy="330" rx="150" ry="16" fill="#000" opacity=".45" filter="url(#wl-soft)" />
+<style>
+  .w3{--sc:.78;--px:0;--py:0;width:calc(340px * var(--sc));height:calc(280px * var(--sc));flex:none;pointer-events:none}
+  .w3-stage{position:relative;width:340px;height:280px;transform:scale(var(--sc));transform-origin:0 0;perspective:900px;perspective-origin:50% 40%}
+  .w3-in,.w3-float,.w3-obj,.coin,.coin-spin{transform-style:preserve-3d}
+  .w3-in{position:absolute;inset:0;animation:w3-in 1.3s cubic-bezier(.16,1,.3,1) .2s both}
+  .w3-float{position:absolute;inset:0;animation:w3-float 7s ease-in-out 1.5s infinite}
+  .w3-obj{position:absolute;left:30px;top:40px;width:280px;height:200px;
+    transform:rotateX(calc(14deg - var(--py) * 9deg)) rotateY(calc(-22deg + var(--px) * 16deg));transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+  .w3-shadow{position:absolute;left:50px;right:40px;bottom:6px;height:34px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.55),transparent);filter:blur(4px);animation:w3-shadow 7s ease-in-out 1.5s infinite}
 
-  <g class="w-float">
-    <!-- back leather (inside of the wallet) -->
-    <path d="M62 170q0-24 24-24h228q24 0 24 24v40H62z" fill="url(#wl-back)" /><path class="grain" d="M62 170q0-24 24-24h228q24 0 24 24v40H62z" fill="url(#wl-grain)" />
-    <!-- cards -->
-    <g class="w-card2" filter="url(#wl-card)"><rect x="124" y="74" width="190" height="118" rx="12" fill="#cfe3cf" transform="rotate(5 219 133)" />
-      <rect x="124" y="98" width="190" height="16" fill="#1b3c31" opacity=".22" transform="rotate(5 219 133)" /></g>
-    <g class="w-card" filter="url(#wl-card)">
-      <rect x="104" y="64" width="196" height="124" rx="12" fill="url(#wl-cardfill)" />
-      <g clip-path="url(#wl-cardclip)">
-        <rect class="w-gloss" x="40" y="40" width="80" height="190" fill="url(#wl-gloss)" transform="rotate(20 80 135)" />
-        <path d="M104 150q90-40 196-12v50H104z" fill="#000" opacity=".06" />
-      </g>
-      <rect x="122" y="90" width="32" height="25" rx="5" fill="url(#wl-chip)" />
-      <path d="M122 102.5h32M138 90v25M130 90v8M146 107v8" stroke="#7c5c22" stroke-width=".9" opacity=".55" />
-      <text x="282" y="106" text-anchor="end" font-size="24" font-weight="800" fill="#2a3b2f" fill-opacity=".85" font-family="Georgia,serif" letter-spacing="-.5">BN</text>
-      <rect x="104.5" y="64.5" width="195" height="123" rx="11.5" fill="none" stroke="#fff" stroke-opacity=".35" />
-    </g>
-    <!-- front pocket -->
-    <path d="M58 186q0-22 22-22h240q22 0 22 22v112q0 24-24 24H82q-24 0-24-24z" fill="url(#wl-body)" /><path class="grain" d="M58 186q0-22 22-22h240q22 0 22 22v112q0 24-24 24H82q-24 0-24-24z" fill="url(#wl-grain)" />
-    <g clip-path="url(#wl-bodyclip)">
-      <rect x="58" y="164" width="284" height="158" fill="url(#wl-side)" />
-      <path d="M58 186q0-22 22-22h240q22 0 22 22v6H58z" fill="#fff" opacity=".09" />
-      <ellipse cx="200" cy="335" rx="190" ry="40" fill="#000" opacity=".22" />
-    </g>
-    <!-- embossed stitching: a dark groove with a lit thread under it -->
-    <path d="M72 192q0-14 14-14h228q14 0 14 14v100q0 16-16 16H88q-16 0-16-16z" fill="none" stroke="#04170c" stroke-opacity=".55" stroke-width="2.2" stroke-dasharray="6 5" />
-    <path d="M72 192q0-14 14-14h228q14 0 14 14v100q0 16-16 16H88q-16 0-16-16z" fill="none" stroke="#e9d9a8" stroke-opacity=".55" stroke-width="1.1" stroke-dasharray="6 5" transform="translate(0 .8)" />
-    <text x="94" y="296" font-size="12.5" font-weight="700" fill="#000" fill-opacity=".28" font-family="Georgia,serif" letter-spacing="3">BIZNIS NIMERIK</text>
-    <text x="94" y="295" font-size="12.5" font-weight="700" fill="#fff" fill-opacity=".1" font-family="Georgia,serif" letter-spacing="3">BIZNIS NIMERIK</text>
-    <!-- strap with metal snap -->
-    <path d="M256 214h70q20 0 20 20v20q0 20-20 20h-70z" fill="url(#wl-strap)" /><path class="grain" d="M256 214h70q20 0 20 20v20q0 20-20 20h-70z" fill="url(#wl-grain)" />
-    <path d="M256 214h70q20 0 20 20" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="1.5" />
-    <path d="M262 221h62q14 0 14 14v18q0 14-14 14h-62" fill="none" stroke="#e9d9a8" stroke-opacity=".45" stroke-width="1" stroke-dasharray="5 4" />
-    <circle cx="317" cy="246" r="11" fill="#000" opacity=".35" />
-    <circle cx="316" cy="244" r="10.5" fill="url(#wl-snap)" />
-    <circle cx="316" cy="244" r="6" fill="none" stroke="#7b5a1c" stroke-opacity=".6" />
-  </g>
-</svg>
+  .w3-obj > *{position:absolute;backface-visibility:hidden}
+  .w3-back{left:0;top:34px;width:280px;height:166px;border-radius:22px;transform:translateZ(-14px);
+    background:linear-gradient(180deg,#0f2c57,#061630);box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+
+  .w3-card{width:214px;height:134px;border-radius:14px;overflow:hidden}
+  .c2{left:46px;top:4px;transform:translateZ(-9px) rotate(7deg);background:linear-gradient(135deg,#9fd0f5,#4a9ad8 55%,#2e78bd);box-shadow:0 6px 14px rgba(0,0,0,.3)}
+  .c2-band{position:absolute;left:0;right:0;top:30px;height:16px;background:linear-gradient(90deg,#d21034,#b30d2c)}
+  .c2 b{position:absolute;right:14px;bottom:12px;font:800 20px/1 "Plus Jakarta Sans",system-ui,sans-serif;color:#fff;letter-spacing:-.04em}
+  .c1{left:26px;top:14px;transform:translateZ(-4px) rotate(-3deg);background:linear-gradient(135deg,#fbe7a1,#f2c94c 40%,#c99a22 80%,#a77c12);
+    box-shadow:0 8px 18px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.45);color:#0b2347;animation:w3-peek 9s cubic-bezier(.45,0,.2,1) 3s infinite}
+  .chip{position:absolute;left:18px;top:30px;width:34px;height:26px;border-radius:6px;background:linear-gradient(135deg,#fff3c8,#d8b25a 50%,#9c7526);box-shadow:inset 0 0 0 1px rgba(124,92,34,.5)}
+  .chip::before,.chip::after{content:"";position:absolute;background:rgba(124,92,34,.45)}
+  .chip::before{left:0;right:0;top:12px;height:1px}.chip::after{top:0;bottom:0;left:16px;width:1px}
+  .nfc{position:absolute;left:60px;top:34px;color:rgba(11,35,71,.55)}
+  .c1 b{position:absolute;right:16px;top:14px;font:800 26px/1 "Plus Jakarta Sans",system-ui,sans-serif;letter-spacing:-.05em}
+  .num{position:absolute;left:18px;bottom:14px;font:700 12px/1 ui-monospace,monospace;letter-spacing:.14em;opacity:.7}
+  .gloss{position:absolute;top:-40%;left:-60%;width:40%;height:180%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:rotate(20deg);animation:w3-gloss 6s ease-in-out 2s infinite}
+
+  .w3-front{left:0;top:84px;width:280px;height:116px;border-radius:16px 16px 22px 22px}
+  .w3-front.slice{transform:translateZ(var(--z));background:#040e20}
+  .w3-front.face{transform:translateZ(7px);background:linear-gradient(170deg,#2a62ad 0%,#16407c 30%,#0b2347 78%,#071a36);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -14px 24px rgba(0,0,0,.28)}
+  .w3-front.face::before{content:"";position:absolute;inset:9px;border-radius:11px 11px 16px 16px;border:1.4px dashed rgba(242,201,76,.6)}
+  .emb{position:absolute;left:22px;bottom:20px;font:700 11px/1 var(--serif,Georgia,serif);letter-spacing:.3em;color:rgba(255,255,255,.16);text-shadow:0 -1px 0 rgba(0,0,0,.35)}
+
+  .w3-strap{left:190px;top:112px;width:104px;height:54px;border-radius:0 27px 27px 0}
+  .w3-strap.slice{transform:translateZ(var(--z));background:#040e20}
+  .w3-strap.face{transform:translateZ(13px);background:linear-gradient(180deg,#1d4f91,#0b2347);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),-6px 4px 12px rgba(0,0,0,.25)}
+  .w3-strap.face::before{content:"";position:absolute;inset:6px 8px 6px 0;border-radius:0 21px 21px 0;border:1.2px dashed rgba(242,201,76,.55);border-left:0}
+  .snap{position:absolute;right:14px;top:15px;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff4cf,#f2c94c 40%,#9c7526);box-shadow:0 2px 4px rgba(0,0,0,.4),inset 0 0 0 4px rgba(124,92,34,.25)}
+
+  .coin{position:absolute;width:44px;height:44px;transform:translateZ(40px) scale(var(--s));animation:w3-bob 5s ease-in-out var(--d) infinite}
+  .coin-spin{position:absolute;inset:0;animation:w3-spin 6s linear var(--d) infinite}
+  .coin i{position:absolute;inset:0;border-radius:50%}
+  .edge{transform:translateZ(var(--z));background:#a77c12}
+  .cf{display:grid;place-items:center;font:800 20px/1 "Plus Jakarta Sans",system-ui,sans-serif;font-style:normal;color:#8a6510;
+    background:radial-gradient(circle at 35% 30%,#fff1bf,#f2c94c 45%,#c99a22 85%);box-shadow:inset 0 0 0 3px rgba(167,124,18,.55);backface-visibility:hidden}
+  .cf.front{transform:translateZ(3.5px)}.cf.back{transform:rotateY(180deg) translateZ(3.5px)}
+
+  @keyframes w3-in{from{opacity:0;transform:translateY(36px) rotateY(-55deg) rotateX(18deg)}}
+  @keyframes w3-float{50%{transform:translateY(-10px) rotateZ(-1.2deg)}}
+  @keyframes w3-shadow{50%{transform:scaleX(.9);opacity:.7}}
+  @keyframes w3-peek{0%,62%,100%{translate:0 0}72%,88%{translate:0 -26px}}
+  @keyframes w3-gloss{0%,60%{left:-60%}100%{left:140%}}
+  @keyframes w3-bob{50%{translate:0 -12px}}
+  @keyframes w3-spin{to{transform:rotateY(360deg)}}
+  @media(prefers-reduced-motion:reduce){.w3 *{animation:none!important;transition:none!important}}
+</style>

@@ -5,6 +5,7 @@
   import { ui, t } from '../state/ui.svelte';
   import { router } from '../router.svelte';
   import { hasModule, calendarInNav } from '../domain/modules';
+  import { playApp } from '../platform';
   import type { ModuleCode } from '../domain/types';
   import type { Key } from '../i18n';
 
@@ -20,12 +21,22 @@
     const s: Step[] = [
       { title: 'tour_start_t', body: 'tour_start_b' },
       { sel: nav('/'), go: '/', title: 'nav_home', body: 'tour_home_b' },
-      { sel: nav('/people'), go: '/people', title: 'nav_people', body: 'tour_people_b' }
+      { sel: '.hero-card', go: '/', title: 'tour_total_t', body: 'tour_total_b' },
+      { sel: 'a.meta[href="#/reports"]', go: '/', title: 'nav_reports', body: 'tour_reports_b' },
+      { sel: nav('/people'), go: '/people', title: 'nav_people', body: 'tour_people_b' },
+      { sel: '.toolbar .btn.primary', go: '/people', title: 'new_person', body: 'tour_add_b' }
     ];
     for (const m of MODS) if (hasModule(ws, m)) s.push({ sel: nav(path[m]), go: path[m], title: navKey[m], body: `mod_${m}_d` as Key });
     if (calendarInNav(ws)) s.push({ sel: nav('/calendar'), go: '/calendar', title: 'nav_calendar', body: 'tour_cal_b' });
     s.push({ sel: '.top .mailb', title: 'nav_messages', body: 'tour_msg_b' });
+    s.push({ sel: '.top .tools', title: 'tour_tools_t', body: 'tour_tools_b' });
     s.push({ sel: nav('/settings'), go: '/settings', title: 'nav_settings', body: 'tour_settings_b' });
+    // plan and modules tiles exist only for the owner; the Play app never shows payment steps (Google Play rule)
+    if (auth.isOwner) {
+      if (!playApp) s.push({ sel: 'a.qt[href="#/billing"]', go: '/settings', title: 'nav_billing', body: 'tour_plan_b' });
+      s.push({ sel: 'a.qt[href="#/modules"]', go: '/settings', title: 'mod_settings', body: 'tour_mods_b' });
+    }
+    s.push({ sel: 'a.qt[href="#/team"]', go: '/settings', title: 'nav_team', body: 'tour_team_b' });
     s.push({ title: 'tour_end_t', body: 'tour_end_b' });
     return s;
   });
@@ -147,26 +158,26 @@
 {/if}
 
 <style>
-  .tr-back{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:16px;background:rgba(6,20,14,.55);backdrop-filter:blur(3px);animation:tr-fade .25s ease-out both}
+  .tr-back{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:16px;background:rgba(4,14,32,.55);backdrop-filter:blur(3px);animation:tr-fade .25s ease-out both}
   .tr-offer{width:min(100%,420px);padding:26px 20px 18px;text-align:center;animation:tr-pop .4s var(--ease-enter) both}
   .tr-offer h3{font-size:19px;margin-top:12px}.tr-offer p{margin:8px 0 0;line-height:1.5;font-size:14.5px}
   .tr-badge{width:58px;height:58px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:var(--sage);color:var(--forest);animation:tr-spin 1.4s var(--ease-enter) both}
   .tr-offer .tr-acts{margin-top:18px}.tr-offer .tr-acts .btn{flex:1}
   .tr-later{font-size:12.5px!important;margin-top:12px!important}
   .tr-layer{position:fixed;inset:0;z-index:70}
-  .tr-dim{position:absolute;inset:0;background:rgba(6,20,14,.6);animation:tr-fade .25s ease-out both}
-  .tr-spot{position:absolute;border-radius:18px;box-shadow:0 0 0 3px #9ae600,0 0 0 9999px rgba(6,20,14,.6);pointer-events:none;
+  .tr-dim{position:absolute;inset:0;background:rgba(4,14,32,.6);animation:tr-fade .25s ease-out both}
+  .tr-spot{position:absolute;border-radius:18px;box-shadow:0 0 0 3px #f2c94c,0 0 0 9999px rgba(4,14,32,.6);pointer-events:none;
     transition:left .35s var(--ease-move),top .35s var(--ease-move),width .35s var(--ease-move),height .35s var(--ease-move)}
-  .tr-spot::after{content:"";position:absolute;inset:-3px;border-radius:inherit;border:2px solid #9ae600;animation:tr-pulse 1.8s ease-out infinite}
+  .tr-spot::after{content:"";position:absolute;inset:-3px;border-radius:inherit;border:2px solid #f2c94c;animation:tr-pulse 1.8s ease-out infinite}
   .tr-card{position:absolute;padding:16px 16px 12px;box-shadow:var(--shadow-2);outline:none;
     transition:left .35s var(--ease-move),top .35s var(--ease-move)}
   .tr-card.center{text-align:center}
   .tr-body{animation:tr-in .3s var(--ease-enter) both}
-  .tr-count{display:block;font-size:12px;font-weight:700;color:var(--ok);letter-spacing:.02em}
+  .tr-count{display:block;font-size:12px;font-weight:700;color:var(--warn);letter-spacing:.02em}
   .tr-card h3{font-size:17px;margin-top:4px}.tr-card p{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--mute)}
   .tr-dots{display:flex;gap:5px;justify-content:center;margin-top:12px}
   .tr-dots i{width:6px;height:6px;border-radius:6px;background:var(--line);transition:width .3s var(--ease-move),background-color .3s}
-  .tr-dots i.on{width:18px;background:var(--ok)}
+  .tr-dots i.on{width:18px;background:var(--gold)}
   .tr-acts{display:flex;align-items:center;gap:8px;margin-top:12px}.tr-grow{flex:1}
   .tr-skip{padding:0;min-height:0;font-size:13px;color:var(--mute)}
   .tr-arrow{position:absolute;width:14px;height:14px;background:var(--card);border:1px solid var(--line);transform:rotate(45deg)}

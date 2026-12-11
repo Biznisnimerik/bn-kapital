@@ -9,6 +9,7 @@ import { BnkDB } from '../lib/data/db';
 import { auth } from '../lib/state/auth.svelte';
 import { ui } from '../lib/state/ui.svelte';
 import Login from './Login.svelte';
+import Onboarding from './Onboarding.svelte';
 import People from './People.svelte';
 import TiKaneDetail from './TiKaneDetail.svelte';
 import SabotayDetail from './SabotayDetail.svelte';
@@ -137,5 +138,30 @@ describe('Calendar (Haiti time)', () => {
     expect(await screen.findByText(/Deposit #2/)).toBeTruthy();                 // next due date = start + deposits already made
     await fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
     expect(screen.getByText('January 2027')).toBeTruthy();
+  });
+});
+
+describe('Onboarding guide', () => {
+  it('walks a new owner through name, phone, place and a summary before creating the business', async () => {
+    const was = { session: auth.session, workspaceError: auth.workspaceError, inviteError: auth.inviteError }; // shared state: put it back for the tests after
+    auth.session = { user: { id: 'u2', user_metadata: {} } } as never;
+    auth.workspaceError = null as never; auth.inviteError = null as never;
+    const create = vi.spyOn(auth, 'createWorkspace').mockResolvedValue(undefined as never);
+    try {
+    render(Onboarding);
+    await fireEvent.click(screen.getByRole('button', { name: /Create my business/ }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText('Enter a name of 2 to 60 characters.')).toBeTruthy();
+    await fireEvent.input(screen.getByLabelText('Your business name'), { target: { value: 'Boutik Mari' } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await fireEvent.input(await screen.findByLabelText(/phone/i), { target: { value: '123' } });
+    await fireEvent.click(await screen.findByRole('button', { name: 'Skip' }));                // skipping clears the bad phone
+    await fireEvent.click(await screen.findByRole('button', { name: 'Skip' }));
+    expect(await screen.findByText('Check the details')).toBeTruthy();
+    expect(screen.getByText('Boutik Mari')).toBeTruthy();
+    expect(create).not.toHaveBeenCalled();
+    await fireEvent.click(screen.getByRole('button', { name: 'Create my business' }));
+    await waitFor(() => expect(create).toHaveBeenCalledWith('Boutik Mari', '', ''));
+    } finally { create.mockRestore(); Object.assign(auth, was); }
   });
 });

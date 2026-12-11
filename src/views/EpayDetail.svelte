@@ -183,7 +183,7 @@
 </Dialog>
 
 <style>
-  .acno{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;font-size:15px;letter-spacing:.05em;color:#cfe0d5;margin-top:4px}
+  .acno{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;font-size:15px;letter-spacing:.05em;color:#c9d6ec;margin-top:4px}
   .note{padding:12px 14px;margin-top:12px;font-size:14.5px}
   .gname{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#f2c94c;margin-bottom:2px}
   .goal{padding:14px 16px;margin-top:12px}

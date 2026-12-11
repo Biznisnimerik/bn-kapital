@@ -21,6 +21,6 @@
 {/if}
 
 <style>
-  .cel-back{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(6,20,14,.55);backdrop-filter:blur(3px);overflow:auto}
+  .cel-back{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(4,14,32,.55);backdrop-filter:blur(3px);overflow:auto}
   .cel{width:min(100%,480px);padding:22px 18px 18px;max-height:calc(100vh - 32px);overflow:auto}
 </style>

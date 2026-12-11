@@ -42,7 +42,7 @@
   <section class="hero-card">
     <div class="lbl" style="margin:0">{t('cal_tz')} · America/Port-au-Prince</div>
     <div class="big clock" aria-live="off">{z2(hp.hour)}:{z2(hp.minute)}<span>:{z2(hp.second)}</span></div>
-    <div style="color:#cfe0d5;font-size:14px">{WEEKDAYS[ui.lang].long[wd]} {hp.day} {MONTHS[ui.lang][hp.month - 1]} {hp.year}</div>
+    <div style="color:#c9d6ec;font-size:14px">{WEEKDAYS[ui.lang].long[wd]} {hp.day} {MONTHS[ui.lang][hp.month - 1]} {hp.year}</div>
   </section>
 
   <section class="cal-month">

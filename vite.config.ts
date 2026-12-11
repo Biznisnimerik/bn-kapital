@@ -16,7 +16,7 @@ export default defineConfig({
       includeAssets: ['icons/*.png', 'logo.png'],
       manifest: {
         name: 'Biznis Nimerik Kapital', short_name: 'BN Kapital', description: 'Jesyon Ti Kanè ak Sabotay',
-        lang: 'ht', start_url: '/', scope: '/', display: 'standalone', background_color: '#06301d', theme_color: '#0a4a2c',
+        lang: 'ht', start_url: '/', scope: '/', display: 'standalone', background_color: '#061630', theme_color: '#0b2347',
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },

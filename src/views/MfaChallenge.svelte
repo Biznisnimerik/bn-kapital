@@ -28,7 +28,7 @@
 </div>
 
 <style>
-  .mfa-ic{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;background:var(--accent-soft, rgba(16,120,80,.12));color:var(--accent, currentColor);margin-top:18px}
+  .mfa-ic{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;background:var(--accent-soft, rgba(29,79,145,.12));color:var(--accent, currentColor);margin-top:18px}
   .mfa-code{font-size:26px;letter-spacing:.3em;text-align:center;font-variant-numeric:tabular-nums}
   .small{font-size:.88rem}
 </style>

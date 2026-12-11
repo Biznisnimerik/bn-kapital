@@ -157,7 +157,7 @@
   .mrow .mid small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--soft, rgba(127,127,127,.12));font-weight:700;flex:none}
   .pill{font-size:.8rem;padding:3px 10px;border-radius:999px;background:var(--soft, rgba(127,127,127,.12));white-space:nowrap}
-  .pill.own{background:var(--accent-soft, rgba(16,120,80,.14))}
+  .pill.own{background:var(--accent-soft, rgba(29,79,145,.14))}
   .rsel{max-width:120px}
   .sub{margin:20px 0 8px;font-size:1rem}
   .roles{display:grid;gap:10px;margin:0}
@@ -166,7 +166,7 @@
   .rpick{border:0;padding:0;margin:0;display:grid;gap:8px}
   .rpick legend{margin-bottom:6px}
   .ropt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;transition:border-color .15s ease,background-color .15s ease}
-  .ropt.on{border-color:var(--accent, currentColor);background:var(--accent-soft, rgba(16,120,80,.08))}
+  .ropt.on{border-color:var(--accent, currentColor);background:var(--accent-soft, rgba(29,79,145,.08))}
   .ropt span{display:flex;flex-direction:column}
   .code{font:700 2rem/1.2 ui-monospace,monospace;letter-spacing:.12em;text-align:center;margin:8px 0 12px;user-select:all}
 </style>
