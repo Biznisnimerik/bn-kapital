@@ -4,10 +4,11 @@
 import fs from 'fs';
 import path from 'path';
 import { PGlite } from '@electric-sql/pglite';
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { fileURLToPath } from 'url';
 const MIG = process.argv[2] ?? path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'supabase', 'migrations');
 
-const db = new PGlite();
+const db = new PGlite({ extensions: { pgcrypto } });
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  PASS', msg); } else { fail++; console.log('  FAIL', msg); } };
 const q = async (sql, params) => (await db.query(sql, params)).rows;
@@ -21,6 +22,7 @@ async function as(uid, fn, headers = '{"x-forwarded-for":"1.2.3.4"}') {
 // ---- Supabase-like environment
 await db.exec(`
   create role anon nologin; create role authenticated nologin;
+  create schema extensions; create extension pgcrypto schema extensions;
   create schema auth;
   create table auth.users (id uuid primary key, email text, last_sign_in_at timestamptz);
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
@@ -860,5 +862,33 @@ ok((await err(() => as(U8, () => q(`select admin_deletion_requests(true)`))))?.i
 ok((await as(ADM, () => q(`select count(*)::int n from admin_deletion_requests(true)`)))[0].n >= 3, 'platform admins see every open request');
 await as(U8, () => q(`select cancel_account_deletion()`));
 ok(!(await delAt(ownerWs.id)) && await delOpen(U8) === 0, 'the owner can cancel the request');
+
+console.log('\n== 32. BN Enterprise link (secret key, totals, controlled actions)');
+const BNE = 'bne_' + 'k'.repeat(60);
+await q(`insert into bne.keys (key_hash) values (extensions.digest($1, 'sha256'))`, [BNE]);
+const wsB = (await q(`select id, business_name from workspaces order by created_at limit 1`))[0];
+ok((await err(() => as(null, () => q(`select bne_stats(null)`))))?.includes('forbidden'), 'without the key, BN Enterprise totals are refused');
+ok((await err(() => as(null, () => q(`select bne_stats($1)`, ['bne_' + 'x'.repeat(60)]))))?.includes('forbidden'), 'a wrong key is refused');
+ok((await err(() => as(U1, () => q(`select bne_businesses('short')`))))?.includes('forbidden'), 'a signed-in business owner without the key is refused');
+ok((await err(() => as(null, () => q(`select count(*) from bne.keys`)))) != null, 'the key table cannot be read over the API');
+const bst = (await as(null, () => q(`select bne_stats($1) s`, [BNE])))[0].s;
+ok(bst.businesses >= 1 && "revenue_htg" in bst && "active_users" in bst, 'with the key, the totals come back');
+ok(!JSON.stringify(bst).includes('Rose Pierre'), 'totals hold no client name');
+const lb = (await as(null, () => q(`select bne_businesses($1, '', 5, 0) l`, [BNE])))[0].l;
+ok(lb.total >= 1 && lb.items.length >= 1 && lb.items[0].name && !('owner_id' in lb.items[0]) && !('phone' in lb.items[0]), 'the list holds name, plan and status only');
+ok((await err(() => as(null, () => q(`select bne_action($1, 'suspend', $2, '{}', null, null)`, [BNE, wsB.id]))))?.includes('invalid_input'), 'an action without the name of who asked is refused');
+ok((await err(() => as(null, () => q(`select bne_action($1, 'drop_everything', $2, '{}', 'Prezidan', 'PREZIDAN')`, [BNE, wsB.id]))))?.includes('invalid_input'), 'an unknown action is refused');
+const sus = (await as(null, () => q(`select bne_action($1, 'suspend', $2, '{}', 'Remyson', 'R-2026-001') r`, [BNE, wsB.id])))[0].r;
+ok(sus.status === 'suspended', 'BN Enterprise can suspend a business');
+ok((await q(`select count(*)::int n from audit_log where entity_id = $1 and action = 'BNE:suspend' and new_data->'_bne'->>'ref' = 'R-2026-001'`, [wsB.id]))[0].n === 1, 'the suspension is in the journal with who and which resolution');
+await as(null, () => q(`select bne_action($1, 'unsuspend', $2, '{}', 'Remyson', 'PREZIDAN')`, [BNE, wsB.id]));
+const pl = (await as(null, () => q(`select bne_action($1, 'set_plan', $2, '{"plan":"basic","months":3}', 'Remyson', 'PREZIDAN') r`, [BNE, wsB.id])))[0].r;
+const mo = (Date.parse(pl.plan_expires_at) - Date.now()) / 864e5;
+ok(pl.plan === 'basic' && mo > 85 && mo < 95, 'set_plan gives the plan for the months asked');
+ok((await err(() => as(null, () => q(`select bne_action($1, 'set_plan', $2, '{"plan":"basic","months":99}', 'Remyson', 'PREZIDAN')`, [BNE, wsB.id]))))?.includes('invalid_input'), 'more than 24 months is refused');
+ok((await err(() => as(null, () => q(`select bne_action($1, 'set_plan', $2, '{"plan":"gold","months":1}', 'Remyson', 'PREZIDAN')`, [BNE, wsB.id]))))?.includes('invalid_input'), 'an unknown plan is refused');
+await as(null, () => q(`select bne_action($1, 'set_plan', $2, '{"plan":"free"}', 'Remyson', 'PREZIDAN')`, [BNE, wsB.id]));
+ok((await err(() => as(null, () => q(`select bne_action($1, 'extend_trial', $2, '{"days":500}', 'Remyson', 'PREZIDAN')`, [BNE, wsB.id]))))?.includes('invalid_input'), 'a trial longer than 90 days is refused');
+ok((await err(() => as(null, () => q(`select bne_action($1, 'suspend', $2, '{}', 'Remyson', 'PREZIDAN')`, [BNE, '00000000-0000-0000-0000-0000000000ff']))))?.includes('not_found'), 'an unknown business is reported');
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
